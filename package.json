@@ -1,0 +1,19 @@
+{
+  "name": "zajn",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test",
+    "fonts:update": "node scripts/update-fonts.mjs"
+  },
+  "dependencies": {
+    "jspdf": "^4.2.0"
+  },
+  "devDependencies": {
+    "vite": "^8.0.0"
+  }
+}
