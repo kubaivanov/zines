@@ -7,6 +7,7 @@ export const LAYOUTS = {
 };
 
 export const PAGE_NAMES = ['Obálka', 'Strana 2', 'Strana 3', 'Strana 4', 'Strana 5', 'Strana 6', 'Strana 7', 'Zadní obálka'];
+export const DEFAULT_TITLE_GAP = 3;
 
 export const THEMES = {
   paper: { label: 'Krémová', paper: '#f1e7cf', ink: '#282519', accent: '#a73825' },
@@ -25,7 +26,7 @@ const bodyFont = { family: 'IBM Plex Mono', variant: '400' };
 function page(layout, theme, title = '', body = '', extra = {}) {
   return {
     layout, theme, title, body, headlineFont, bodyFont,
-    alignment: 'left', titleSize: 100, bodySize: 100,
+    alignment: 'left', titleSize: 100, bodySize: 100, titleGap: DEFAULT_TITLE_GAP,
     photo: null, fit: 'cover', zoom: 100, panX: 0, panY: 0, spread: false,
     ...extra,
   };

@@ -10,14 +10,27 @@ export function options(items, selected) {
   return Object.entries(items).map(([key, label]) => `<option value="${escape(key)}" ${key === selected ? 'selected' : ''}>${escape(label)}</option>`).join('');
 }
 
+export function iconChoices(label, prop, choices, current) {
+  return `<div class="field">${label}<div class="icon-group" role="group" aria-label="${label}">
+    ${Object.entries(choices).map(([key, [name, glyph]]) => `<button type="button" class="icon-button" data-choice="${prop}" data-value="${key}" aria-label="${name}" title="${name}" aria-pressed="${key === String(current)}">${icon(glyph)}</button>`).join('')}
+  </div></div>`;
+}
+
 export function studioMarkup() {
   return `
     <header class="masthead">
       <a class="brand" href="./" aria-label="Zajn, úvod editoru"><img src="/mark.svg" alt="" width="34" height="34"><span>zajn<span class="brand-dot">.</span></span></a>
-      <span class="mast-tag">MALÁ ZINOVÁ DÍLNA</span>
+      <div class="view-buttons" role="group" aria-label="Zobrazení">
+        <button data-view="edit" aria-pressed="true" aria-label="Editor" title="Editor">${icon('edit')} <span>Editor</span></button>
+        <button data-view="grid" aria-pressed="false" aria-label="Všechny stránky" title="Všechny stránky">${icon('grid')} <span>Stránky</span></button>
+        <button data-view="sheet" aria-pressed="false" aria-label="Tiskový arch" title="Tiskový arch">${icon('sheet')} <span>Arch</span></button>
+        <button data-view="book" aria-pressed="false" aria-label="Listování" title="Listování">${icon('book')} <span>Listování</span></button>
+      </div>
       <div class="mast-actions">
-        <button class="button subtle" id="open-project">${icon('grid')} <span>Projekt a šablony</span></button>
-        <button class="button subtle" id="open-guide">${icon('help')} <span>Jak složit</span></button>
+        <label class="paper-control"><span class="sr-only">Formát papíru</span><select id="paper">${options(Object.fromEntries(Object.entries(PAPERS).map(([key, item]) => [key, item.label])))}</select></label>
+        <label class="button bulk-upload" title="Přidat více fotek">${icon('upload')} <span>Přidat fotky</span><input type="file" id="bulk-photos" accept="image/*" multiple></label>
+        <button class="button subtle top-icon" id="open-project" aria-label="Projekt a šablony" title="Projekt a šablony">${icon('settings')} <span>Projekt</span></button>
+        <button class="button subtle top-icon" id="open-guide" aria-label="Jak složit" title="Jak složit">${icon('help')} <span>Jak složit</span></button>
         <button class="button primary" id="export">${icon('download')} <span>Stáhnout PDF</span></button>
       </div>
     </header>
@@ -27,7 +40,6 @@ export function studioMarkup() {
           <div class="section-kicker">01 / PŘÍPRAVA</div>
           <h2>Projekt</h2>
           <label class="field">Název zinu <input id="project-name" maxlength="100" placeholder="Můj zin"></label>
-          <label class="field">Formát papíru <select id="paper">${options(Object.fromEntries(Object.entries(PAPERS).map(([key, item]) => [key, item.label])))}</select></label>
           <label class="checkbox"><input type="checkbox" id="guides"> Značky řezu a ohybu</label>
         </section>
         <section class="library">
@@ -38,22 +50,9 @@ export function studioMarkup() {
         </section>
         <div class="sidebar-note"><span class="status-dot"></span><span id="save-status" role="status">Uloženo v tomto prohlížeči</span></div>
       </div>
+      <nav class="page-rail" id="page-rail" aria-label="Stránky a dvoustrany"></nav>
       <section class="workspace" aria-label="Náhled zinu">
-        <div class="workspace-header">
-          <div class="workspace-kicker"><span class="index-stamp">◆</span> ZINOVÁ DÍLNA / <span id="paper-tag">A4</span></div>
-          <h1>Pracovní stůl<span>.</span></h1>
-          <p>Vlastní fotky, osm stránek, jeden list papíru.</p>
-        </div>
-        <div class="viewbar">
-          <div class="view-buttons" role="group" aria-label="Zobrazení">
-            <button data-view="edit" aria-pressed="true">${icon('edit')} Editor</button>
-            <button data-view="grid" aria-pressed="false">${icon('grid')} Všechny stránky</button>
-            <button data-view="sheet" aria-pressed="false">${icon('sheet')} Tiskový arch</button>
-            <button data-view="book" aria-pressed="false">${icon('book')} Listování</button>
-          </div>
-          <label class="button bulk-upload">${icon('upload')} Přidat fotky <input type="file" id="bulk-photos" accept="image/*" multiple></label>
-          <span id="view-meta"></span>
-        </div>
+        <h1 class="sr-only">Editor zinu</h1>
         <div id="preview"></div>
         <div class="workspace-footer"><span>✦ &nbsp; VYROBENO DOMA</span><span>ZAJN.CZ / 01</span></div>
       </section>
@@ -95,7 +94,13 @@ export function studioMarkup() {
     <dialog id="font-dialog" class="font-dialog" aria-labelledby="font-title">
       <div class="dialog-heading"><div><div class="section-kicker">TYPOGRAFIE / GOOGLE FONTS</div><h2 id="font-title">Vybrat písmo</h2></div><button class="icon-button" data-close aria-label="Zavřít">${icon('close')}</button></div>
       <label class="field">Rodina nebo styl <input type="search" id="font-search" placeholder="Např. Fraunces, serif, mono…" autofocus></label>
-      <label class="checkbox"><input type="checkbox" id="font-czech"> Jen rodiny s českou diakritikou</label>
+      <div class="font-filters">
+        <label class="field">Typ písma <select id="font-category">
+          ${options({ '': 'Všechny typy', Serif: 'Patkové', 'Sans Serif': 'Bezpatkové', Display: 'Výrazné', Handwriting: 'Rukopisné', Monospace: 'Psací stroj / mono' })}
+        </select></label>
+        <label class="checkbox"><input type="checkbox" id="font-czech"> Česká diakritika</label>
+      </div>
+      <div class="font-sample"><span id="font-sample-name"></span><p id="font-sample-text">Příliš žluťoučký kůň</p></div>
       <p class="font-count" id="font-count" aria-live="polite"></p>
       <div class="font-results" id="font-results"></div>
       <div class="font-pagination"><button id="font-prev" class="button subtle">${icon('left')} Zpět</button><button id="font-next" class="button subtle">Další ${icon('chevron')}</button></div>
@@ -103,8 +108,9 @@ export function studioMarkup() {
 }
 
 export function appearanceMarkup(page) {
+  const layoutIcons = { poster: 'layoutCover', editorial: 'layoutEditorial', photo: 'layoutPhoto', text: 'layoutText', full: 'layoutFull' };
   return `
-    <label class="field">Rozložení <select data-prop="layout">${options(LAYOUTS, page.layout)}</select></label>
+    ${iconChoices('Rozložení', 'layout', Object.fromEntries(Object.entries(LAYOUTS).map(([key, name]) => [key, [name, layoutIcons[key]]])), page.layout)}
     <div class="field">Barva stránky
       <div class="swatches" role="group" aria-label="Barva stránky">
         ${Object.entries(THEMES).map(([key, theme]) => `<button type="button" class="swatch" data-theme="${key}" style="--swatch:${theme.paper}" aria-pressed="${page.theme === key}" aria-label="${theme.label}" title="${theme.label}"></button>`).join('')}

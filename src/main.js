@@ -1,10 +1,10 @@
 import './style.css';
-import { FONT_BY_FAMILY, FONTS, loadProjectFonts, PICKS } from './fonts.js';
+import { canvasFont, FONT_BY_FAMILY, FONTS, loadFont, loadProjectFonts, PICKS } from './fonts.js';
 import { PAPERS, SPREADS } from './geometry.js';
 import { icon } from './icons.js';
-import { appearanceMarkup, escape, options, studioMarkup } from './interface.js';
-import { createTemplate, newProject, PAGE_NAMES, TEMPLATES, THEMES } from './project.js';
-import { decodePhoto, drawPage, drawSheet, preparePhotos, spreadFor } from './render.js';
+import { appearanceMarkup, escape, iconChoices, options, studioMarkup } from './interface.js';
+import { createTemplate, DEFAULT_TITLE_GAP, newProject, PAGE_NAMES, TEMPLATES, THEMES } from './project.js';
+import { decodePhoto, drawPage, drawSheet, photoDragArea, preparePhotos, spreadFor } from './render.js';
 import { restore, save } from './storage.js';
 
 const $ = selector => document.querySelector(selector);
@@ -26,8 +26,13 @@ let paintVersion = 0;
 let photos = new Map();
 let fontPage = 0;
 let fontTarget = 'headlineFont';
+let fontSampleTimer;
+let fontSampleRevision = 0;
 let exportInProgress = false;
+let photoDrag;
+let draggedCard;
 const book = [[0], ...SPREADS, [7]];
+const spreadLabels = ['Obálka', 'Strany 2–3', 'Strany 4–5', 'Strany 6–7', 'Zadní obálka'];
 const pendingPhotos = new WeakMap();
 const variantNames = {
   100: 'Thin', 200: 'Extra Light', 300: 'Light', 400: 'Regular', 500: 'Medium',
@@ -76,7 +81,6 @@ function syncProjectFields() {
   $('#project-name').value = project.name;
   $('#paper').value = project.paper;
   $('#guides').checked = project.guides;
-  $('#paper-tag').textContent = PAPERS[project.paper].label;
 }
 
 function pageCard(index, selectable = true) {
@@ -91,25 +95,18 @@ function pageCard(index, selectable = true) {
 function renderPreview() {
   const paper = PAPERS[project.paper];
   const element = $('#preview');
-  element.style.setProperty('--page-ratio', `${paper.width / 4} / ${paper.height / 2}`);
+  $('.studio').style.setProperty('--page-ratio', `${paper.width / 4} / ${paper.height / 2}`);
   document.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', button.dataset.view === view));
-  $('#view-meta').textContent = view === 'edit' || view === 'grid' ? '08 STRÁNEK' : `${paper.width} × ${paper.height} MM`;
+  const active = book.findIndex(pages => pages.includes(selected));
+  $('#page-rail').querySelectorAll('[data-spread-step]').forEach((button, index) => {
+    button.setAttribute('aria-current', index === active && view === 'edit' ? 'step' : 'false');
+  });
   if (view === 'edit') {
-    const active = book.findIndex(pages => pages.includes(selected));
-    const labels = ['Obálka', 'Strany 2–3', 'Strany 4–5', 'Strany 6–7', 'Zadní obálka'];
     const pages = book[active];
-    element.innerHTML = `<div class="edit-view">
-      <nav class="page-rail" aria-label="Stránky a dvoustrany">
-        ${book.map((pair, index) => `<button type="button" class="rail-item" data-spread-step="${index}" aria-current="${index === active ? 'step' : 'false'}">
-          <span class="rail-art ${pair.length === 2 ? 'double' : ''}">${pair.map(page => `<span class="page-art"><canvas data-page="${page}" aria-hidden="true"></canvas></span>`).join('')}</span>
-          <span>${labels[index]}</span>
-        </button>`).join('')}
-      </nav>
-      <div class="edit-stage">
-        <div class="stage-label">${labels[active]} ${pages.length === 2 ? '<span>· Vyber levou nebo pravou stránku</span>' : ''}</div>
+    element.innerHTML = `<div class="edit-stage">
+        <div class="stage-label">${spreadLabels[active]}</div>
         <div class="stage-pages ${pages.length === 2 ? 'double' : ''}">${pages.map(index => pageCard(index)).join('')}</div>
-        <p class="hint stage-hint">Přetáhni fotku na stránku nebo ji nahraj v panelu úprav.</p>
-      </div>
+        <p class="hint stage-hint">Přetáhni sem soubor. Vloženou fotku můžeš chytit a posunout ve výřezu.</p>
     </div>`;
   } else if (view === 'grid') {
     element.innerHTML = `<div class="pages">${project.pages.map((_, index) => pageCard(index)).join('')}</div>`;
@@ -133,6 +130,13 @@ function renderPreview() {
   schedulePaint();
 }
 
+function renderRail() {
+  $('#page-rail').innerHTML = book.map((pair, index) => `<button type="button" class="rail-item" data-spread-step="${index}">
+    <span class="rail-art ${pair.length === 2 ? 'double' : ''}">${pair.map(page => `<span class="page-art" data-rail-page="${page}"><canvas data-page="${page}" aria-hidden="true"></canvas></span>`).join('')}</span>
+    <span>${spreadLabels[index]}</span>
+  </button>`).join('');
+}
+
 function paint() {
   const paper = PAPERS[project.paper];
   const maxWidth = 900;
@@ -146,6 +150,10 @@ function paint() {
     }
     const index = Number(canvas.dataset.page);
     const overflow = drawPage(canvas.getContext('2d'), project, index, width, height, paper, photos, view === 'grid' || view === 'edit');
+    if (canvas.closest('.stage-pages')) {
+      const area = photoDragArea(project, index, width, height, paper, photos);
+      canvas.classList.toggle('can-pan', Boolean(area && Math.max(Math.abs(area.travelX), Math.abs(area.travelY)) > 0.5));
+    }
     if (!thumbnail && index === selected && $('#overflow')) $('#overflow').hidden = !overflow;
   }
   const sheet = $('#sheet-canvas');
@@ -180,7 +188,7 @@ function fontMarkup(page, key, label) {
   const variants = FONT_BY_FAMILY.get(family)?.variants ?? [variant];
   return `<div class="font-control">
     <span class="field-label">${label}</span>
-    <button class="font-pick" data-font-target="${key}" aria-label="${label}: ${escape(family)}">${escape(family)} ${icon('chevron', 13)}</button>
+    <button class="font-pick" data-font-target="${key}" aria-label="${label}: ${escape(family)}">${icon('headline')} <span>${escape(family)}</span> ${icon('chevron', 13)}</button>
     ${variants.length > 1 ? `<select data-variant="${key}" aria-label="Řez písma: ${label}">${options(Object.fromEntries(variants.map(value => [value, variantLabel(value)])), variant)}</select>` : ''}
   </div>`;
 }
@@ -194,23 +202,25 @@ function renderInspector() {
   const canSpread = SPREADS.some(pair => pair[0] === selected);
   const canMove = direction => selected + direction >= 1 && selected + direction <= 6 &&
     !spread && !spreadFor(project, selected + direction);
+  const gap = page.titleGap ?? DEFAULT_TITLE_GAP;
+  const titleSize = page.titleSize < 86 ? 75 : page.titleSize > 109 ? 115 : 100;
   const photoControls = `<div class="inspector-block">
     <div class="section-kicker">FOTOGRAFIE</div>
-    <label class="upload">${icon('upload')} ${page.photo ? 'Vyměnit fotku' : 'Přidat fotku'}<input type="file" id="photo-input" accept="image/*"></label>
+    <div class="photo-tools"><label class="${page.photo ? 'icon-button upload-icon' : 'upload'}" title="${page.photo ? 'Vyměnit fotku' : 'Přidat fotku'}">${icon('upload')} <span class="${page.photo ? 'sr-only' : ''}">${page.photo ? 'Vyměnit fotku' : 'Přidat fotku'}</span><input type="file" id="photo-input" accept="image/*"></label>
+    ${page.photo ? `<button class="icon-button" data-remove-photo aria-label="Odebrat fotku" title="Odebrat fotku">${icon('close')}</button>
+      <button class="icon-button" data-reset-photo aria-label="Obnovit výřez" title="Obnovit výřez">${icon('reset')}</button>
+      ${canSpread ? `<button class="icon-button" data-choice="spread" data-value="${!page.spread}" aria-pressed="${page.spread}" aria-label="Přes celou dvoustranu" title="Přes celou dvoustranu">${icon('split')}</button>` : ''}` : ''}</div>
     ${page.photo ? `<div class="photo-controls">
-      <button class="text-button" data-remove-photo>Odebrat fotku</button>
-      ${canSpread ? `<label class="checkbox"><input data-prop="spread" type="checkbox" ${page.spread ? 'checked' : ''}> Přes celou dvoustranu</label>` : ''}
-      <label class="field">Přizpůsobení <select data-prop="fit">${options({ cover: 'Vyplnit výřez', contain: 'Zobrazit celou fotku' }, page.fit)}</select></label>
+      ${iconChoices('Přizpůsobení', 'fit', { cover: ['Vyplnit výřez', 'crop'], contain: ['Zobrazit celou fotku', 'contain'] }, page.fit)}
+      <label class="field">Přiblížení <input type="range" min="100" max="250" value="${page.zoom}" data-prop="zoom"></label>
       <details class="inspector-details crop-details">
-        <summary>Výřez a posun</summary>
-        <label class="field">Přiblížení <input type="range" min="100" max="250" value="${page.zoom}" data-prop="zoom"></label>
+        <summary>Jemný posun</summary>
         <label class="field">Posun vodorovně <input type="range" min="-100" max="100" value="${page.panX}" data-prop="panX"></label>
         <label class="field">Posun svisle <input type="range" min="-100" max="100" value="${page.panY}" data-prop="panY"></label>
       </details>
     </div>` : '<p class="hint">Fotku můžeš i přetáhnout na stránku.</p>'}
   </div>`;
   $('#inspector').innerHTML = `
-    <div class="section-kicker">03 / ÚPRAVY</div>
     <div class="inspector-heading">
       <div><h2>${PAGE_NAMES[selected]}</h2><p>STRANA ${String(selected + 1).padStart(2, '0')} / 08</p></div>
       ${(selected > 0 && selected < 7) ? `<div class="reorder">
@@ -228,14 +238,15 @@ function renderInspector() {
           <label class="field">Nadpis <textarea rows="2" maxlength="160" data-prop="title">${escape(page.title)}</textarea></label>
           <label class="field">Text a popisek <textarea rows="3" maxlength="1600" data-prop="body">${escape(page.body)}</textarea></label>
           <p class="hint warning" id="overflow" hidden>Část textu se nevejde. Zkrať ho nebo změň rozložení.</p>
-          <details class="inspector-details typography-details" open>
-            <summary>Typografie a zarovnání</summary>
-            ${fontMarkup(page, 'headlineFont', 'Písmo nadpisu')}
-            ${fontMarkup(page, 'bodyFont', 'Písmo textu')}
-            <label class="field">Zarovnání <select data-prop="alignment">${options({ left: 'Vlevo', center: 'Na střed', right: 'Vpravo' }, page.alignment)}</select></label>
-            <label class="field">Velikost nadpisu <input type="range" min="55" max="145" value="${page.titleSize}" data-prop="titleSize"></label>
-            <label class="field">Velikost textu <input type="range" min="65" max="145" value="${page.bodySize}" data-prop="bodySize"></label>
-          </details>
+          ${fontMarkup(page, 'headlineFont', 'Písmo nadpisu')}
+          ${fontMarkup(page, 'bodyFont', 'Písmo textu')}
+          <div class="type-tools">
+            ${iconChoices('Zarovnání', 'alignment', { left: ['Vlevo', 'leftAlign'], center: ['Na střed', 'centerAlign'], right: ['Vpravo', 'rightAlign'] }, page.alignment)}
+            <div class="field">Nadpis<div class="icon-group" role="group" aria-label="Velikost nadpisu">
+              ${[[75, 'S', 'Malý'], [100, 'M', 'Střední'], [115, 'L', 'Velký']].map(([value, letter, label]) => `<button class="icon-button" data-choice="titleSize" data-value="${value}" aria-pressed="${titleSize === value}" aria-label="${label} nadpis" title="${label} nadpis">${letter}</button>`).join('')}
+            </div></div>
+          </div>
+          <label class="field"><span class="range-caption">Mezera pod nadpisem <output id="title-gap-output">${gap} mm</output></span><input type="range" min="0" max="12" value="${gap}" data-prop="titleGap" aria-valuetext="${gap} mm"></label>
         </div>` : ''}`}`;
 }
 
@@ -251,12 +262,10 @@ function selectPage(index) {
 }
 
 function changePage(prop, value, redrawInspector = false) {
-  const detailsOpen = $('.typography-details')?.open;
   project.pages[selected][prop] = value;
   markChanged();
   if (redrawInspector) {
     renderInspector();
-    if (detailsOpen !== undefined && $('.typography-details')) $('.typography-details').open = detailsOpen;
   }
   schedulePaint();
   if (['title', 'body', 'headlineFont', 'bodyFont', 'layout', 'spread'].includes(prop)) void updateAssets();
@@ -299,25 +308,152 @@ async function addPhotos(files, start = 0, replaceFirst = false) {
   }
 }
 
+const fontTypes = {
+  Serif: ['Patkové', 'serif patkove patkovy'],
+  'Sans Serif': ['Bezpatkové', 'sans bezpatkove bezpatkovy'],
+  Display: ['Výrazné', 'display vyrazne retro dekorativni'],
+  Handwriting: ['Rukopisné', 'handwriting rukopisne rukopis rucni'],
+  Monospace: ['Psací stroj', 'monospace mono psaci stroj typewriter'],
+};
+const normalizeQuery = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\d]+/gu, ' ').trim();
+
+function defaultVariant(font) {
+  const preferred = fontTarget === 'headlineFont' && font.variants.includes('700') ? '700' : '400';
+  return font.variants.includes(preferred) ? preferred : font.variants[0];
+}
+
+function queueFontSample(family, variant = defaultVariant(FONT_BY_FAMILY.get(family))) {
+  const revision = ++fontSampleRevision;
+  clearTimeout(fontSampleTimer);
+  fontSampleTimer = setTimeout(async () => {
+    const sample = $('#font-sample-text');
+    const text = project.pages[selected][fontTarget === 'headlineFont' ? 'title' : 'body'].trim() || 'Příliš žluťoučký kůň';
+    const snippet = Array.from(text.replace(/\s+/g, ' ')).slice(0, 65).join('');
+    const font = { family, variant };
+    try {
+      await loadFont(font, snippet);
+      if (revision !== fontSampleRevision || !$('#font-dialog').open) return;
+      $('#font-sample-name').textContent = family;
+      sample.textContent = snippet;
+      sample.style.font = canvasFont(font, 24);
+    } catch {
+      if (revision === fontSampleRevision) $('#font-sample-name').textContent = `Náhled písma ${family} není dostupný`;
+    }
+  }, 140);
+}
+
 function renderFontList() {
-  const query = $('#font-search').value.trim().toLowerCase();
+  const query = normalizeQuery($('#font-search').value);
+  const terms = query ? query.split(' ') : [];
+  const category = $('#font-category').value;
   const onlyCzech = $('#font-czech').checked;
-  const filtered = FONTS.filter(font => {
-    const category = { Serif: 'patkové', 'Sans Serif': 'bezpatkové', Handwriting: 'rukopisné', Monospace: 'psací stroj' }[font.category] ?? '';
-    return (!onlyCzech || font.czech) && `${font.family} ${font.category} ${category}`.toLowerCase().includes(query);
-  });
-  const entries = query ? filtered : [
-    ...PICKS.map(name => filtered.find(font => font.family === name)).filter(Boolean),
-    ...filtered.filter(font => !PICKS.includes(font.family)),
-  ];
-  const limit = 16;
+  const current = project.pages[selected][fontTarget].family;
+  const entries = [];
+  for (const font of FONTS) {
+    if ((category && font.category !== category) || (onlyCzech && !font.czech)) continue;
+    const name = normalizeQuery(font.family);
+    const words = `${name} ${fontTypes[font.category]?.[1] ?? ''}`.split(' ');
+    if (!terms.every(term => words.some(word => word.startsWith(term)) || name.replaceAll(' ', '').includes(term))) continue;
+    const pickIndex = PICKS.indexOf(font.family);
+    const pick = pickIndex === -1 ? PICKS.length : pickIndex;
+    const rank = query
+      ? name === query ? -4 : name.startsWith(query) ? -3 : terms.every(term => name.includes(term)) ? -2 : -1
+      : font.family === current ? -1 : pick;
+    entries.push({ ...font, rank, pick });
+  }
+  entries.sort((a, b) => a.rank - b.rank || a.pick - b.pick || a.family.localeCompare(b.family, 'cs'));
+  const limit = 12;
   const start = fontPage * limit;
   $('#font-count').textContent = entries.length ? `${start + 1}–${Math.min(start + limit, entries.length)} / ${entries.length} rodin` : 'Žádné odpovídající písmo.';
   $('#font-results').innerHTML = entries.slice(start, start + limit).map(font => `
-    <button class="font-result" data-family="${escape(font.family)}"><strong>${escape(font.family)}</strong>
-      <small>${escape(font.category)}${font.czech ? ' · CS' : ''}</small></button>`).join('');
+    <button class="font-result" data-family="${escape(font.family)}" aria-pressed="${font.family === current}"><strong>${escape(font.family)}</strong>
+      <small>${escape(fontTypes[font.category]?.[0] ?? font.category)}${font.czech ? ' · CS' : ''}</small></button>`).join('');
   $('#font-prev').disabled = fontPage === 0;
   $('#font-next').disabled = start + limit >= entries.length;
+}
+
+function startPhotoDrag(event) {
+  draggedCard = undefined;
+  const canvas = event.target.closest('.stage-pages canvas.can-pan');
+  if (!canvas || !event.isPrimary || event.button !== 0) return;
+  const bounds = canvas.getBoundingClientRect();
+  const x = event.clientX - bounds.left;
+  const y = event.clientY - bounds.top;
+  const area = photoDragArea(project, Number(canvas.dataset.page), bounds.width, bounds.height, PAPERS[project.paper], photos);
+  if (!area || x < area.box.x || x > area.box.x + area.box.w || y < area.box.y || y > area.box.y + area.box.h) return;
+  photoDrag = {
+    ...area, canvas, x: event.clientX, y: event.clientY,
+    panX: area.page.panX, panY: area.page.panY, pointer: event.pointerId, moved: false,
+  };
+  canvas.setPointerCapture(event.pointerId);
+}
+
+function movePhotoDrag(event) {
+  if (photoDrag?.pointer !== event.pointerId) return;
+  const drag = photoDrag;
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+  drag.moved = true;
+  drag.canvas.classList.add('panning');
+  const pan = (start, delta, travel) => Math.abs(travel) < 0.5 ? start : Math.max(-100, Math.min(100, start + 200 * delta / travel));
+  drag.page.panX = pan(drag.panX, dx, drag.travelX);
+  drag.page.panY = pan(drag.panY, dy, drag.travelY);
+  schedulePaint();
+}
+
+function finishPhotoDrag(event) {
+  if (photoDrag?.pointer !== event.pointerId) return;
+  const { page, canvas, moved } = photoDrag;
+  photoDrag = undefined;
+  canvas.classList.remove('panning');
+  if (!moved) return;
+  draggedCard = canvas.closest('[data-select-page]');
+  if (page === project.pages[selected]) {
+    for (const axis of ['panX', 'panY']) {
+      const input = $(`input[data-prop="${axis}"]`);
+      if (input) input.value = Math.round(page[axis]);
+    }
+  }
+  markChanged();
+}
+
+function chooseSpread(index) {
+  const redraw = view !== 'edit';
+  view = 'edit';
+  selectPage(index);
+  if (redraw) renderPreview();
+}
+
+function bindFileDrop(container, selector) {
+  container.addEventListener('dragover', event => {
+    const card = event.target.closest(selector);
+    if (!card || !event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    const highlighted = container.querySelector('.drop-target');
+    if (highlighted === card) return;
+    highlighted?.classList.remove('drop-target');
+    card.classList.add('drop-target');
+  });
+  container.addEventListener('dragleave', event => {
+    const card = event.target.closest(selector);
+    if (card && !card.contains(event.relatedTarget)) card.classList.remove('drop-target');
+  });
+  container.addEventListener('drop', event => {
+    const card = event.target.closest(selector);
+    if (!card || !event.dataTransfer.files.length) return;
+    event.preventDefault();
+    card.classList.remove('drop-target');
+    const target = Number(card.dataset.selectPage ?? card.dataset.railPage);
+    if (spreadFor(project, target)?.[1] === target) {
+      toast('Tuhle stránku pokrývá fotka z levé strany dvoustrany.');
+      return;
+    }
+    if (card.dataset.railPage !== undefined) chooseSpread(target);
+    else selectPage(target);
+    void addPhotos([...event.dataTransfer.files], target, true);
+  });
 }
 
 function applyTemplate(template) {
@@ -340,7 +476,7 @@ async function exportPdf(test) {
   if (test) testStatus.textContent = '';
   const original = button.innerHTML;
   button.disabled = true;
-  button.textContent = 'Připravuji PDF…';
+  button.innerHTML = `${icon('download')} <span>Připravuji PDF…</span>`;
   const snapshot = { ...project, pages: project.pages.map(page => ({ ...page })) };
   try {
     const { makePdf } = await import('./pdf.js');
@@ -374,7 +510,6 @@ function wireEvents() {
   });
   $('#paper').addEventListener('change', ({ target }) => {
     project.paper = target.value;
-    $('#paper-tag').textContent = PAPERS[project.paper].label;
     renderPreview();
     markChanged();
   });
@@ -393,17 +528,21 @@ function wireEvents() {
   $('#preview').addEventListener('click', event => {
     const pageButton = event.target.closest('[data-select-page]');
     const step = event.target.closest('[data-book-step]');
-    const spreadButton = event.target.closest('[data-spread-step]');
-    if (pageButton) selectPage(Number(pageButton.dataset.selectPage));
-    if (spreadButton) {
-      selectPage(book[Number(spreadButton.dataset.spreadStep)][0]);
-      $(`[data-spread-step="${spreadButton.dataset.spreadStep}"]`)?.focus();
+    if (pageButton) {
+      if (pageButton !== draggedCard || event.detail === 0) selectPage(Number(pageButton.dataset.selectPage));
+      draggedCard = undefined;
     }
     if (step) {
       bookIndex += Number(step.dataset.bookStep);
       renderPreview();
       $(`[data-book-step="${step.dataset.bookStep}"]:not(:disabled)`)?.focus();
     }
+  });
+  $('#page-rail').addEventListener('click', event => {
+    const button = event.target.closest('[data-spread-step]');
+    if (!button) return;
+    const page = event.target.closest('[data-rail-page]');
+    chooseSpread(page ? Number(page.dataset.railPage) : book[Number(button.dataset.spreadStep)][0]);
   });
   $('#preview').addEventListener('change', event => {
     if (event.target.id === 'safe-preview') {
@@ -412,28 +551,11 @@ function wireEvents() {
     }
   });
   const preview = $('#preview');
-  preview.addEventListener('dragover', event => {
-    const card = event.target.closest('[data-select-page]');
-    if (!card || !event.dataTransfer.types.includes('Files')) return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'copy';
-    preview.querySelector('.drop-target')?.classList.remove('drop-target');
-    card.classList.add('drop-target');
-  });
-  preview.addEventListener('dragleave', event => {
-    const card = event.target.closest('[data-select-page]');
-    if (card && !card.contains(event.relatedTarget)) card.classList.remove('drop-target');
-  });
-  preview.addEventListener('drop', event => {
-    const card = event.target.closest('[data-select-page]');
-    if (!card || !event.dataTransfer.files.length) return;
-    event.preventDefault();
-    card.classList.remove('drop-target');
-    const target = Number(card.dataset.selectPage);
-    if (spreadFor(project, target)?.[1] === target) { toast('Tuhle stránku pokrývá fotka z levé strany dvoustrany.'); return; }
-    selectPage(target);
-    void addPhotos([...event.dataTransfer.files], target, true);
-  });
+  preview.addEventListener('pointerdown', startPhotoDrag);
+  preview.addEventListener('pointermove', movePhotoDrag);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) preview.addEventListener(type, finishPhotoDrag);
+  bindFileDrop(preview, '[data-select-page]');
+  bindFileDrop($('#page-rail'), '[data-rail-page]');
   window.addEventListener('dragover', event => {
     if (event.dataTransfer.types.includes('Files')) event.preventDefault();
   });
@@ -484,6 +606,11 @@ function wireEvents() {
     const { target } = event;
     if (target.matches('textarea[data-prop], input[type=range][data-prop]')) {
       changePage(target.dataset.prop, target.type === 'range' ? Number(target.value) : target.value);
+      if (target.dataset.prop === 'titleGap') {
+        const label = `${target.value} mm`;
+        $('#title-gap-output').value = label;
+        target.setAttribute('aria-valuetext', label);
+      }
     }
   });
   $('#inspector').addEventListener('change', ({ target }) => {
@@ -502,6 +629,16 @@ function wireEvents() {
   $('#inspector').addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
+    if (button.dataset.choice) {
+      const { choice, value } = button.dataset;
+      const redraw = choice === 'layout' || choice === 'spread';
+      changePage(choice, choice === 'spread' ? value === 'true' : choice === 'titleSize' ? Number(value) : value, redraw);
+      if (redraw) {
+        $(`[data-choice="${choice}"][aria-pressed="${choice === 'layout' || value === 'true'}"]`)?.focus();
+      } else {
+        button.parentElement.querySelectorAll('[data-choice]').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+      }
+    }
     if (button.dataset.theme) {
       changePage('theme', button.dataset.theme);
       for (const swatch of document.querySelectorAll('[data-theme]')) {
@@ -514,6 +651,8 @@ function wireEvents() {
       $('#font-search').value = '';
       renderFontList();
       $('#font-dialog').showModal();
+      const { family, variant } = project.pages[selected][fontTarget];
+      queueFontSample(family, variant);
     }
     if (button.hasAttribute('data-remove-photo')) {
       const page = project.pages[selected];
@@ -521,6 +660,13 @@ function wireEvents() {
       page.spread = false;
       changePage('photo', null, true);
       void updateAssets();
+    }
+    if (button.hasAttribute('data-reset-photo')) {
+      Object.assign(project.pages[selected], { panX: 0, panY: 0, zoom: 100 });
+      markChanged();
+      renderInspector();
+      $('[data-reset-photo]')?.focus();
+      schedulePaint();
     }
     if (button.hasAttribute('data-edit-left')) selectPage(spreadFor(project, selected)[0]);
     if (button.dataset.move) {
@@ -530,16 +676,45 @@ function wireEvents() {
       selectPage(next);
     }
   });
-  $('#font-search').addEventListener('input', () => { fontPage = 0; renderFontList(); });
-  $('#font-czech').addEventListener('change', () => { fontPage = 0; renderFontList(); });
+  function resetFontList() {
+    fontPage = 0;
+    renderFontList();
+    const first = $('#font-results [data-family]');
+    if (first) queueFontSample(first.dataset.family);
+    else {
+      ++fontSampleRevision;
+      clearTimeout(fontSampleTimer);
+      $('#font-sample-name').textContent = '';
+      $('#font-sample-text').textContent = '';
+    }
+  }
+  $('#font-search').addEventListener('input', resetFontList);
+  $('#font-category').addEventListener('change', resetFontList);
+  $('#font-czech').addEventListener('change', resetFontList);
+  $('#font-search').addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      $('#font-results [data-family]')?.click();
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      $('#font-results [data-family]')?.focus();
+    }
+  });
   $('#font-prev').addEventListener('click', () => { fontPage--; renderFontList(); });
   $('#font-next').addEventListener('click', () => { fontPage++; renderFontList(); });
+  for (const type of ['pointerover', 'focusin']) {
+    $('#font-results').addEventListener(type, event => {
+      const button = event.target.closest('[data-family]');
+      if (button && !button.contains(event.relatedTarget)) queueFontSample(button.dataset.family);
+    });
+  }
   $('#font-results').addEventListener('click', event => {
     const button = event.target.closest('[data-family]');
     if (!button) return;
-    const { family, variants } = FONT_BY_FAMILY.get(button.dataset.family);
-    const preferred = fontTarget === 'headlineFont' && variants.includes('700') ? '700' : '400';
-    const variant = variants.includes(preferred) ? preferred : variants[0];
+    const font = FONT_BY_FAMILY.get(button.dataset.family);
+    const { family } = font;
+    const variant = defaultVariant(font);
     $('#font-dialog').close();
     changePage(fontTarget, { family, variant }, true);
     $(`[data-font-target="${fontTarget}"]`)?.focus();
@@ -568,6 +743,7 @@ try {
 }
 syncProjectFields();
 renderTemplates();
+renderRail();
 renderInspector();
 renderPreview();
 wireEvents();

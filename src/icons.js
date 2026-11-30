@@ -14,6 +14,20 @@ const paths = {
   check: '<path d="m5 12 4 4L19 6"/>',
   edit: '<path d="m4 20 4-1L20 7l-4-4L4 15v5Zm10-15 4 4"/>',
   arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
+  leftAlign: '<path d="M4 5h16M4 10h10M4 15h16M4 20h10"/>',
+  centerAlign: '<path d="M4 5h16M7 10h10M4 15h16M7 20h10"/>',
+  rightAlign: '<path d="M4 5h16M10 10h10M4 15h16M10 20h10"/>',
+  contain: '<rect x="3" y="3" width="18" height="18" rx="1"/><rect x="6" y="8" width="12" height="8" rx="1"/>',
+  crop: '<path d="M7 3v14h14M3 7h14v14"/>',
+  split: '<rect x="2" y="5" width="20" height="14" rx="1"/><path d="M12 5v14"/>',
+  headline: '<path d="M3 18l5-12 5 12m-8-4h6m4 0a3 3 0 1 1 6 0v4m0-4a3 3 0 1 0 0 4"/>',
+  layoutCover: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M7 6h10v7H7zm0 10h10m-10 2h6"/>',
+  layoutEditorial: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M7 6h10m-10 3h7m-7 3h10v6H7z"/>',
+  layoutPhoto: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M7 6h10v9H7zm0 12h6"/>',
+  layoutText: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M7 6h10m-10 4h10m-10 4h10m-10 4h6"/>',
+  layoutFull: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 17l5-6 4 4 3-5 4 5"/>',
+  settings: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>',
+  reset: '<path d="M5 10a7 7 0 1 1 1 7M5 4v6h6"/>',
 };
 
 export function icon(name, size = 16) {
