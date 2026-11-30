@@ -23,81 +23,21 @@ export async function preparePhotos(pages) {
   return new Map(await Promise.all(sources.map(async blob => [blob, await decodePhoto(blob)])));
 }
 
-function star(ctx, x, y, radius, points, ratio, turn = 0) {
-  ctx.beginPath();
-  for (let i = 0; i < points * 2; i++) {
-    const angle = (i / (points * 2)) * Math.PI * 2 + turn;
-    const r = i % 2 ? radius * ratio : radius;
-    ctx.lineTo(x + Math.cos(angle) * r, y + Math.sin(angle) * r);
-  }
-  ctx.closePath();
-  ctx.fill();
-}
-
-function motif(ctx, type, x, y, w, h, theme) {
-  if (type === 'none') return;
+function photoPlaceholder(ctx, x, y, w, h, theme) {
+  const inset = Math.min(w, h) * 0.045;
+  const labelSize = Math.min(w, h) * 0.11;
   ctx.save();
-  ctx.translate(x, y);
-  ctx.beginPath();
-  ctx.rect(0, 0, w, h);
-  ctx.clip();
-  ctx.fillStyle = theme.accent;
   ctx.strokeStyle = theme.ink;
-  ctx.lineWidth = Math.max(0.55, w * 0.012);
-
-  if (type === 'star') {
-    star(ctx, w * 0.57, h * 0.52, Math.min(w, h) * 0.49, 12, 0.54, 0.15);
-    ctx.fillStyle = theme.ink;
-    star(ctx, w * 0.32, h * 0.63, Math.min(w, h) * 0.22, 4, 0.19);
-  } else if (type === 'circle') {
-    const radius = Math.min(w, h) * 0.41;
-    ctx.beginPath();
-    ctx.arc(w * 0.55, h * 0.5, radius, 0, Math.PI * 2);
-    ctx.fill();
-    for (let i = 0; i < 6; i++) {
-      ctx.beginPath();
-      ctx.ellipse(w * 0.5, h * 0.5, radius * (1.07 - i * 0.12), radius, 0.48, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  } else if (type === 'waves') {
-    for (let row = 0; row < 7; row++) {
-      ctx.beginPath();
-      for (let col = 0; col <= 60; col++) {
-        ctx.lineTo(col * w / 60, h * (0.18 + row * 0.11 + 0.09 * Math.sin(col / 8 + row * 0.55)));
-      }
-      ctx.stroke();
-    }
-  } else if (type === 'grid') {
-    const step = w / 8;
-    for (let row = -1; row < h / step + 1; row++) {
-      for (let col = -1; col <= 8; col++) {
-        ctx.fillStyle = (col + row) % 2 ? theme.ink : theme.paper;
-        star(ctx, (col + 0.5) * step, (row + 0.5) * step, step * 0.74, 4, 0.34);
-      }
-    }
-  } else if (type === 'city') {
-    ctx.fillStyle = '#b7ac93';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#e2ce9f';
-    ctx.beginPath();
-    ctx.arc(w * 0.74, h * 0.28, h * 0.19, 0, Math.PI * 2);
-    ctx.fill();
-    for (let i = 0; i < 14; i++) {
-      const top = h * (0.32 + ((i * 13) % 21) / 46);
-      const x = i * w / 13;
-      ctx.fillStyle = i % 3 ? '#4a4234' : '#2c2922';
-      ctx.fillRect(x, top, w / 12, h - top);
-      ctx.fillStyle = '#b7ac93';
-      for (let y = top + h * 0.09; y < h; y += h * 0.13) ctx.fillRect(x + w * 0.013, y, w * 0.027, h * 0.033);
-    }
-  }
-
-  ctx.globalAlpha = 0.22;
-  const dot = Math.max(w / 215, 0.27);
-  for (let i = 0; i < 540; i++) {
-    ctx.fillStyle = i % 2 ? theme.paper : theme.ink;
-    ctx.fillRect(((i * 2173) % 1823) / 1823 * w, ((i * 931) % 937) / 937 * h, dot, dot);
-  }
+  ctx.globalAlpha = 0.35;
+  ctx.lineWidth = w * 0.007;
+  ctx.setLineDash([labelSize / 3, labelSize / 4]);
+  ctx.strokeRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
+  ctx.fillStyle = theme.ink;
+  ctx.globalAlpha = 0.72;
+  ctx.font = `${labelSize}px monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('+ FOTO', x + w / 2, y + h / 2);
   ctx.restore();
 }
 
@@ -167,7 +107,7 @@ export function spreadFor(project, index) {
   return pair && project.pages[pair[0]].spread && project.pages[pair[0]].photo ? pair : null;
 }
 
-export function drawPage(ctx, project, index, width, height, paper, photos) {
+export function drawPage(ctx, project, index, width, height, paper, photos, showPlaceholder = false) {
   const page = project.pages[index];
   const theme = THEMES[page.theme];
   const margin = width * SAFE_MM / (paper.width / 4);
@@ -187,7 +127,7 @@ export function drawPage(ctx, project, index, width, height, paper, photos) {
   const image = photos.get(page.photo);
   const art = (x, y, w, h) => {
     if (image) picture(ctx, image, page, x, y, w, h);
-    else motif(ctx, page.motif, x, y, w, h, theme);
+    else if (showPlaceholder) photoPlaceholder(ctx, x, y, w, h, theme);
   };
   if (page.layout === 'full') {
     art(0, 0, width, height);
@@ -201,8 +141,8 @@ export function drawPage(ctx, project, index, width, height, paper, photos) {
     margin, margin + top * innerHeight, contentWidth, span * innerHeight, width * 0.068 * page.bodySize / 100, false);
 
   if (page.layout === 'poster') {
-    art(margin, height * 0.40, contentWidth, height * 0.42);
-    const titleOverflow = title(0.06, 0.41, 0.22);
+    art(margin, height * 0.45, contentWidth, height * 0.39);
+    const titleOverflow = title(0.03, 0.40, 0.22);
     const bodyOverflow = body(0.87, 0.13);
     return titleOverflow || bodyOverflow;
   }
@@ -214,7 +154,8 @@ export function drawPage(ctx, project, index, width, height, paper, photos) {
     return titleOverflow || bodyOverflow;
   }
   if (page.layout === 'photo') {
-    art(margin, margin, contentWidth, innerHeight * 0.66);
+    const hasCaption = page.title.trim() || page.body.trim();
+    art(margin, margin, contentWidth, innerHeight * (hasCaption ? 0.66 : 1));
     if (!page.title.trim()) return body(0.71, 0.29);
     const titleOverflow = title(0.70, 0.14, 0.12);
     const bodyOverflow = body(0.85, 0.15);

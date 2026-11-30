@@ -41,7 +41,8 @@ export function studioMarkup() {
         <div class="workspace-header">
           <div class="workspace-kicker"><span class="index-stamp">◆</span> ZINOVÁ DÍLNA / <span id="paper-tag">A4</span></div>
           <h1>Pracovní stůl<span>.</span></h1>
-          <p>Jeden list. Jeden řez. Osm stránek.</p>
+          <p>Vlastní fotky, osm stránek, jeden list papíru.</p>
+          <label class="button bulk-upload">${icon('upload')} Přidat fotky <input type="file" id="bulk-photos" accept="image/*" multiple></label>
         </div>
         <div class="viewbar">
           <div class="view-buttons" role="group" aria-label="Zobrazení">

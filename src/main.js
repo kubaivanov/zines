@@ -32,7 +32,6 @@ const variantNames = {
   100: 'Thin', 200: 'Extra Light', 300: 'Light', 400: 'Regular', 500: 'Medium',
   600: 'Semi Bold', 700: 'Bold', 800: 'Extra Bold', 900: 'Black',
 };
-const motifs = { none: 'Bez ilustrace', star: 'Hvězdy', circle: 'Kruhy', city: 'Město', grid: 'Vzor', waves: 'Vlny' };
 const variantLabel = value => `${parseInt(value, 10)} — ${variantNames[parseInt(value, 10)] ?? ''}${value.endsWith('i') ? ' Italic' : ''}`;
 
 function toast(message) {
@@ -127,7 +126,7 @@ function paint() {
       canvas.height = height;
     }
     const index = Number(canvas.dataset.page);
-    const overflow = drawPage(canvas.getContext('2d'), project, index, width, height, paper, photos);
+    const overflow = drawPage(canvas.getContext('2d'), project, index, width, height, paper, photos, view === 'grid');
     if (index === selected && $('#overflow')) $('#overflow').hidden = !overflow;
   }
   const sheet = $('#sheet-canvas');
@@ -176,6 +175,21 @@ function renderInspector() {
   const canSpread = SPREADS.some(pair => pair[0] === selected);
   const canMove = direction => selected + direction >= 1 && selected + direction <= 6 &&
     !spread && !spreadFor(project, selected + direction);
+  const photoControls = `<div class="inspector-block">
+    <div class="section-kicker">FOTOGRAFIE</div>
+    <label class="upload">${icon('upload')} ${page.photo ? 'Vyměnit fotku' : 'Přidat fotku'}<input type="file" id="photo-input" accept="image/*"></label>
+    ${page.photo ? `<div class="photo-controls">
+      <button class="text-button" data-remove-photo>Odebrat fotku</button>
+      ${canSpread ? `<label class="checkbox"><input data-prop="spread" type="checkbox" ${page.spread ? 'checked' : ''}> Přes celou dvoustranu</label>` : ''}
+      <label class="field">Přizpůsobení <select data-prop="fit">${options({ cover: 'Vyplnit výřez', contain: 'Zobrazit celou fotku' }, page.fit)}</select></label>
+      <details class="inspector-details crop-details">
+        <summary>Výřez a posun</summary>
+        <label class="field">Přiblížení <input type="range" min="100" max="250" value="${page.zoom}" data-prop="zoom"></label>
+        <label class="field">Posun vodorovně <input type="range" min="-100" max="100" value="${page.panX}" data-prop="panX"></label>
+        <label class="field">Posun svisle <input type="range" min="-100" max="100" value="${page.panY}" data-prop="panY"></label>
+      </details>
+    </div>` : '<p class="hint">Fotku můžeš i přetáhnout na stránku.</p>'}
+  </div>`;
   $('#inspector').innerHTML = `
     <div class="section-kicker">03 / ÚPRAVY</div>
     <div class="inspector-heading">
@@ -187,7 +201,7 @@ function renderInspector() {
     </div>
     ${spreadRight
       ? `<p class="hint">Tuto stránku právě pokrývá fotka z levé strany dvoustrany.</p><button class="button subtle" data-edit-left>Upravit levou stránku ${icon('arrow')}</button>`
-      : `<div class="inspector-block">
+      : `${artVisible ? photoControls : ''}<div class="inspector-block">
           ${appearanceMarkup(page)}
           ${!artVisible && page.photo && canSpread ? `<label class="checkbox"><input data-prop="spread" type="checkbox"> Přes celou dvoustranu</label>` : ''}
         </div>
@@ -195,7 +209,7 @@ function renderInspector() {
           <label class="field">Nadpis <textarea rows="2" maxlength="160" data-prop="title">${escape(page.title)}</textarea></label>
           <label class="field">Text a popisek <textarea rows="3" maxlength="1600" data-prop="body">${escape(page.body)}</textarea></label>
           <p class="hint warning" id="overflow" hidden>Část textu se nevejde. Zkrať ho nebo změň rozložení.</p>
-          <details class="inspector-details">
+          <details class="inspector-details typography-details" open>
             <summary>Typografie a zarovnání</summary>
             ${fontMarkup(page, 'headlineFont', 'Písmo nadpisu')}
             ${fontMarkup(page, 'bodyFont', 'Písmo textu')}
@@ -203,19 +217,6 @@ function renderInspector() {
             <label class="field">Velikost nadpisu <input type="range" min="55" max="145" value="${page.titleSize}" data-prop="titleSize"></label>
             <label class="field">Velikost textu <input type="range" min="65" max="145" value="${page.bodySize}" data-prop="bodySize"></label>
           </details>
-        </div>` : ''}
-        ${artVisible ? `<div class="inspector-block">
-          <div class="section-kicker">OBRAZ</div>
-          <label class="upload">${icon('upload')} ${page.photo ? 'Vyměnit fotku' : 'Přidat fotku'}<input type="file" id="photo-input" accept="image/*"></label>
-          ${page.photo ? `
-            <div class="photo-controls">
-              <button class="text-button" data-remove-photo>Odebrat fotku</button>
-              ${canSpread ? `<label class="checkbox"><input data-prop="spread" type="checkbox" ${page.spread ? 'checked' : ''}> Přes celou dvoustranu</label>` : ''}
-              <label class="field">Přizpůsobení <select data-prop="fit">${options({ cover: 'Vyplnit výřez', contain: 'Zobrazit celou fotku' }, page.fit)}</select></label>
-              <label class="field">Přiblížení <input type="range" min="100" max="250" value="${page.zoom}" data-prop="zoom"></label>
-              <label class="field">Posun vodorovně <input type="range" min="-100" max="100" value="${page.panX}" data-prop="panX"></label>
-              <label class="field">Posun svisle <input type="range" min="-100" max="100" value="${page.panY}" data-prop="panY"></label>
-            </div>` : `<label class="field">Nebo ilustrace <select data-prop="motif">${options(motifs, page.motif)}</select></label>`}
         </div>` : ''}`}`;
 }
 
@@ -229,15 +230,52 @@ function selectPage(index) {
 }
 
 function changePage(prop, value, redrawInspector = false) {
-  const detailsOpen = $('.inspector-details')?.open;
+  const detailsOpen = $('.typography-details')?.open;
   project.pages[selected][prop] = value;
   markChanged();
   if (redrawInspector) {
     renderInspector();
-    if (detailsOpen && $('.inspector-details')) $('.inspector-details').open = true;
+    if (detailsOpen !== undefined && $('.typography-details')) $('.typography-details').open = detailsOpen;
   }
   schedulePaint();
   if (['title', 'body', 'headlineFont', 'bodyFont', 'layout', 'spread'].includes(prop)) void updateAssets();
+}
+
+async function addPhoto(file, index, replace = false) {
+  const page = project.pages[index];
+  if (!file.type.startsWith('image/') && file.type) { toast('Vyber soubor s fotografií.'); return false; }
+  if (file.size > 24 * 1024 * 1024) { toast('Vyber fotku menší než 24 MB.'); return false; }
+  pendingPhotos.set(page, file);
+  try {
+    const image = await decodePhoto(file);
+    if (!project.pages.includes(page) || pendingPhotos.get(page) !== file || (!replace && page.photo)) return false;
+    photos.set(file, image);
+    if (page.layout === 'text') page.layout = 'photo';
+    Object.assign(page, { photo: file, zoom: 100, panX: 0, panY: 0 });
+    markChanged();
+    renderInspector();
+    schedulePaint();
+    void updateAssets();
+    return true;
+  } catch (error) {
+    toast(error.message);
+    return false;
+  }
+}
+
+async function addPhotos(files, start = 0, replaceFirst = false) {
+  const draft = project;
+  const targets = [start, ...project.pages.map((_, index) => index).filter(index => index > start)]
+    .filter(index => (replaceFirst && start === index || !project.pages[index].photo) && spreadFor(project, index)?.[1] !== index);
+  let added = 0;
+  for (const [fileIndex, index] of targets.entries()) {
+    if (draft !== project || !files[fileIndex]) break;
+    if (await addPhoto(files[fileIndex], index, replaceFirst && start === index)) added++;
+    else if (draft !== project) break;
+  }
+  if (!targets.length || files.length > targets.length) {
+    toast(added ? `Přidáno: ${added}. Pro další fotky tu nejsou volné stránky.` : 'Pro další fotky tu nejsou volné stránky.');
+  }
 }
 
 function renderFontList() {
@@ -347,6 +385,42 @@ function wireEvents() {
       schedulePaint();
     }
   });
+  const preview = $('#preview');
+  preview.addEventListener('dragover', event => {
+    const card = event.target.closest('[data-select-page]');
+    if (!card || !event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    preview.querySelector('.drop-target')?.classList.remove('drop-target');
+    card.classList.add('drop-target');
+  });
+  preview.addEventListener('dragleave', event => {
+    const card = event.target.closest('[data-select-page]');
+    if (card && !card.contains(event.relatedTarget)) card.classList.remove('drop-target');
+  });
+  preview.addEventListener('drop', event => {
+    const card = event.target.closest('[data-select-page]');
+    if (!card || !event.dataTransfer.files.length) return;
+    event.preventDefault();
+    card.classList.remove('drop-target');
+    const target = Number(card.dataset.selectPage);
+    if (spreadFor(project, target)?.[1] === target) { toast('Tuhle stránku pokrývá fotka z levé strany dvoustrany.'); return; }
+    selectPage(target);
+    void addPhotos([...event.dataTransfer.files], target, true);
+  });
+  window.addEventListener('dragover', event => {
+    if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+  });
+  window.addEventListener('drop', event => {
+    if (event.dataTransfer.files.length) event.preventDefault();
+  });
+  $('#bulk-photos').addEventListener('change', event => {
+    const files = [...event.target.files];
+    event.target.value = '';
+    if (!files.length) return;
+    if (view !== 'grid') { view = 'grid'; renderPreview(); }
+    void addPhotos(files);
+  });
   $('#templates').addEventListener('click', event => {
     const button = event.target.closest('[data-template]');
     if (!button) return;
@@ -382,7 +456,7 @@ function wireEvents() {
       changePage(target.dataset.prop, target.type === 'range' ? Number(target.value) : target.value);
     }
   });
-  $('#inspector').addEventListener('change', async ({ target }) => {
+  $('#inspector').addEventListener('change', ({ target }) => {
     if (target.matches('select[data-prop], input[type=checkbox][data-prop]')) {
       const prop = target.dataset.prop;
       changePage(prop, target.type === 'checkbox' ? target.checked : target.value, prop === 'layout' || prop === 'spread');
@@ -391,24 +465,8 @@ function wireEvents() {
       changePage(key, { ...project.pages[selected][key], variant: target.value });
     } else if (target.id === 'photo-input' && target.files[0]) {
       const file = target.files[0];
-      const page = project.pages[selected];
-      pendingPhotos.set(page, file);
-      if (file.size > 24 * 1024 * 1024) {
-        toast('Vyber fotku menší než 24 MB.');
-        return;
-      }
-      try {
-        const image = await decodePhoto(file);
-        if (!project.pages.includes(page) || pendingPhotos.get(page) !== file) return;
-        photos.set(file, image);
-        Object.assign(page, { photo: file, zoom: 100, panX: 0, panY: 0 });
-        markChanged();
-        renderInspector();
-        schedulePaint();
-        void updateAssets();
-      } catch (error) {
-        toast(error.message);
-      }
+      target.value = '';
+      void addPhoto(file, selected, true);
     }
   });
   $('#inspector').addEventListener('click', event => {
