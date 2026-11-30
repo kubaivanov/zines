@@ -16,12 +16,13 @@ export function studioMarkup() {
       <a class="brand" href="./" aria-label="Zajn, úvod editoru"><img src="/mark.svg" alt="" width="34" height="34"><span>zajn<span class="brand-dot">.</span></span></a>
       <span class="mast-tag">MALÁ ZINOVÁ DÍLNA</span>
       <div class="mast-actions">
+        <button class="button subtle" id="open-project">${icon('grid')} <span>Projekt a šablony</span></button>
         <button class="button subtle" id="open-guide">${icon('help')} <span>Jak složit</span></button>
         <button class="button primary" id="export">${icon('download')} <span>Stáhnout PDF</span></button>
       </div>
     </header>
     <main class="studio">
-      <aside class="sidebar" aria-label="Nastavení projektu">
+      <div id="project-settings" class="sidebar">
         <section>
           <div class="section-kicker">01 / PŘÍPRAVA</div>
           <h2>Projekt</h2>
@@ -36,20 +37,21 @@ export function studioMarkup() {
           <button class="button save-template" id="save-template">${icon('plus')} Uložit jako šablonu</button>
         </section>
         <div class="sidebar-note"><span class="status-dot"></span><span id="save-status" role="status">Uloženo v tomto prohlížeči</span></div>
-      </aside>
+      </div>
       <section class="workspace" aria-label="Náhled zinu">
         <div class="workspace-header">
           <div class="workspace-kicker"><span class="index-stamp">◆</span> ZINOVÁ DÍLNA / <span id="paper-tag">A4</span></div>
           <h1>Pracovní stůl<span>.</span></h1>
           <p>Vlastní fotky, osm stránek, jeden list papíru.</p>
-          <label class="button bulk-upload">${icon('upload')} Přidat fotky <input type="file" id="bulk-photos" accept="image/*" multiple></label>
         </div>
         <div class="viewbar">
           <div class="view-buttons" role="group" aria-label="Zobrazení">
-            <button data-view="grid" aria-pressed="true">${icon('grid')} Stránky</button>
+            <button data-view="edit" aria-pressed="true">${icon('edit')} Editor</button>
+            <button data-view="grid" aria-pressed="false">${icon('grid')} Všechny stránky</button>
             <button data-view="sheet" aria-pressed="false">${icon('sheet')} Tiskový arch</button>
             <button data-view="book" aria-pressed="false">${icon('book')} Listování</button>
           </div>
+          <label class="button bulk-upload">${icon('upload')} Přidat fotky <input type="file" id="bulk-photos" accept="image/*" multiple></label>
           <span id="view-meta"></span>
         </div>
         <div id="preview"></div>
@@ -58,6 +60,9 @@ export function studioMarkup() {
       <aside id="inspector" class="inspector" aria-label="Úpravy stránky"></aside>
     </main>
     <p id="toast" class="toast" role="status" hidden></p>
+    <dialog id="project-dialog" aria-labelledby="project-title">
+      <div class="dialog-heading"><div><div class="section-kicker">DÍLNA / NASTAVENÍ</div><h2 id="project-title">Projekt a šablony</h2></div><button class="icon-button" data-close aria-label="Zavřít">${icon('close')}</button></div>
+    </dialog>
     <dialog id="guide" aria-labelledby="guide-title">
       <div class="dialog-heading"><div><div class="section-kicker">DÍLNA / 01</div><h2 id="guide-title">Jak složit zin</h2></div><button class="icon-button" data-close aria-label="Zavřít">${icon('close')}</button></div>
       <div class="fold-diagram" aria-label="Horní řada vzhůru nohama: 7, 6, 5, 4. Dolní řada: 8, 1, 2, 3. Řez mezi prostředními sloupci.">

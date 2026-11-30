@@ -9,11 +9,12 @@ import { restore, save } from './storage.js';
 
 const $ = selector => document.querySelector(selector);
 $('#app').innerHTML = studioMarkup();
+$('#project-dialog').append($('#project-settings'));
 
 let project = newProject();
 let customTemplates = [];
 let selected = 0;
-let view = 'grid';
+let view = 'edit';
 let bookIndex = 0;
 let showSafe = false;
 let dirty = false;
@@ -92,8 +93,25 @@ function renderPreview() {
   const element = $('#preview');
   element.style.setProperty('--page-ratio', `${paper.width / 4} / ${paper.height / 2}`);
   document.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', button.dataset.view === view));
-  $('#view-meta').textContent = view === 'grid' ? '08 STRÁNEK' : `${paper.width} × ${paper.height} MM`;
-  if (view === 'grid') {
+  $('#view-meta').textContent = view === 'edit' || view === 'grid' ? '08 STRÁNEK' : `${paper.width} × ${paper.height} MM`;
+  if (view === 'edit') {
+    const active = book.findIndex(pages => pages.includes(selected));
+    const labels = ['Obálka', 'Strany 2–3', 'Strany 4–5', 'Strany 6–7', 'Zadní obálka'];
+    const pages = book[active];
+    element.innerHTML = `<div class="edit-view">
+      <nav class="page-rail" aria-label="Stránky a dvoustrany">
+        ${book.map((pair, index) => `<button type="button" class="rail-item" data-spread-step="${index}" aria-current="${index === active ? 'step' : 'false'}">
+          <span class="rail-art ${pair.length === 2 ? 'double' : ''}">${pair.map(page => `<span class="page-art"><canvas data-page="${page}" aria-hidden="true"></canvas></span>`).join('')}</span>
+          <span>${labels[index]}</span>
+        </button>`).join('')}
+      </nav>
+      <div class="edit-stage">
+        <div class="stage-label">${labels[active]} ${pages.length === 2 ? '<span>· Vyber levou nebo pravou stránku</span>' : ''}</div>
+        <div class="stage-pages ${pages.length === 2 ? 'double' : ''}">${pages.map(index => pageCard(index)).join('')}</div>
+        <p class="hint stage-hint">Přetáhni fotku na stránku nebo ji nahraj v panelu úprav.</p>
+      </div>
+    </div>`;
+  } else if (view === 'grid') {
     element.innerHTML = `<div class="pages">${project.pages.map((_, index) => pageCard(index)).join('')}</div>`;
   } else if (view === 'sheet') {
     element.innerHTML = `<div class="sheet-view">
@@ -119,15 +137,16 @@ function paint() {
   const paper = PAPERS[project.paper];
   const maxWidth = 900;
   for (const canvas of document.querySelectorAll('canvas[data-page]')) {
-    const width = Math.min(maxWidth, Math.max(280, Math.round(canvas.clientWidth * devicePixelRatio)));
+    const thumbnail = canvas.closest('.rail-art');
+    const width = Math.min(thumbnail ? 200 : maxWidth, Math.max(thumbnail ? 75 : 280, Math.round(canvas.clientWidth * devicePixelRatio)));
     const height = Math.round(width * 2 * paper.height / paper.width);
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
     }
     const index = Number(canvas.dataset.page);
-    const overflow = drawPage(canvas.getContext('2d'), project, index, width, height, paper, photos, view === 'grid');
-    if (index === selected && $('#overflow')) $('#overflow').hidden = !overflow;
+    const overflow = drawPage(canvas.getContext('2d'), project, index, width, height, paper, photos, view === 'grid' || view === 'edit');
+    if (!thumbnail && index === selected && $('#overflow')) $('#overflow').hidden = !overflow;
   }
   const sheet = $('#sheet-canvas');
   if (sheet) {
@@ -221,7 +240,9 @@ function renderInspector() {
 }
 
 function selectPage(index) {
+  const previous = selected;
   selected = index;
+  if (view === 'edit' && !book.some(pair => pair.includes(previous) && pair.includes(index))) renderPreview();
   for (const card of document.querySelectorAll('[data-select-page]')) {
     card.setAttribute('aria-pressed', Number(card.dataset.selectPage) === index);
   }
@@ -372,7 +393,12 @@ function wireEvents() {
   $('#preview').addEventListener('click', event => {
     const pageButton = event.target.closest('[data-select-page]');
     const step = event.target.closest('[data-book-step]');
+    const spreadButton = event.target.closest('[data-spread-step]');
     if (pageButton) selectPage(Number(pageButton.dataset.selectPage));
+    if (spreadButton) {
+      selectPage(book[Number(spreadButton.dataset.spreadStep)][0]);
+      $(`[data-spread-step="${spreadButton.dataset.spreadStep}"]`)?.focus();
+    }
     if (step) {
       bookIndex += Number(step.dataset.bookStep);
       renderPreview();
@@ -418,7 +444,7 @@ function wireEvents() {
     const files = [...event.target.files];
     event.target.value = '';
     if (!files.length) return;
-    if (view !== 'grid') { view = 'grid'; renderPreview(); }
+    if (view !== 'grid' && view !== 'edit') { view = 'edit'; renderPreview(); }
     void addPhotos(files);
   });
   $('#templates').addEventListener('click', event => {
@@ -427,12 +453,16 @@ function wireEvents() {
     const template = [...TEMPLATES, ...customTemplates].find(entry => entry.id === button.dataset.template);
     if (!dirty) {
       applyTemplate(template);
+      $('#project-dialog').close();
       return;
     }
     const dialog = $('#replace-dialog');
     dialog.returnValue = 'cancel';
     dialog.addEventListener('close', () => {
-      if (dialog.returnValue === 'apply') applyTemplate(template);
+      if (dialog.returnValue === 'apply') {
+        applyTemplate(template);
+        $('#project-dialog').close();
+      }
     }, { once: true });
     dialog.showModal();
   });
@@ -515,6 +545,7 @@ function wireEvents() {
     $(`[data-font-target="${fontTarget}"]`)?.focus();
   });
   document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
+  $('#open-project').addEventListener('click', () => $('#project-dialog').showModal());
   $('#open-guide').addEventListener('click', () => $('#guide').showModal());
   $('#export').addEventListener('click', () => void exportPdf(false));
   $('#test-pdf').addEventListener('click', () => void exportPdf(true));

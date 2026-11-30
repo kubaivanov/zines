@@ -15,6 +15,8 @@ export const THEMES = {
   green: { label: 'Olivová', paper: '#dce0bb', ink: '#28371f', accent: '#526537' },
   blue: { label: 'Modrá', paper: '#d9e3ed', ink: '#243748', accent: '#24548b' },
   white: { label: 'Bílá', paper: '#ffffff', ink: '#25231e', accent: '#a73825' },
+  gray: { label: 'Šedá', paper: '#dfdfdf', ink: '#191919', accent: '#444444' },
+  mono: { label: 'Černobílá', paper: '#161616', ink: '#ffffff', accent: '#cccccc' },
 };
 
 const headlineFont = { family: 'Fraunces', variant: '800' };
@@ -39,12 +41,12 @@ function photoPages(theme, interiorTheme, style = {}) {
 
 export const TEMPLATES = [
   {
-    id: 'contact-sheet', name: 'Kontaktní arch', tag: '01 / TEPLÝ PAPÍR', theme: 'orange', glyph: '▦', title: 'Můj fotazin',
-    pages: photoPages('orange', 'paper'),
+    id: 'xerox', name: 'Xerox', tag: '01 / ČERNOBÍLÁ', theme: 'mono', glyph: '▦', title: 'Můj fotazin',
+    pages: photoPages('mono', 'gray', { headlineFont: { family: 'Space Grotesk', variant: '700' } }),
   },
   {
-    id: 'darkroom', name: 'Černá komora', tag: '02 / KONTRAST', theme: 'black', glyph: '◉', title: 'Můj fotazin',
-    pages: photoPages('black', 'black', { headlineFont: { family: 'Space Grotesk', variant: '700' } }),
+    id: 'contact-sheet', name: 'Kontaktní arch', tag: '02 / TEPLÝ PAPÍR', theme: 'orange', glyph: '▤', title: 'Můj fotazin',
+    pages: photoPages('orange', 'paper'),
   },
   {
     id: 'color-film', name: 'Barevný film', tag: '03 / PASTELOVÝ', theme: 'green', glyph: 'Aa', title: 'Můj fotazin',
