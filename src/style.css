@@ -637,7 +637,6 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .zine-example-kyoto .zine-example-title { color: #ffe192; font: 500 3.6cqw/1.25 var(--mono); letter-spacing: .04em; }
 .zine-example-concrete .zine-example-title { inset-inline: auto 7%; text-align: right; font: 700 4.4cqw/1.1 var(--sans); }
 .zine-example-coast .zine-example-title { font-size: 4.6cqw; }
-.zine-example-tram { background: #1c232b; }
 .zine-example-ridge { --print-margin: 2.4cqw; }
 .zine-example-quiet { --print-margin: 5cqw; background: #f2e6d3; }
 .zine-example-coast { --print-margin: 1.6cqw; background: #ded8cb; }

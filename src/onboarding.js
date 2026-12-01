@@ -6,10 +6,9 @@ import { decodePhoto } from './render.js';
 
 const photoExamples = [
   ['kyoto', 'Kjóto po dešti', [['kyoto', 'Postava s průsvitným deštníkem v noční uličce v Kjótu']], true],
-  ['tram', 'Po poslední tramvaji', [['tram-01', 'Tramvaj v noční ulici po dešti'], ['tram-02', 'Postava a odlesky světel na mokré vozovce']]],
+  ['coast', 'Než se moře probudí', [['coast-01', 'Postava v oranžové pláštěnce na molu'], ['coast-04', 'Člun na klidné hladině']], true],
   ['concrete', 'Beton a stín', [['concrete', 'Černobílý snímek chodce mezi betonovými schodišti']], true],
   ['quiet', 'Mezi chvílemi', [['quiet-01', 'Židle u okna s prosvětleným závěsem'], ['quiet-02', 'Meruňky a modrý hrnek na světlém plátně']]],
-  ['coast', 'Než se moře probudí', [['coast-01', 'Postava v oranžové pláštěnce na molu'], ['coast-04', 'Člun na klidné hladině']], true],
   ['ridge', 'Po hřebeni', [['ridge-01', 'Turista na zeleném hřebeni v mracích'], ['ridge-02', 'Lišejník na žule v mlžném lese']]],
   ['hands', 'Ruce od soli', [['coast-03', 'Ruce vázající lano u červené bóje'], ['coast-05', 'Dva rybáři vytahují síť']]],
   ['wake', 'Za poslední lodí', [['coast-07', 'Rybář v ranním světle'], ['coast-08', 'Bílé stopy lodí na moři']]],
