@@ -5,10 +5,35 @@ import { PAGE_NAMES, YEAR_TEMPLATE } from './project.js';
 import { decodePhoto } from './render.js';
 
 const photoExamples = [
-  ['tram', 'Po poslední tramvaji', ['Tramvaj v noční ulici po dešti', 'Postava a odlesky světel na mokré vozovce']],
-  ['ridge', 'Po hřebeni', ['Turista na zeleném hřebeni v mracích', 'Lišejník na žule v mlžném lese']],
-  ['quiet', 'Mezi chvílemi', ['Židle u okna s prosvětleným závěsem', 'Meruňky a modrý hrnek na světlém plátně']],
+  ['tram', 'Po poslední tramvaji', [['tram-01', 'Tramvaj v noční ulici po dešti'], ['tram-02', 'Postava a odlesky světel na mokré vozovce']]],
+  ['quiet', 'Mezi chvílemi', [['quiet-01', 'Židle u okna s prosvětleným závěsem'], ['quiet-02', 'Meruňky a modrý hrnek na světlém plátně']]],
+  ['coast', 'Než se moře probudí', [['coast-01', 'Postava v oranžové pláštěnce na molu'], ['coast-04', 'Člun na klidné hladině']]],
+  ['ridge', 'Po hřebeni', [['ridge-01', 'Turista na zeleném hřebeni v mracích'], ['ridge-02', 'Lišejník na žule v mlžném lese']]],
+  ['hands', 'Ruce od soli', [['coast-03', 'Ruce vázající lano u červené bóje'], ['coast-05', 'Dva rybáři vytahují síť']]],
+  ['wake', 'Za poslední lodí', [['coast-07', 'Rybář v ranním světle'], ['coast-08', 'Bílé stopy lodí na moři']]],
 ];
+
+function photoGridMarkup() {
+  return `<section class="landing-examples" aria-labelledby="examples-title">
+    <header class="examples-bar">
+      <h2 id="examples-title">Fotografické ziny</h2>
+      <div class="fold-controls">
+        <button type="button" class="icon-button" data-grid-scroll="-1" aria-label="Předchozí ukázky" aria-controls="zine-grid" disabled>${icon('left')}</button>
+        <button type="button" class="icon-button" data-grid-scroll="1" aria-label="Další ukázky" aria-controls="zine-grid">${icon('chevron')}</button>
+      </div>
+    </header>
+    <div class="zine-examples" id="zine-grid" role="region" aria-label="Posuvná galerie fotografických zinů" tabindex="0">
+      ${photoExamples.map(([key, title, pages], index) => `<figure>
+        <div class="zine-example zine-example-${key}">
+          ${pages.map(([file, alt]) => `<div class="zine-example-page">
+            <img src="/demo/photo-zines/${file}.webp" alt="${alt}" decoding="async">
+          </div>`).join('')}
+        </div>
+        <figcaption><span>0${index + 1}</span> <strong>${title}</strong></figcaption>
+      </figure>`).join('')}
+    </div>
+  </section>`;
+}
 
 export function onboardingMarkup() {
   return `
@@ -27,31 +52,13 @@ export function onboardingMarkup() {
               <button class="button primary landing-cta" id="resume-zine" hidden>Pokračovat v editoru</button>
               <button class="button primary landing-cta" id="start-blank">Začít od nuly</button>
               <button class="button subtle landing-cta" id="start-year">Novoroční zin 2026</button>
-              <button type="button" class="button subtle landing-cta" id="skip-fold">Prolistovat ukázku ${icon('book')}</button>
+              <button type="button" class="button subtle landing-cta" id="open-fold-guide">Jak se skládá ${icon('down')}</button>
             </div>
             <p class="landing-note">Nic se neposílá na server. Rozepsaný zin zůstává v tomhle prohlížeči.</p>
           </section>
-          ${foldDemoMarkup()}
+          ${photoGridMarkup()}
         </div>
-        <section class="landing-steps">
-          <div><b>01</b> Vyber osm fotek nebo začni prázdným archem.</div>
-          <div><b>02</b> Napiš nadpisy a popisky, přidej nálepky.</div>
-          <div><b>03</b> Stáhni PDF, vytiskni na 100 % a slož.</div>
-        </section>
-        <section class="landing-examples" aria-labelledby="examples-title">
-          <div class="section-kicker">INSPIRACE</div>
-          <h2 id="examples-title">Jak může vypadat tvůj zin</h2>
-          <div class="zine-examples">
-            ${photoExamples.map(([key, title, pages], index) => `<figure>
-              <div class="zine-example zine-example-${key}">
-                ${pages.map((alt, page) => `<div class="zine-example-page">
-                  <img src="/demo/photo-zines/${key}-0${page + 1}.webp" alt="${alt}" loading="lazy" decoding="async">
-                </div>`).join('')}
-              </div>
-              <figcaption><span>0${index + 1}</span> <strong>${title}</strong></figcaption>
-            </figure>`).join('')}
-          </div>
-        </section>
+        ${foldDemoMarkup()}
       </div>
     </dialog>
     <dialog id="year-dialog" class="year-dialog" aria-labelledby="year-title">
@@ -70,7 +77,11 @@ export function setupOnboarding(onStart) {
   const closeStart = document.querySelector('#close-start');
   const resume = document.querySelector('#resume-zine');
   const blank = document.querySelector('#start-blank');
-  const playFold = setupFoldDemo(start);
+  const resetFold = setupFoldDemo(start);
+  const gallery = start.querySelector('#zine-grid');
+  const previous = start.querySelector('[data-grid-scroll="-1"]');
+  const next = start.querySelector('[data-grid-scroll="1"]');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const slots = document.querySelector('#year-slots');
   const status = document.querySelector('#year-status');
   const files = document.querySelector('#year-files');
@@ -78,6 +89,26 @@ export function setupOnboarding(onStart) {
   const openYear = document.querySelector('#start-year');
   let canCloseStart = false;
   const photos = [];
+
+  function syncGallery() {
+    previous.disabled = gallery.scrollLeft <= 1;
+    next.disabled = gallery.scrollLeft + gallery.clientWidth >= gallery.scrollWidth - 1;
+  }
+  for (const button of [previous, next]) {
+    button.addEventListener('click', () => {
+      const gap = parseFloat(getComputedStyle(gallery).columnGap);
+      const columnWidth = gallery.firstElementChild.offsetWidth + gap;
+      const column = Math.round(gallery.scrollLeft / columnWidth) + Number(button.dataset.gridScroll);
+      gallery.scrollTo({ left: column * columnWidth, behavior: reduced.matches ? 'instant' : 'smooth' });
+    });
+  }
+  gallery.addEventListener('scroll', syncGallery, { passive: true });
+  new ResizeObserver(syncGallery).observe(gallery);
+  const guideHeading = start.querySelector('#fold-guide-title');
+  start.querySelector('#open-fold-guide').addEventListener('click', () => {
+    guideHeading.focus({ preventScroll: true });
+    guideHeading.scrollIntoView({ block: 'start', behavior: reduced.matches ? 'instant' : 'smooth' });
+  });
 
   function render(error = '') {
     status.textContent = `${photos.length} / ${YEAR_TEMPLATE.pages.length} fotek${error ? ` · ${error}` : ''}`;
@@ -169,6 +200,9 @@ export function setupOnboarding(onStart) {
     blank.classList.toggle('primary', !allowClose);
     blank.classList.toggle('subtle', allowClose);
     start.showModal();
-    playFold();
+    start.scrollTop = 0;
+    gallery.scrollLeft = 0;
+    syncGallery();
+    resetFold();
   };
 }

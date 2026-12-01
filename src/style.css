@@ -461,10 +461,29 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .landing-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 14px; }
 .landing-cta { min-height: 40px; padding: 8px 14px; font-size: 14px; }
 .landing-copy .landing-note { margin: 28px 0 0; color: var(--muted); font: clamp(8px, .81vw, 9.6px)/1.5 var(--mono); }
-.landing-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px 0 22px; border-top: 1px solid var(--hard-line); font: 11px/1.45 var(--mono); color: var(--muted); }
-.landing-steps b { display: block; margin-bottom: 3px; color: var(--ink); font-size: 13px; }
+.landing-guide {
+  display: grid;
+  grid-template-columns: minmax(0, .45fr) minmax(0, .55fr);
+  grid-template-areas: 'heading preview' 'steps preview';
+  grid-template-rows: max-content 1fr;
+  gap: 16px clamp(20px, 5vw, 72px);
+  align-items: start;
+  padding: clamp(32px, 5vw, 70px) 0;
+  border-top: 1px solid var(--hard-line);
+}
+.fold-guide-heading { grid-area: heading; }
+.fold-guide-heading h2 { margin: 8px 0 12px; font: 900 clamp(34px, 5vw, 62px)/1 'Fraunces', var(--sans); letter-spacing: -.045em; scroll-margin-top: 18px; }
+.fold-guide-heading p { max-width: 46ch; margin: 0; color: var(--muted); }
+.fold-instructions { grid-area: steps; margin: 0; padding: 0; list-style: none; }
+.fold-instructions li { border-top: 1px solid var(--line); }
+.fold-instruction { width: 100%; display: grid; grid-template-columns: 2em 1fr; gap: 8px; padding: 10px; border: 0; background: transparent; text-align: left; }
+.fold-instruction:hover, .fold-instruction[aria-current=step] { background: #e6e5e0; }
+.fold-instruction[aria-current=step] { box-shadow: inset 3px 0 var(--accent); }
+.fold-instruction strong, .fold-instruction span span { display: block; }
+.fold-instruction span span { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.fold-instruction-number { padding-top: 3px; color: var(--muted); font: 11px var(--mono); }
 
-.fold-stage { --instruction-ink: #a73825; width: min(100%, 900px, max(590px, calc((100svh - 250px) * 1.4))); min-width: 0; justify-self: center; }
+.fold-stage { --instruction-ink: #a73825; grid-area: preview; width: min(100%, 720px); min-width: 0; justify-self: center; position: sticky; top: 24px; }
 .fold-edition { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 12px; color: var(--ink); font: 700 11px/1.35 var(--mono); }
 .fold-edition span { color: var(--muted); font-weight: 400; }
 .fold-scene { position: relative; display: grid; place-items: center; overflow-x: clip; }
@@ -580,10 +599,25 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .sample-controls { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 7px 12px; }
 .sample-controls .fold-controls { align-items: center; }
 .sample-position { min-width: 105px; padding: 3px 6px; text-align: center; font: 500 11px/1.2 var(--mono); }
-.landing-examples { padding: clamp(26px, 4vw, 55px) 0 clamp(34px, 6vw, 80px); border-top: 1px solid var(--hard-line); }
-.landing-examples h2 { margin: 8px 0 clamp(21px, 4vw, 36px); font: 900 clamp(30px, 4vw, 54px)/1 'Fraunces', var(--sans); letter-spacing: -.045em; }
-.zine-examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(19px, 4vw, 50px); }
-.zine-examples figure { margin: 0; min-width: 0; }
+.landing-examples { min-width: 0; }
+.examples-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 13px; }
+.examples-bar h2 { margin: 0; font: 500 11px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.zine-examples {
+  --grid-gap: clamp(13px, 2vw, 25px);
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-columns: calc((100% - var(--grid-gap) * 3) / 2);
+  gap: var(--grid-gap);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 13px;
+  padding-right: 7px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hard-line) transparent;
+}
+.zine-examples figure { margin: 0; min-width: 0; scroll-snap-align: start; }
 .zine-example { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); aspect-ratio: 297 / 210; border: 1px solid var(--ink); background: #efeadf; box-shadow: 3px 3px 0 #f7f2e7, 4px 4px 0 #29231d55, 7px 8px 0 #1b17102b; container-type: inline-size; }
 .zine-example::after { content: ''; position: absolute; inset: 0 44%; background: linear-gradient(90deg, transparent, #21190f58 49%, #21190f31 51%, transparent); pointer-events: none; }
 .zine-example-page { position: relative; padding: var(--print-margin, 0); min-height: 0; }
@@ -591,6 +625,9 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .zine-example-tram { background: #1c232b; }
 .zine-example-ridge { --print-margin: 2.4cqw; }
 .zine-example-quiet { --print-margin: 5cqw; background: #f2e6d3; }
+.zine-example-coast { --print-margin: 1.6cqw; background: #ded8cb; }
+.zine-example-hands { --print-margin: 3.5cqw; background: #262520; }
+.zine-example-wake .zine-example-page:last-child { padding: 5cqw; }
 .zine-examples figcaption { display: flex; gap: 9px; align-items: baseline; margin-top: 16px; }
 .zine-examples figcaption span { color: var(--muted); font: 11px var(--mono); }
 @media (prefers-reduced-motion: reduce) {
@@ -599,10 +636,9 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 @media (max-width: 760px) {
   .landing-main { min-height: auto; grid-template-columns: minmax(0, 1fr); padding-top: 10px; }
   .landing-copy h2 { font-size: clamp(44px, 9.5vw, 75px); }
-  .fold-stage { width: min(100%, 620px); }
-  .landing-steps { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .zine-examples { grid-template-columns: minmax(0, 1fr); }
-  .zine-examples figure { width: min(100%, 520px); }
+  .landing-guide { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'heading' 'preview' 'steps'; grid-template-rows: auto; }
+  .fold-stage { position: static; width: min(100%, 620px); }
+  .zine-examples { grid-auto-columns: 72%; }
 }
 .year-slots { display: grid; grid-template-columns: 1fr 1fr; padding: 0; margin: 10px 0 14px; gap: 7px; list-style: none; }
 .year-slots li { display: flex; min-width: 0; gap: 6px; align-items: center; padding: 4px; border: 1px solid var(--line); background: #fff; border-radius: 3px; }

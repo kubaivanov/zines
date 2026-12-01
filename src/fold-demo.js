@@ -101,7 +101,21 @@ function collapseMarkup() {
 }
 
 export function foldDemoMarkup() {
-  return `<section class="fold-stage" aria-label="Jak složit osmistránkový zin">
+  return `<section class="landing-guide" aria-labelledby="fold-guide-title">
+    <header class="fold-guide-heading">
+      <div class="section-kicker">NÁVOD / 8 KROKŮ</div>
+      <h2 id="fold-guide-title" tabindex="-1">Jak složit zin</h2>
+      <p>Vytiskni PDF jednostranně na šířku ve skutečné velikosti (100 %). Připrav si nůžky.</p>
+    </header>
+    <ol class="fold-instructions">
+        ${steps.map(([title, caption], index) => `<li>
+          <button type="button" class="fold-instruction" data-fold-step="${index}" aria-controls="fold-diagram">
+            <span class="fold-instruction-number" aria-hidden="true">0${index + 1}</span>
+            <span><strong>${title}</strong><span>${caption}</span></span>
+          </button>
+        </li>`).join('')}
+    </ol>
+    <div class="fold-stage" id="fold-diagram" aria-label="Ukázka skládání">
     <div class="fold-edition"><span>FOTOPŘÍBĚH / 01</span> ${coverLines.join(' ')}</div>
     <div class="fold-scene" data-step="0" aria-hidden="true">
       <svg class="fold-illustration" viewBox="-18 -14 ${width + 36} ${height + 28}">
@@ -144,6 +158,7 @@ export function foldDemoMarkup() {
         <button type="button" class="icon-button" data-book-turn="1" aria-label="Další strany">${icon('chevron')}</button>
       </div>
       <button type="button" class="button subtle" data-fold-restart>${icon('reset', 13)} Přehrát skládání znovu</button>
+    </div>
     </div>
   </section>`;
 }
@@ -203,6 +218,7 @@ export function setupFoldDemo(landing) {
   const foldControls = stage.querySelector('[data-fold-controls]');
   const bookControls = stage.querySelector('.sample-controls');
   const bookNext = stage.querySelector('[data-book-turn="1"]');
+  const stepButtons = [...landing.querySelectorAll('[data-fold-step]')];
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const resetBook = setupDemoBook(stage, reduced);
   let step = 0;
@@ -220,22 +236,27 @@ export function setupFoldDemo(landing) {
     timer = setTimeout(() => show(step + 1), steps[step][2]);
   }
 
-  function show(index, skip = false) {
+  function show(index) {
     const finished = index === lastStep;
     const moveFocus = foldControls.contains(document.activeElement);
     step = index;
-    scene.toggleAttribute('data-skip', skip);
+    scene.removeAttribute('data-skip');
     scene.dataset.step = index;
+    for (const [position, button] of stepButtons.entries()) {
+      if (position === index) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+    }
     previousStep.disabled = index === 0;
     foldControls.hidden = finished;
     bookControls.hidden = !finished;
     title.textContent = `${index + 1} / ${steps.length} · ${steps[index][0]}`;
     caption.textContent = steps[index][1];
-    if (!reduced.matches && !skip) {
+    if (!reduced.matches) {
       const animation = index === 6 ? '.fold-push-motion' : index === 7 ? '.fold-wrap-motion' : null;
       if (animation) for (const element of scene.querySelectorAll(animation)) element.beginElement();
     }
     if (finished) {
+      resetBook();
       stop();
       if (moveFocus) bookNext.focus({ preventScroll: true });
     } else if (playing) advance();
@@ -253,6 +274,16 @@ export function setupFoldDemo(landing) {
       show(Math.max(0, step + Number(button.dataset.foldMove)));
     });
   }
+  for (const button of stepButtons) {
+    button.addEventListener('click', () => {
+      stop();
+      const index = Number(button.dataset.foldStep);
+      if (index !== step) show(index);
+      if (stage.getBoundingClientRect().top < 0 || stage.getBoundingClientRect().top > innerHeight * .55) {
+        stage.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'instant' : 'smooth' });
+      }
+    });
+  }
   play.addEventListener('click', () => {
     if (playing) stop();
     else {
@@ -264,21 +295,18 @@ export function setupFoldDemo(landing) {
     if (reduced.matches) stop();
   });
   landing.addEventListener('close', stop);
-  function begin() {
+  function reset() {
     stop();
     show(0);
     resetBook();
-    if (!reduced.matches) start();
-    if (playing) advance();
   }
   stage.querySelector('[data-fold-restart]').addEventListener('click', () => {
-    begin();
+    reset();
+    if (!reduced.matches) {
+      start();
+      advance();
+    }
     play.focus({ preventScroll: true });
   });
-  landing.querySelector('#skip-fold').addEventListener('click', () => {
-    if (step !== lastStep) show(lastStep, true);
-    stage.scrollIntoView({ block: 'nearest' });
-    bookControls.querySelector('[data-book-turn]:not(:disabled)').focus({ preventScroll: true });
-  });
-  return begin;
+  return reset;
 }
