@@ -805,7 +805,7 @@ async function exportPdf(test) {
     const slug = snapshot.name.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = test ? `zajn-test-skladu-${snapshot.paper}.pdf` : `${slug || 'muj-zin'}.pdf`;
+    anchor.download = test ? `zin-test-skladu-${snapshot.paper}.pdf` : `${slug || 'muj-zin'}.pdf`;
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
@@ -954,7 +954,7 @@ function wireEvents() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `zajn-sablona-${slug || 'zin'}.json`;
+    anchor.download = `zin-sablona-${slug || 'zin'}.json`;
     document.body.append(anchor);
     anchor.click();
     anchor.remove();

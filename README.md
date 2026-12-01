@@ -1,4 +1,4 @@
-# Zajn
+# Zin
 
 Česká dílna pro osmistránkové ziny z jediného listu. Nabízí retro šablony, vlastní šablony, texty a fotografie, katalog Google Fonts, čtecí náhled a tiskové PDF. Obrázky, texty a šablony se ukládají do IndexedDB v prohlížeči. Vybraná písma se načítají z Google Fonts; text zinu se do těchto požadavků nepřidává.
 
@@ -17,7 +17,7 @@ npm test
 npm run build
 ```
 
-Obsah `dist/` lze nasadit na statický hosting s HTTPS a připojit k němu doménu `zajn.cz`. `npm run fonts:update` stáhne nový katalog rodin a řezů Google Fonts.
+Obsah `dist/` lze nasadit na statický hosting s HTTPS a připojit k němu doménu `zin.cz`. `npm run fonts:update` stáhne nový katalog rodin a řezů Google Fonts.
 
 ## Tisk a složení
 

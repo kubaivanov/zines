@@ -56,7 +56,7 @@ export async function makePdf(project, paper, test = false) {
   const pdf = new jsPDF({
     orientation: 'landscape', unit: 'mm', format: [paper.width, paper.height], compress: true, precision: 12,
   });
-  pdf.setProperties({ title: test ? 'Zajn - test skladu' : project.name, creator: `Zajn | zajn.cz | ${DPI} DPI` });
+  pdf.setProperties({ title: test ? 'Zin - test skladu' : project.name, creator: `Zin | ${DPI} DPI` });
   const layout = sheetLayout(paper);
   const canvas = document.createElement('canvas');
 

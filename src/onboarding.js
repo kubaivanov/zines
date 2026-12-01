@@ -8,13 +8,12 @@ export function onboardingMarkup() {
     <dialog id="start-dialog" class="landing" aria-labelledby="start-title">
       <div class="landing-inner">
         <header class="landing-bar">
-          <span class="brand"><span>zajn</span></span>
+          <span class="brand"><span>zin</span></span>
           <span class="landing-tag">ziny z jednoho archu</span>
           <button class="icon-button" id="close-start" aria-label="Pokračovat v rozepsaném zinu" hidden>${icon('close')}</button>
         </header>
         <div class="landing-main">
           <section class="landing-copy">
-            <div class="section-kicker">JEDEN ARCH → OSM STRAN → ZIN</div>
             <h2 id="start-title">Slož si <em>vlastní zin</em>.</h2>
             <p>Vytiskni arch A4, přelož ho, jednou seřízni – a máš osmistránkový sešit do kapsy. Fotky, texty a nálepky poskládáš tady, v prohlížeči.</p>
             <div class="landing-actions">
@@ -24,15 +23,24 @@ export function onboardingMarkup() {
             <p class="landing-note">Nic se neposílá na server. Rozepsaný zin zůstává v tomhle prohlížeči.</p>
           </section>
           <div class="fold-stage" aria-hidden="true">
-            <div class="fold-sheet">
-              <i class="fold-crease fold-crease-v"></i>
-              <i class="fold-crease fold-crease-h"></i>
-              <i class="fold-sweep"></i>
+            <div class="fold-scene" data-beat="0">
+              <div class="fold-flip">
+                <div class="fold-face fold-face-front">
+                  <div class="fold-sheet">
+                    <div class="fold-half fold-half-l"><span>7</span><span>6</span><span>8</span><span>1</span></div>
+                    <div class="fold-half fold-half-r">
+                      <div class="fold-flap fold-flap-front"><span>5</span><span>4</span><span>2</span><span>3</span></div>
+                      <div class="fold-flap fold-flap-back"><span>5</span><span>4</span><span>2</span><span>3</span></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="fold-face fold-face-back">
+                  <div class="fold-quarter"><i class="fold-cut"></i></div>
+                </div>
+              </div>
+              <div class="fold-booklet"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i></div>
             </div>
-            <div class="fold-booklet"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i></div>
-            <div class="fold-captions">
-              <span>Přelož napůl</span><span>Ještě jednou</span><span>Seřízni střed</span><span>Hotový zin</span>
-            </div>
+            <div class="fold-caption">Přelož napůl</div>
           </div>
         </div>
         <section class="landing-steps">
@@ -145,9 +153,52 @@ export function setupOnboarding(onStart) {
       build.disabled = photos.length !== YEAR_TEMPLATE.pages.length;
     }
   });
+
+  const scene = start.querySelector('.fold-scene');
+  const caption = start.querySelector('.fold-caption');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let foldTimers = [];
+
+  function stopFold() {
+    for (const timer of foldTimers) clearTimeout(timer);
+    foldTimers = [];
+  }
+
+  function playFold() {
+    stopFold();
+    scene.classList.add('no-motion');
+    scene.dataset.beat = '0';
+    caption.textContent = 'Přelož napůl';
+    void scene.offsetWidth;
+    scene.classList.remove('no-motion');
+    if (reduceMotion.matches) {
+      scene.dataset.beat = '5';
+      caption.textContent = 'Hotový zin';
+      return;
+    }
+    const beats = [
+      { beat: '0', text: 'Přelož napůl', wait: 1700 },
+      { beat: '2', text: 'Přelož napůl', wait: 1250 },
+      { beat: '3', text: 'Ještě jednou', wait: 1250 },
+      { beat: '4', text: 'Seřízni střed', wait: 1300 },
+      { beat: '5', text: 'Hotový zin', wait: 2600 },
+    ];
+    let elapsed = 0;
+    for (const step of beats) {
+      foldTimers.push(setTimeout(() => {
+        scene.dataset.beat = step.beat;
+        caption.textContent = step.text;
+      }, elapsed));
+      elapsed += step.wait;
+    }
+    foldTimers.push(setTimeout(playFold, elapsed));
+  }
+
+  start.addEventListener('close', stopFold);
   return function showStart(allowClose) {
     canCloseStart = allowClose;
     closeStart.hidden = !allowClose;
     start.showModal();
+    playFold();
   };
 }

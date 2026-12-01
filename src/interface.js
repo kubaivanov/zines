@@ -43,7 +43,7 @@ export function studioMarkup() {
   return `
     <header class="masthead">
       <div class="mast-left">
-        <a class="brand" href="./" aria-label="Zajn, úvod editoru"><span>zajn</span></a>
+        <a class="brand" href="./" aria-label="Zin, úvod editoru"><span>zin</span></a>
         <button type="button" class="zin-name" id="name-zin" title="Přejmenovat zin"><span id="zin-name">Můj zin</span></button>
         <input class="zin-name-edit" id="zin-name-edit" hidden maxlength="100" aria-label="Název zinu" placeholder="Můj zin">
       </div>

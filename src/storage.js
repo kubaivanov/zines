@@ -2,6 +2,7 @@ let connection;
 
 function open() {
   connection ??= new Promise((resolve, reject) => {
+    // The database keeps its original name so drafts saved before the rename still open.
     const request = indexedDB.open('zajn-studio', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('studio');
     request.onsuccess = () => resolve(request.result);
