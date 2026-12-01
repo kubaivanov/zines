@@ -450,7 +450,7 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
   overflow: auto;
 }
 .landing::backdrop { background: var(--paper); }
-.landing-inner { min-height: 100dvh; display: flex; flex-direction: column; padding: clamp(12px, 2.4vw, 26px) clamp(14px, 4vw, 54px) 0; }
+.landing-inner { --landing-gutter: clamp(14px, 4vw, 54px); min-height: 100dvh; display: flex; flex-direction: column; padding: clamp(12px, 2.4vw, 26px) var(--landing-gutter) 0; }
 .landing-bar { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--hard-line); }
 .landing-tag { font: 500 10px/1.2 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 #landing-open-editor { margin-left: auto; flex: none; }
@@ -482,23 +482,20 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
   grid-template-columns: minmax(0, .45fr) minmax(0, .55fr);
   grid-template-areas: 'heading preview' 'steps preview';
   grid-template-rows: max-content 1fr;
-  gap: 16px clamp(20px, 5vw, 72px);
+  gap: 24px clamp(20px, 5vw, 72px);
   align-items: start;
   padding: clamp(32px, 5vw, 70px) 0;
   border-top: 1px solid var(--hard-line);
 }
 .fold-guide-heading { grid-area: heading; }
-.fold-guide-heading h2 { margin: 8px 0 12px; font: 900 clamp(34px, 5vw, 62px)/1 'Fraunces', var(--sans); letter-spacing: -.045em; scroll-margin-top: 18px; }
+.fold-guide-heading h2 { margin: 8px 0 12px; font: 900 clamp(32px, 4vw, 54px)/1 'Fraunces', var(--sans); letter-spacing: -.045em; scroll-margin-top: 18px; }
 .fold-guide-heading p { max-width: 46ch; margin: 0; color: var(--muted); }
-.fold-instructions { grid-area: steps; margin: 0; padding: 0; list-style: none; }
-.fold-instructions li { border-top: 1px solid var(--line); }
-.fold-instruction { width: 100%; display: grid; grid-template-columns: 2.8rem 1fr; align-items: center; gap: 10px; padding: 10px; border: 0; background: transparent; text-align: left; }
-.fold-instruction:hover, .fold-instruction[aria-current=step] { background: #e6e5e0; }
-.fold-instruction[aria-current=step] { box-shadow: inset 3px 0 var(--accent); }
-.fold-instruction strong, .fold-instruction span span { display: block; }
-.fold-instruction span span { color: var(--muted); font-size: 13px; line-height: 1.4; }
-.fold-instruction-number { color: var(--muted); font: 700 24px/1 'Fraunces', var(--sans); font-variant-numeric: lining-nums tabular-nums; }
-.fold-instruction[aria-current=step] .fold-instruction-number { color: #a73825; }
+.fold-instructions { grid-area: steps; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(12px, 2vw, 28px); margin: 0; padding: 0; list-style: none; }
+.fold-instruction { width: 100%; min-height: 48px; display: grid; grid-template-columns: 2rem 1fr; align-items: baseline; gap: 5px; padding: 12px 0; border: 0; border-top: 1px solid var(--hard-line); background: transparent; text-align: left; font-size: 13px; }
+.fold-instruction-number { color: var(--muted); font: 500 11px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.fold-instruction[aria-current=step] { border-top-color: #a73825; color: #a73825; font-weight: 700; }
+.fold-instruction[aria-current=step] .fold-instruction-number { color: inherit; }
+.fold-instruction:hover span:last-child { text-decoration: underline; text-underline-offset: .2em; }
 
 .fold-stage { --instruction-ink: #a73825; grid-area: preview; width: min(100%, 720px); min-width: 0; justify-self: center; position: sticky; top: 24px; border: 1px solid var(--hard-line); background: var(--panel); }
 .fold-preview-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px clamp(12px, 2vw, 22px); border-top: 1px solid var(--line); }
@@ -633,6 +630,8 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
   scroll-snap-type: x mandatory;
   padding-bottom: 13px;
   padding-right: 7px;
+  margin-inline-end: calc(-1 * var(--landing-gutter));
+  scroll-padding-inline-end: var(--landing-gutter);
   scrollbar-width: thin;
   scrollbar-color: var(--hard-line) transparent;
 }

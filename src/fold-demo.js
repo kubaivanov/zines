@@ -108,10 +108,10 @@ export function foldDemoMarkup() {
       <p>Vytiskni PDF jednostranně na šířku ve skutečné velikosti (100 %). Připrav si nůžky.</p>
     </header>
     <ol class="fold-instructions">
-        ${steps.map(([title, caption], index) => `<li>
+        ${steps.map(([title], index) => `<li>
           <button type="button" class="fold-instruction" data-fold-step="${index}" aria-controls="fold-diagram">
-            <span class="fold-instruction-number" aria-hidden="true">0${index + 1}</span>
-            <span><strong>${title}</strong><span>${caption}</span></span>
+            <span class="fold-instruction-number">0${index + 1}</span>
+            <span>${title}</span>
           </button>
         </li>`).join('')}
     </ol>
