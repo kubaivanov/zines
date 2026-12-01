@@ -1,4 +1,4 @@
-# Zin
+# Zines
 
 Česká dílna pro osmistránkové ziny z jediného listu. Nabízí retro šablony, vlastní šablony, texty a fotografie, katalog Google Fonts, čtecí náhled a tiskové PDF. Obrázky, texty a šablony se ukládají do IndexedDB v prohlížeči. Vybraná písma se načítají z Google Fonts; text zinu se do těchto požadavků nepřidává.
 

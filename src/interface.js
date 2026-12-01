@@ -1,6 +1,6 @@
 import { PAPERS } from './geometry.js';
 import { icon } from './icons.js';
-import { DEFAULT_PHOTO_BORDER, DEFAULT_TITLE_GAP, LAYOUTS, pageBackground, THEMES } from './project.js';
+import { DEFAULT_PHOTO_BORDER, DEFAULT_TITLE_GAP } from './project.js';
 
 export function escape(text) {
   return String(text).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -20,15 +20,15 @@ function uiSelect(id, label, items, selected, hideLabel = false) {
   </ui-select>`;
 }
 
-function dockPopover(name, label, glyph) {
-  return `<ui-popover id="dock-${name}" aria-label="${label}">
-    <ui-popover-trigger><button type="button" class="button dock-trigger">${icon(glyph)} ${label}</button></ui-popover-trigger>
-    <ui-popover-content class="dock-popup" side="top" align="start" side-offset="8" collision-padding="12" initial-focus="none" hidden>
+function stickerFab() {
+  return `<ui-popover id="dock-stickers" aria-label="Nálepky">
+    <ui-popover-trigger><button type="button" class="sticker-fab-button" aria-label="Nálepky" title="Nálepky">${icon('sticker')}</button></ui-popover-trigger>
+    <ui-popover-content class="dock-popup" side="top" align="end" side-offset="10" collision-padding="12" initial-focus="none" hidden>
       <div class="dock-popup-heading">
-        <ui-popover-title>${label}</ui-popover-title>
-        <ui-popover-close><button class="icon-button" aria-label="Zavřít: ${label}">${icon('close', 14)}</button></ui-popover-close>
+        <ui-popover-title>Nálepky</ui-popover-title>
+        <ui-popover-close><button class="icon-button" aria-label="Zavřít: Nálepky">${icon('close', 14)}</button></ui-popover-close>
       </div>
-      <div class="dock-panel" id="dock-${name}-panel"></div>
+      <div class="dock-panel" id="dock-stickers-panel"></div>
     </ui-popover-content>
   </ui-popover>`;
 }
@@ -43,7 +43,7 @@ export function studioMarkup() {
   return `
     <header class="masthead">
       <div class="mast-left">
-        <a class="brand" href="./" aria-label="Zin, úvod editoru"><span>zin</span></a>
+        <button type="button" class="brand" id="open-landing" aria-label="Zines – zpět na úvod"><span>zines</span></button>
         <button type="button" class="zin-name" id="name-zin" title="Přejmenovat zin"><span id="zin-name">Můj zin</span></button>
         <input class="zin-name-edit" id="zin-name-edit" hidden maxlength="100" aria-label="Název zinu" placeholder="Můj zin">
       </div>
@@ -125,14 +125,11 @@ export function studioMarkup() {
       <section class="workspace" aria-label="Náhled zinu">
         <h1 class="sr-only">Editor zinu</h1>
         <div id="preview"></div>
+        <div class="sticker-dock">${stickerFab()}</div>
       </section>
-      <aside id="text-editor" class="inspector" aria-label="Texty zinu"></aside>
+      <aside id="text-editor" class="inspector" aria-label="Texty a vzhled stránky"></aside>
       <section id="page-controls" class="page-controls" aria-label="Fotografie a nastavení stránky">
         <ui-file-input id="page-photo-picker" multiple accept="image/*" data-agent-hidden></ui-file-input>
-        <div class="dock-advanced">
-          ${dockPopover('layout', 'Rozložení a barvy', 'layoutPhoto')}
-          ${dockPopover('stickers', 'Nálepky', 'sticker')}
-        </div>
         <div id="dock-main"></div>
       </section>
     </main>
@@ -157,8 +154,8 @@ export function studioMarkup() {
       </div>
       <ol class="guide-steps">
         <li>Vytiskni jednostranně na šířku, ve <strong>skutečné velikosti (100 %)</strong>.</li>
-        <li>Přelož list napůl podélně, rozevři ho a přelož napůl napříč. Kratší kraje ještě přehni dovnitř ke středu, abys získal osm polí.</li>
-        <li>V rozloženém archu prořízni čáru uprostřed, jen přes <strong>dva prostřední sloupce</strong>.</li>
+        <li>Přelož arch podélně a rozevři ho. Udělej svislou rýhu uprostřed a oba kratší okraje přehni k ní. Po rozevření uvidíš osm polí.</li>
+        <li>Přelož arch napříč po svislé středové rýze. Od ohnuté hrany střihni po vodorovné rýze jen k první svislé rýze. Po rozevření vede řez přes <strong>dva prostřední sloupce</strong>.</li>
         <li>Přehni list podélně tiskem ven a zatlač kratší konce k sobě, až se řez otevře do kříže. Slož stránky k sobě tak, aby obálka byla vpředu.</li>
       </ol>
       <button id="test-pdf" class="button primary">${icon('download')} Stáhnout očíslovaný test</button>
@@ -193,17 +190,4 @@ export function studioMarkup() {
       <div class="font-results" id="font-results"></div>
       <div class="font-pagination"><button id="font-prev" class="button subtle">${icon('left')} Zpět</button><button id="font-next" class="button subtle">Další ${icon('chevron')}</button></div>
     </dialog>`;
-}
-
-export function appearanceMarkup(page, sharedPhoto) {
-  const layoutIcons = { photo: 'layoutPhoto', text: 'layoutText' };
-  const background = pageBackground(page);
-  return `
-    ${sharedPhoto ? '' : iconChoices('Obsah stránky', 'layout', Object.fromEntries(Object.entries(LAYOUTS).map(([key, name]) => [key, [name, layoutIcons[key]]])), page.layout === 'text' ? 'text' : 'photo', true)}
-    <div class="field">Barva stránky
-      <div class="swatches" role="group" aria-label="Barva stránky">
-        ${Object.entries(THEMES).map(([key, theme]) => `<ui-button><button type="button" class="swatch" data-theme="${key}" style="--swatch:${theme.paper}" aria-pressed="${background === theme.paper}" aria-label="${theme.label}" title="${theme.label}"></button></ui-button>`).join('')}
-      </div>
-      <label class="color-chip custom-page-color"><input type="color" value="${background}" data-prop="backgroundColor"> Vlastní barva stránky</label>
-    </div>`;
 }

@@ -4,9 +4,9 @@ import { bindDrag } from '@ui-sdk/core';
 import { canvasFont, FONT_BY_FAMILY, FONTS, FONT_PRESETS, loadFont, loadProjectFonts, PICKS } from './fonts.js';
 import { PAPERS, SAFE_MM, SPREADS } from './geometry.js';
 import { icon } from './icons.js';
-import { appearanceMarkup, escape, iconChoices, options, studioMarkup } from './interface.js';
+import { escape, iconChoices, options, studioMarkup } from './interface.js';
 import { onboardingMarkup, setupOnboarding } from './onboarding.js';
-import { createTemplate, hasPhotoGap, imageWithCrop, MAX_PAGE_PHOTOS, newProject, normalizeProject, PAGE_NAMES, pagePhotos, placeYearPhotos, setTextMode, setTypography, THEMES } from './project.js';
+import { createTemplate, hasPhotoGap, imageWithCrop, MAX_PAGE_PHOTOS, newProject, normalizeProject, PAGE_NAMES, pageBackground, pagePhotos, placeYearPhotos, setTextMode, setTypography, THEMES } from './project.js';
 import { decodePhoto, drawPage, drawPhotoThumbnail, drawSheet, photoDragAreas, preparePhotos, spreadFor, spreadPair, spreadPhotoPage, textStyle } from './render.js';
 import { prepareStickers, stickerBox, STICKER_SETS, STICKERS, stickerUrl } from './stickers.js';
 import { restore, save } from './storage.js';
@@ -135,17 +135,8 @@ function syncProjectFields() {
 function pageCard(index, selectable = true) {
   const content = `<span class="page-art"><canvas data-page="${index}" aria-hidden="true"></canvas></span>`;
   return selectable
-    ? `<button class="page-card" data-select-page="${index}" aria-label="${pageCardLabel(index)}" aria-pressed="${selected === index}">${content}</button>`
+    ? `<button class="page-card" data-select-page="${index}" aria-label="${PAGE_NAMES[index]}" aria-pressed="${selected === index}">${content}</button>`
     : `<div class="page-card">${content}</div>`;
-}
-
-function needsPhoto(index) {
-  const page = project.pages[index];
-  return !page.photo && page.layout !== 'text' && !spreadFor(project, index);
-}
-
-function pageCardLabel(index) {
-  return needsPhoto(index) ? `${PAGE_NAMES[index]}: Přidat fotky` : PAGE_NAMES[index];
 }
 
 function pagesOnDesk() {
@@ -182,6 +173,7 @@ function renderTextEditor() {
   const count = spread ? 1 : images.length;
   const perPhoto = count > 1;
   const caption = perPhoto ? images[activePhoto] ?? page : page;
+  const background = pageBackground(page);
   if (textEditorPage?.page === page && textEditorPage.index === selected && textEditorPage.caption === caption && textEditorPage.count === count) return;
   textEditorPage = { page, index: selected, caption, count };
   const name = PAGE_NAMES[selected];
@@ -197,7 +189,6 @@ function renderTextEditor() {
             ${colorChoices('titleColor', 'Barva', page.titleColor, 'title', '#ffffff', 'Barva nadpisu')}
           </div>
           <div class="text-row">
-            ${iconChoices('Zarovnání', 'alignment', { left: ['Vlevo', 'leftAlign'], center: ['Na střed', 'centerAlign'], right: ['Vpravo', 'rightAlign'] }, page.alignment)}
             ${iconChoices('Umístění nadpisu', 'titlePosition', {
               top: ['Nahoře', 'top'], middle: ['Uprostřed', 'middle'], bottom: ['Dole', 'bottom'],
             }, page.titlePosition)}
@@ -217,8 +208,25 @@ function renderTextEditor() {
             auto: ['Auto — podle okraje fotky', 'typeAuto'], top: ['Nahoře ve fotce', 'top'], middle: ['Uprostřed ve fotce', 'middle'], bottom: ['Dole ve fotce', 'bottom'],
           }, caption.captionPosition ?? 'auto') : '<p class="hint">Popisek jde s nadpisem. Mezeru mezi nimi nastavíš v Projektu.</p>'}
         </div>
+        <div class="text-group">
+          <h4>Zarovnání a barva</h4>
+          ${iconChoices('Zarovnání', 'alignment', { left: ['Vlevo', 'leftAlign'], center: ['Na střed', 'centerAlign'], right: ['Vpravo', 'rightAlign'] }, page.alignment)}
+          <div class="field">Barva stránky
+            <div class="swatches" role="group" aria-label="Barva stránky">
+              ${Object.entries(THEMES).map(([key, theme]) => `<ui-button><button type="button" class="swatch" data-theme="${key}" style="--swatch:${theme.paper}" aria-pressed="${background === theme.paper}" aria-label="${theme.label}" title="${theme.label}"></button></ui-button>`).join('')}
+            </div>
+            <label class="color-chip"><input type="color" value="${background}" data-page-color="backgroundColor" aria-label="Vlastní barva stránky"> Vlastní barva</label>
+          </div>
+        </div>
         <p class="hint warning" data-overflow hidden>Část textu se nevejde. Zkrať ho nebo změň rozložení.</p>
       </section>`;
+}
+
+function syncPageSwatches() {
+  const background = pageBackground(project.pages[selected]);
+  for (const swatch of $('#text-editor').querySelectorAll('[data-theme]')) {
+    swatch.setAttribute('aria-pressed', String(THEMES[swatch.dataset.theme].paper === background));
+  }
 }
 
 function renderPreview() {
@@ -234,6 +242,7 @@ function renderPreview() {
   const editing = view === 'edit' || view === 'grid';
   $('#text-editor').hidden = !editing;
   $('#page-controls').hidden = !editing;
+  $('.sticker-dock').hidden = !editing;
   if (editing) renderTextEditor();
   const active = book.findIndex(pages => pages.includes(selected));
   $('#page-rail').querySelectorAll('[data-spread-step]').forEach((button, index) => {
@@ -299,11 +308,7 @@ function paint() {
     }
     const index = Number(canvas.dataset.page);
     const card = canvas.closest('[data-select-page]');
-    if (card) {
-      const label = pageCardLabel(index);
-      if (card.getAttribute('aria-label') !== label) card.setAttribute('aria-label', label);
-    }
-    const overflow = drawPage(canvas.getContext('2d'), previewProject, index, width, height, paper, assets, view === 'grid' || view === 'edit');
+    const overflow = drawPage(canvas.getContext('2d'), previewProject, index, width, height, paper, assets);
     canvas.classList.toggle('has-stickers', Boolean(card && project.pages[index].stickers.length));
     if (canvas.closest('.stage-pages')) {
       const areas = photoDragAreas(canvas.getContext('2d'), project, index, width, height, paper, photos);
@@ -419,7 +424,6 @@ function renderInspector() {
   const spread = spreadFor(project, selected);
   const spreadOwner = spread && spreadPhotoPage(spread);
   const covered = Boolean(spread && spreadOwner !== selected);
-  const artVisible = page.layout !== 'text' || Boolean(spread);
   const pair = spreadPair(selected);
   const canSpread = pair && spreadPhotoPage(pair) === selected;
   const sourcePhotos = pagePhotos(page);
@@ -470,8 +474,7 @@ function renderInspector() {
     </div>
     ${covered
       ? `<div class="dock-photo shared-photo"><p class="hint">Obě stránky mají společnou fotku.</p><button class="button subtle" data-edit-source>Upravit společnou fotku ${icon('arrow')}</button></div>`
-      : artVisible ? photoControls : ''}`;
-  $('#dock-layout-panel').innerHTML = appearanceMarkup(page, covered);
+      : photoControls}`;
   $('#dock-stickers-panel').innerHTML = renderStickerControls(page);
   renderTextEditor();
   schedulePaint();
@@ -770,7 +773,7 @@ function replaceProject(next, hasContent, saveNow = false) {
   draggedCard = undefined;
   pickerTarget = undefined;
   $('#dock-main').replaceChildren();
-  for (const popover of document.querySelectorAll('.dock-advanced ui-popover')) popover.open = false;
+  $('#dock-stickers').open = false;
   markChanged();
   dirty = hasContent;
   syncProjectFields();
@@ -830,6 +833,7 @@ function wireEvents() {
     return true;
   });
   if (!dirty) showStart(false);
+  $('#open-landing').addEventListener('click', () => showStart(true));
   $('#new-project').addEventListener('click', () => showStart(true));
   const reset = $('#reset-dialog');
   reset.addEventListener('openchange', ({ detail }) => {
@@ -911,9 +915,7 @@ function wireEvents() {
     const step = event.target.closest('[data-book-step]');
     if (pageButton) {
       if (pageButton !== draggedCard || event.detail === 0) {
-        const index = Number(pageButton.dataset.selectPage);
-        selectPage(index);
-        if (needsPhoto(index)) openPagePicker(index);
+        selectPage(Number(pageButton.dataset.selectPage));
       }
       draggedCard = undefined;
     }
@@ -1022,6 +1024,13 @@ function wireEvents() {
       $(`[data-caption-photo="${captionPhoto}"]`)?.focus({ preventScroll: true });
       return;
     }
+    if (button.dataset.theme) {
+      project.pages[selected].theme = button.dataset.theme;
+      changePage('backgroundColor', null);
+      $('#text-editor [data-page-color="backgroundColor"]').value = pageBackground(project.pages[selected]);
+      syncPageSwatches();
+      return;
+    }
     if (button.dataset.autoColor) {
       const key = button.dataset.autoColor === 'caption' ? 'captionColor' : 'titleColor';
       changePage(key, null);
@@ -1042,7 +1051,10 @@ function wireEvents() {
     const key = target.dataset.pageColor;
     if (!key) return;
     changePage(key, target.value);
-    $(`[data-auto-color="${key === 'titleColor' ? 'title' : 'caption'}"]`)?.setAttribute('aria-pressed', 'false');
+    if (key === 'backgroundColor') syncPageSwatches();
+    if (key === 'titleColor' || key === 'captionColor') {
+      $(`[data-auto-color="${key === 'titleColor' ? 'title' : 'caption'}"]`)?.setAttribute('aria-pressed', 'false');
+    }
   });
   $('#text-editor').addEventListener('valuechange', ({ target, detail }) => {
     if (!target.matches('ui-textarea[data-text-prop]')) return;
@@ -1066,11 +1078,8 @@ function wireEvents() {
   dock.addEventListener('action', ({ target }) => {
     if (target.querySelector('#add-page-photos')) openPagePicker(selected);
   }, { capture: true });
-  dock.addEventListener('input', event => {
-    const { target } = event;
-    if (target.matches('input[type=color][data-prop]')) {
-      changePage(target.dataset.prop, target.value);
-    } else if (target.dataset.crop) {
+  dock.addEventListener('input', ({ target }) => {
+    if (target.dataset.crop) {
       const crop = pagePhotos(project.pages[selected])[activePhoto];
       if (!crop) return;
       crop[target.dataset.crop] = Number(target.value);
@@ -1079,21 +1088,7 @@ function wireEvents() {
     }
   });
   dock.addEventListener('change', ({ target }) => {
-    if (target.matches('input[type=color][data-prop]')) {
-      renderInspector();
-      $(`[data-prop="${target.dataset.prop}"]`)?.focus({ preventScroll: true });
-    } else if (target.dataset.stickerProp) {
-      const sticker = project.pages[selected].stickers[Number(target.closest('[data-sticker-index]').dataset.stickerIndex)];
-      const prop = target.dataset.stickerProp;
-      sticker[prop] = target.value;
-      if (prop === 'position') {
-        delete sticker.x;
-        delete sticker.y;
-        target.querySelector('option:disabled')?.remove();
-      }
-      markChanged();
-      schedulePaint();
-    } else if (target.id === 'replace-photo' && target.files[0]) {
+    if (target.id === 'replace-photo' && target.files[0]) {
       const file = target.files[0];
       target.value = '';
       void addPhoto(file, selected, activePhoto);
@@ -1125,7 +1120,6 @@ function wireEvents() {
         return;
       } else {
         if (choice === 'spread') activePhoto = 0;
-        if (choice === 'layout' && value === 'photo' && page.layout !== 'text') return;
         changePage(choice, toggle ? value === 'true' : value, true);
         const selector = toggle ? `[data-choice="${choice}"]` : `[data-choice="${choice}"][data-value="${value}"]`;
         $(selector)?.focus({ preventScroll: true });
@@ -1139,19 +1133,6 @@ function wireEvents() {
       markChanged();
       renderInspector();
       $('[data-fill-paper]')?.focus();
-      schedulePaint();
-    }
-    if (button.dataset.theme) {
-      page.backgroundColor = null;
-      changePage('theme', button.dataset.theme, true);
-      $(`[data-theme="${button.dataset.theme}"]`)?.focus({ preventScroll: true });
-    }
-    if (button.id === 'open-stickers') $('#sticker-dialog').showModal();
-    if (button.hasAttribute('data-remove-sticker')) {
-      project.pages[selected].stickers.splice(Number(button.closest('[data-sticker-index]').dataset.stickerIndex), 1);
-      renderInspector();
-      $('#open-stickers').focus();
-      markChanged();
       schedulePaint();
     }
     if (button.hasAttribute('data-remove-photo')) {
@@ -1183,6 +1164,31 @@ function wireEvents() {
       selectPage(next);
     }
   });
+  const stickerPanel = $('#dock-stickers-panel');
+  stickerPanel.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (button?.id === 'open-stickers') {
+      $('#sticker-dialog').showModal();
+    } else if (button?.hasAttribute('data-remove-sticker')) {
+      project.pages[selected].stickers.splice(Number(button.closest('[data-sticker-index]').dataset.stickerIndex), 1);
+      markChanged();
+      renderInspector();
+      $('#open-stickers').focus();
+    }
+  });
+  stickerPanel.addEventListener('change', ({ target }) => {
+    const prop = target.dataset.stickerProp;
+    if (!prop) return;
+    const sticker = project.pages[selected].stickers[Number(target.closest('[data-sticker-index]').dataset.stickerIndex)];
+    sticker[prop] = target.value;
+    if (prop === 'position') {
+      delete sticker.x;
+      delete sticker.y;
+      target.querySelector('option:disabled')?.remove();
+    }
+    markChanged();
+    schedulePaint();
+  });
   $('#sticker-sets').innerHTML = STICKER_SETS.map((set, index) =>
     `<button type="button" class="button subtle" data-sticker-set="${index}">${set.name}</button>`).join('');
   showStickerSet(0);
@@ -1199,7 +1205,7 @@ function wireEvents() {
     list.push({ asset: button.dataset.sticker, position, size: 'small' });
     $('#sticker-dialog').close();
     renderInspector();
-    $('#open-stickers').focus();
+    $('.sticker-fab-button').focus();
     markChanged();
     void updateAssets();
   });

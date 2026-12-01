@@ -1,4 +1,5 @@
 import { icon } from './icons.js';
+import { foldDemoMarkup, setupFoldDemo } from './fold-demo.js';
 import { escape } from './interface.js';
 import { PAGE_NAMES, YEAR_TEMPLATE } from './project.js';
 import { decodePhoto } from './render.js';
@@ -8,48 +9,22 @@ export function onboardingMarkup() {
     <dialog id="start-dialog" class="landing" aria-labelledby="start-title">
       <div class="landing-inner">
         <header class="landing-bar">
-          <span class="brand"><span>zin</span></span>
+          <span class="brand"><span>zines</span></span>
           <span class="landing-tag">ziny z jednoho archu</span>
           <button class="icon-button" id="close-start" aria-label="Pokračovat v rozepsaném zinu" hidden>${icon('close')}</button>
         </header>
         <div class="landing-main">
           <section class="landing-copy">
             <h2 id="start-title">Slož si <em>vlastní zin</em>.</h2>
-            <p>Vytiskni arch A4, přelož ho, jednou seřízni – a máš osmistránkový sešit do kapsy. Fotky, texty a nálepky poskládáš tady, v prohlížeči.</p>
+            <p>Vytiskni arch A4, přelož ho, udělej jeden střih – a máš osmistránkový sešit do kapsy. Fotky, texty a nálepky poskládáš tady, v prohlížeči.</p>
             <div class="landing-actions">
+              <button class="button primary landing-cta" id="resume-zine" hidden>Pokračovat v editoru</button>
               <button class="button primary landing-cta" id="start-blank">Začít od nuly</button>
               <button class="button subtle landing-cta" id="start-year">Novoroční zin 2026</button>
             </div>
             <p class="landing-note">Nic se neposílá na server. Rozepsaný zin zůstává v tomhle prohlížeči.</p>
           </section>
-          <div class="fold-stage" aria-hidden="true">
-            <div class="fold-scene" data-beat="0">
-              <div class="fold-card fold-card-sheet">
-                <div class="fold-side fold-side-front">
-                  <span class="fold-page p4"></span><span class="fold-page fold-page-text">léto</span><span class="fold-page p2"></span><span class="fold-page p1"></span>
-                  <span class="fold-page p1"></span><span class="fold-page p2"></span><span class="fold-page p3"></span><span class="fold-page fold-page-text">deník</span>
-                </div>
-                <div class="fold-side fold-side-back">
-                  <div class="fold-strip">
-                    <span class="fold-page p3"></span><span class="fold-page p4"></span><span class="fold-page p1"></span><span class="fold-page p2"></span>
-                  </div>
-                </div>
-              </div>
-              <div class="fold-card fold-card-strip">
-                <div class="fold-side fold-side-front">
-                  <span class="fold-page p3"></span><span class="fold-page p4"></span><span class="fold-page p1"></span><span class="fold-page p2"></span>
-                </div>
-                <div class="fold-side fold-side-back">
-                  <div class="fold-quarter">
-                    <i class="fold-cut"></i>
-                    <svg class="fold-scissors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.1 7.7 20 17M8.1 16.3 20 7"/></svg>
-                  </div>
-                </div>
-              </div>
-              <div class="fold-booklet"><span class="fold-booklet-spine"></span><span class="fold-booklet-title">deník</span></div>
-            </div>
-            <div class="fold-caption">Přelož napůl</div>
-          </div>
+          ${foldDemoMarkup()}
         </div>
         <section class="landing-steps">
           <div><b>01</b> Vyber osm fotek nebo začni prázdným archem.</div>
@@ -72,6 +47,9 @@ export function setupOnboarding(onStart) {
   const start = document.querySelector('#start-dialog');
   const year = document.querySelector('#year-dialog');
   const closeStart = document.querySelector('#close-start');
+  const resume = document.querySelector('#resume-zine');
+  const blank = document.querySelector('#start-blank');
+  const playFold = setupFoldDemo(start);
   const slots = document.querySelector('#year-slots');
   const status = document.querySelector('#year-status');
   const files = document.querySelector('#year-files');
@@ -96,8 +74,9 @@ export function setupOnboarding(onStart) {
   }
 
   closeStart.addEventListener('click', () => start.close());
+  resume.addEventListener('click', () => start.close());
   start.addEventListener('cancel', event => { if (!canCloseStart) event.preventDefault(); });
-  document.querySelector('#start-blank').addEventListener('click', async () => {
+  blank.addEventListener('click', async () => {
     if (await onStart()) start.close();
   });
   openYear.addEventListener('click', () => { render(); year.showModal(); });
@@ -162,59 +141,12 @@ export function setupOnboarding(onStart) {
     }
   });
 
-  const scene = start.querySelector('.fold-scene');
-  const caption = start.querySelector('.fold-caption');
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let foldTimers = [];
-
-  function stopFold() {
-    for (const timer of foldTimers) clearTimeout(timer);
-    foldTimers = [];
-  }
-
-  const foldCaptions = ['Přelož napůl', 'Přelož napůl', 'Ještě jednou', 'Ještě jednou', 'Seřízni střed', 'Hotový zin'];
-
-  function playFold() {
-    stopFold();
-    scene.classList.add('no-motion');
-    scene.dataset.beat = '0';
-    caption.textContent = 'Přelož napůl';
-    void scene.offsetWidth;
-    scene.classList.remove('no-motion');
-    const fixed = new URLSearchParams(location.search).get('beat');
-    if (fixed !== null && foldCaptions[fixed]) {
-      scene.dataset.beat = fixed;
-      caption.textContent = foldCaptions[fixed];
-      return;
-    }
-    if (reduceMotion.matches) {
-      scene.dataset.beat = '5';
-      caption.textContent = 'Hotový zin';
-      return;
-    }
-    const beats = [
-      { beat: '0', text: 'Přelož napůl', wait: 1500 },
-      { beat: '1', text: 'Přelož napůl', wait: 1150 },
-      { beat: '2', text: 'Ještě jednou', wait: 180 },
-      { beat: '3', text: 'Ještě jednou', wait: 1200 },
-      { beat: '4', text: 'Seřízni střed', wait: 1950 },
-      { beat: '5', text: 'Hotový zin', wait: 2900 },
-    ];
-    let elapsed = 0;
-    for (const step of beats) {
-      foldTimers.push(setTimeout(() => {
-        scene.dataset.beat = step.beat;
-        caption.textContent = step.text;
-      }, elapsed));
-      elapsed += step.wait;
-    }
-    foldTimers.push(setTimeout(playFold, elapsed));
-  }
-
-  start.addEventListener('close', stopFold);
   return function showStart(allowClose) {
     canCloseStart = allowClose;
     closeStart.hidden = !allowClose;
+    resume.hidden = !allowClose;
+    blank.classList.toggle('primary', !allowClose);
+    blank.classList.toggle('subtle', allowClose);
     start.showModal();
     playFold();
   };

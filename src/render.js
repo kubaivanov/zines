@@ -25,24 +25,6 @@ export async function preparePhotos(pages) {
   return new Map(await Promise.all(sources.map(async blob => [blob, await decodePhoto(blob)])));
 }
 
-function photoPlaceholder(ctx, x, y, w, h, ink) {
-  const inset = Math.min(w, h) * 0.045;
-  const labelSize = Math.min(w, h) * 0.11;
-  ctx.save();
-  ctx.strokeStyle = ink;
-  ctx.globalAlpha = 0.35;
-  ctx.lineWidth = w * 0.007;
-  ctx.setLineDash([labelSize / 3, labelSize / 4]);
-  ctx.strokeRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
-  ctx.fillStyle = ink;
-  ctx.globalAlpha = 0.72;
-  ctx.font = `${labelSize}px monospace`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('+ FOTO', x + w / 2, y + h / 2);
-  ctx.restore();
-}
-
 function imageSize(image, page, w, h) {
   const scale = Math[page.fit === 'contain' ? 'min' : 'max'](w / image.width, h / image.height) * page.zoom / 100;
   return { width: image.width * scale, height: image.height * scale };
@@ -390,7 +372,7 @@ export function drawPhotoThumbnail(canvas, project, index, photoIndex, paper, ph
   picture(ctx, image, tile.crop, { x: (canvas.width - w) / 2, y: (canvas.height - h) / 2, w, h });
 }
 
-export function drawPage(ctx, project, index, width, height, paper, assets, showPlaceholder = false) {
+export function drawPage(ctx, project, index, width, height, paper, assets) {
   const page = project.pages[index];
   const background = pageBackground(page);
   const { margin, innerHeight } = pageMetrics(width, height, paper);
@@ -403,12 +385,9 @@ export function drawPage(ctx, project, index, width, height, paper, assets, show
   const scale = width / (paper.width / 4);
   const tiles = box ? visiblePhotoTiles(ctx, project, index, width, height, paper, assets.photos, box) : [];
   const captions = [];
-  if (box) {
-    for (const { crop, image, photoFrame, caption } of tiles) {
-      if (image) picture(ctx, image, crop, photoFrame, index === 7 && Boolean(spread));
-      if (caption) captions.push(caption);
-    }
-    if (!tiles.length && showPlaceholder) photoPlaceholder(ctx, box.x, box.y, box.w, box.h, luminance(background) > 145 ? '#242424' : '#ffffff');
+  for (const { crop, image, photoFrame, caption } of tiles) {
+    if (image) picture(ctx, image, crop, photoFrame, index === 7 && Boolean(spread));
+    if (caption) captions.push(caption);
   }
   drawStickers(ctx, page, width, height, margin, assets.stickers);
   for (const { block, style, textBox } of captions) drawTextBlock(ctx, block, page.alignment, textBox, style);

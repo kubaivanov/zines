@@ -1,0 +1,177 @@
+import { PAPERS, sheetLayout } from './geometry.js';
+import { icon } from './icons.js';
+
+const paper = PAPERS.a4;
+const { width, height } = paper;
+const { panels, cut } = sheetLayout(paper);
+const panelWidth = panels[0].width;
+const panelHeight = panels[0].height;
+const middle = width / 2;
+const art = ['foto-2', 'foto-3', 'léto', 'foto-1', 'foto-2', 'foto-4', 'foto-3', 'foto-1'];
+const cover = `/demo/${art[0]}.jpg`;
+const steps = [
+  ['Arch A4', 'Polož arch na šířku, tiskem nahoru.', 2400],
+  ['Podélný přehyb', 'Přelož dlouhé hrany k sobě a arch zase rozevři.', 3100],
+  ['Osm polí', 'Vyznač svislý střed a přehni k němu oba krátké okraje. Rozevři.', 4000],
+  ['Jeden střih', 'Přelož napříč. Od ohnuté hrany střihni po vodorovné rýze k první svislé rýze.', 4600],
+  ['Kontrola řezu', 'Rozevři arch. Řez vede jen přes dva prostřední sloupce.', 3000],
+  ['Tiskem ven', 'Přelož arch podélně podél řezu, tiskem ven.', 3000],
+  ['Stlač konce k sobě', 'Otvor se rozevře do kosočtverce a pak do kříže. Pohled shora.', 3800],
+  ['Zavři zin', 'Všechny čtyři listy přiklop k sobě tak, aby obálka zůstala vpředu.', 3800],
+];
+
+function panelMarkup(panel) {
+  const { page, x, y, width: w, height: h, rotated } = panel;
+  const content = art[page];
+  return `<svg${x === 0 || x === 3 * w ? ' class="fold-end"' : ''} x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect width="${w}" height="${h}" fill="#f1e7cf"/>
+    <g${rotated ? ` transform="rotate(180 ${w / 2} ${h / 2})"` : ''}>
+      ${content.startsWith('foto-')
+    ? `<image href="/demo/${content}.jpg" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`
+    : `<text x="${w / 2}" y="${h / 2}" class="fold-art-title" text-anchor="middle">${content}</text>`}
+      ${page === 0 ? `<text x="8" y="${h - 12}" class="fold-cover-title">deník</text>` : ''}
+      <circle cx="${w - 10}" cy="10" r="6.5" fill="#fffdf7"/>
+      <text x="${w - 10}" y="10" class="fold-page-no" text-anchor="middle" dominant-baseline="central">${page + 1}</text>
+    </g>
+    <rect x=".35" y=".35" width="${w - .7}" height="${h - .7}" fill="none" stroke="#26231d" stroke-width=".7"/>
+  </svg>`;
+}
+
+function sheetHalf(start) {
+  return `<g class="fold-${start === 0 ? 'left' : 'right'}-half">
+    <g class="fold-top">${panels.slice(start, start + 2).map(panelMarkup).join('')}</g>
+    ${panels.slice(start + 4, start + 6).map(panelMarkup).join('')}
+  </g>`;
+}
+
+function collapseMarkup() {
+  const position = (x, y) => `${(middle + x * panelWidth).toFixed(2)},${(panelHeight + y * panelWidth).toFixed(2)}`;
+  const pointList = (coordinates) => coordinates.map(([x, y]) => position(x, y)).join(' ');
+  const push = direction => [0, 15, 30, 45, 60, 75, 90].map(degrees => {
+    const angle = degrees * Math.PI / 180;
+    return pointList([[-1 - Math.cos(angle), 0], [-Math.cos(angle), 0], [0, direction * Math.sin(angle)],
+      [Math.cos(angle), 0], [1 + Math.cos(angle), 0]]);
+  }).join(';');
+  const wrap = degrees => {
+    const angle = degrees * Math.PI / 180;
+    return pointList([[Math.cos(angle), Math.sin(angle)], [0, 0]]);
+  };
+  const arrow = (x, direction) => {
+    const tip = x + 24 * direction;
+    return `<path d="M${x} ${panelHeight + 16}H${tip}m${-6 * direction} -6 ${6 * direction} 6 ${-6 * direction} 6"/>`;
+  };
+  return `<g class="fold-collapse">
+    <g class="fold-push-arrows">${arrow(18, 1)}${arrow(width - 18, -1)}</g>
+    ${[-1, 1].map(direction => `<polyline points="${pointList([[-1, 0], [0, 0], [0, direction], [0, 0], [1, 0]])}">
+      <animate class="fold-push-motion" attributeName="points" begin="indefinite" dur="1.8s" fill="freeze" values="${push(direction)}"/>
+    </polyline>`).join('')}
+  </g>
+  <g class="fold-wrap">
+    ${[0, 90, 180, -90].map(degrees => `<polyline points="${wrap(degrees)}">
+      <animate class="fold-wrap-motion" attributeName="points" begin="indefinite" dur="1.2s" fill="freeze"
+        values="${[degrees, degrees * .66, degrees * .33, 0].map(wrap).join(';')}"/>
+    </polyline>`).join('')}
+  </g>`;
+}
+
+export function foldDemoMarkup() {
+  return `<section class="fold-stage" aria-label="Jak složit osmistránkový zin">
+    <div class="fold-scene" data-step="0" aria-hidden="true">
+      <svg class="fold-illustration" viewBox="-18 -14 ${width + 36} ${height + 28}">
+        <g class="fold-paper" style="--quarter-width:${panelWidth}px;--quarter-height:${panelHeight / 2}px">
+          ${sheetHalf(0)}${sheetHalf(2)}
+          ${[0, 3].map(col => `<g class="fold-outer fold-outer-${col}">
+            ${panelMarkup(panels[col])}${panelMarkup(panels[col + 4])}
+          </g>`).join('')}
+          <g class="fold-flaps">
+            ${[1, 2].map(col => `<rect class="fold-flap fold-flap-${col}" x="${col * panelWidth}" width="${panelWidth}" height="${height}"/>`).join('')}
+          </g>
+          <path class="fold-center-crease" d="M${middle} 0v${height} M0 ${panelHeight}h${width}"/>
+          <path class="fold-cut-guide" d="M${middle} ${cut.y1}H${cut.x2}"/>
+          <circle class="fold-cut-stop" cx="${cut.x2}" cy="${cut.y2}" r="2.8"/>
+          <path class="fold-cut-progress" pathLength="1" d="M${middle} ${cut.y1}H${cut.x2}"/>
+          <path class="fold-slit" d="M${cut.x1} ${cut.y1}H${cut.x2}"/>
+          <g class="fold-scissors" style="--cut-start:${middle}px;--cut-end:${cut.x2}px;--cut-y:${cut.y1}px">
+            <path d="M0 0 -19-10m19 10-19 10M-19-10l-6-4m6 24-6 4"/>
+            <circle cx="-29" cy="-16" r="4.6"/><circle cx="-29" cy="16" r="4.6"/>
+          </g>
+        </g>
+        ${collapseMarkup()}
+      </svg>
+      <div class="fold-booklet" style="--cover:url('${cover}')"><span>deník</span></div>
+    </div>
+    <div class="fold-details" aria-live="off">
+      <strong class="fold-step"></strong>
+      <p class="fold-caption"></p>
+    </div>
+    <div class="fold-controls">
+      <button type="button" class="icon-button" data-fold-move="-1" aria-label="Předchozí krok">${icon('left')}</button>
+      <button type="button" class="button subtle" id="fold-play"></button>
+      <button type="button" class="icon-button" data-fold-move="1" aria-label="Další krok">${icon('chevron')}</button>
+    </div>
+  </section>`;
+}
+
+export function setupFoldDemo(landing) {
+  const scene = landing.querySelector('.fold-scene');
+  const details = landing.querySelector('.fold-details');
+  const title = landing.querySelector('.fold-step');
+  const caption = landing.querySelector('.fold-caption');
+  const play = landing.querySelector('#fold-play');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let step = 0;
+  let playing = false;
+  let timer;
+
+  function stop() {
+    clearTimeout(timer);
+    playing = false;
+    play.textContent = 'Přehrát';
+    details.setAttribute('aria-live', 'polite');
+  }
+
+  function advance() {
+    timer = setTimeout(() => show((step + 1) % steps.length), steps[step][2]);
+  }
+
+  function show(index) {
+    step = index;
+    scene.dataset.step = index;
+    title.textContent = `${index + 1} / ${steps.length} · ${steps[index][0]}`;
+    caption.textContent = steps[index][1];
+    if (!reduced.matches) {
+      const animation = index === 6 ? '.fold-push-motion' : index === 7 ? '.fold-wrap-motion' : null;
+      if (animation) for (const element of scene.querySelectorAll(animation)) element.beginElement();
+    }
+    if (playing) advance();
+  }
+
+  function start() {
+    playing = true;
+    play.textContent = 'Pozastavit';
+    details.setAttribute('aria-live', 'off');
+  }
+
+  for (const button of landing.querySelectorAll('[data-fold-move]')) {
+    button.addEventListener('click', () => {
+      stop();
+      show((step + Number(button.dataset.foldMove) + steps.length) % steps.length);
+    });
+  }
+  play.addEventListener('click', () => {
+    if (playing) stop();
+    else {
+      start();
+      advance();
+    }
+  });
+  reduced.addEventListener('change', () => {
+    if (reduced.matches) stop();
+  });
+  landing.addEventListener('close', stop);
+  return () => {
+    stop();
+    if (!reduced.matches) start();
+    show(0);
+  };
+}
