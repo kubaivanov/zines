@@ -5,7 +5,6 @@ import { drawStickers } from './stickers.js';
 
 const pictures = new WeakMap();
 const TEXT_INSET_MM = 3;
-const CAPTION_INSET_MM = 1.2;
 
 export function decodePhoto(blob) {
   if (!pictures.has(blob)) {
@@ -102,7 +101,7 @@ function measureTextBlock(ctx, text, font, w, h, size, isTitle, effect) {
   if (!text.trim()) return { lines: [], height: 0, overflow: false };
   const leading = isTitle ? 1.12 : 1.42;
   const minimum = Math.min(size, w * (isTitle ? 0.07 : 0.043));
-  const words = isTitle ? text.match(/\S+/gu) : [];
+  const words = text.match(/\S+/gu) ?? [];
   for (;;) {
     const descriptor = canvasFont(font, size, isTitle ? 'serif' : 'monospace');
     ctx.font = descriptor;
@@ -271,45 +270,46 @@ function photoTiles(project, index, box, scale, snapX = x => x, snapY = y => y) 
   const page = project.pages[spread ? spreadPhotoPage(spread) : index];
   const images = spread ? [page] : pagePhotos(page);
   if (images.length < 2) return images.map(crop => ({ crop, box }));
-  const gap = hasPhotoGap(page) ? project.photoBorderMm * scale : 0;
+  const gutter = hasPhotoGap(page);
+  // Rows are spaced wider than columns, so the grid reads as a loose collage.
+  const gapX = gutter ? project.photoBorderMm * scale : 0;
+  const gapY = gutter ? project.photoBorderMm * scale * 1.5 : 0;
   const row = (start, count, y, h) => {
-    const split = box.x + (box.w - gap) / 2;
-    const seam = gap ? split : snapX(split);
+    const split = box.x + (box.w - gapX) / 2;
+    const seam = gapX ? split : snapX(split);
     return images.slice(start, start + count).map((crop, col) => {
-      const x = col === 0 ? box.x : seam + gap;
+      const x = col === 0 ? box.x : seam + gapX;
       const right = count === 2 && col === 0 ? seam : box.x + box.w;
       return { crop, box: { x, y, w: right - x, h } };
     });
   };
   const top = images.length === 4 ? 2 : 1;
-  const split = box.y + (box.h - gap) / 2;
-  const seam = gap ? split : snapY(split);
-  return [...row(0, top, box.y, seam - box.y), ...row(top, images.length - top, seam + gap, box.y + box.h - seam - gap)];
+  const split = box.y + (box.h - gapY) / 2;
+  const seam = gapY ? split : snapY(split);
+  return [...row(0, top, box.y, seam - box.y), ...row(top, images.length - top, seam + gapY, box.y + box.h - seam - gapY)];
 }
 
-function captionLayout(ctx, project, page, source, tile, image, width, scale, bordered) {
+function captionLayout(ctx, project, page, source, tile, image, width, scale, bordered, sharedBand = 0) {
   const { crop, box } = tile;
   const caption = source.body?.trim();
   if (!caption) return null;
   const position = source.captionPosition ?? 'auto';
   const below = bordered && position === 'auto';
   const size = width * 0.068 * page.bodySize / 100;
-  // The border setting is the gutter around type too: the caption sits inside
-  // the photo's border, on the canvas edge when the photo fills the paper.
-  const edgePad = Math.max(project.photoBorderMm, CAPTION_INSET_MM) * scale;
-  const gapPad = Math.min(edgePad, size * 0.9);
+  // The border frames the type a little, but a caption never takes more air
+  // than its own text height.
+  const edgePad = Math.min(Math.max(project.photoBorderMm * scale, size * 0.5), size * 0.8);
+  const gapPad = size * 0.35;
   const background = pageBackground(page);
   const color = page.captionColor ?? (below && luminance(background) > 145 ? '#171717' : '#ffffff');
   const style = textStyle({ ...project.textStyle, color }, !below, background);
   const face = pageTypography(page, project.typography).bodyFont;
   const room = Math.max(0, box.h - gapPad - edgePad);
-  let photoFrame = box;
-  if (below) {
-    const visibleWidth = Math.min(box.w, width, imageRect(image, crop, box).width);
-    const band = measureTextBlock(ctx, caption, face, Math.max(1, visibleWidth - 2 * edgePad),
-      Math.min(room, box.h * 0.38), size, false, style.effect);
-    photoFrame = { ...box, h: box.h - band.height - gapPad - edgePad };
-  }
+  const visibleWidth = Math.min(box.w, width, imageRect(image, crop, box).width);
+  const block = measureTextBlock(ctx, caption, face, Math.max(1, visibleWidth - 2 * edgePad),
+    below ? Math.min(room, box.h * 0.38) : room, size, false, style.effect);
+  const band = below ? Math.max(sharedBand, block.height + gapPad + edgePad) : 0;
+  const photoFrame = below ? { ...box, h: box.h - band } : box;
   const imageArea = imageRect(image, crop, photoFrame);
   const left = Math.max(photoFrame.x, imageArea.x, 0);
   const right = Math.min(photoFrame.x + photoFrame.w, imageArea.x + imageArea.width, width);
@@ -317,11 +317,10 @@ function captionLayout(ctx, project, page, source, tile, image, width, scale, bo
   const bottom = Math.min(photoFrame.y + photoFrame.h, imageArea.y + imageArea.height);
   const textWidth = Math.max(1, right - left - 2 * edgePad);
   const textHeight = below ? box.y + box.h - bottom - gapPad - edgePad : bottom - top - 2 * edgePad;
-  const block = measureTextBlock(ctx, caption, face, textWidth, Math.max(0, textHeight), size, false, style.effect);
   const offset = Math.max(0, textHeight - block.height);
   const y = below ? bottom + gapPad : top + edgePad +
     (position === 'top' ? 0 : position === 'middle' ? offset / 2 : offset);
-  return { photoFrame, block, style, textBox: { x: left + edgePad, y, w: textWidth } };
+  return { photoFrame, block, style, band, below, textBox: { x: left + edgePad, y, w: textWidth } };
 }
 
 function visiblePhotoTiles(ctx, project, index, width, height, paper, photos, box) {
@@ -336,11 +335,27 @@ function visiblePhotoTiles(ctx, project, index, width, height, paper, photos, bo
   // A single photo keeps its caption with the page text; only a grid of photos
   // puts a caption under each one.
   const perPhoto = list.length > 1;
-  return list.map(tile => {
+  const source = spot => (spread ? page : spot.crop);
+  const measured = list.map(tile => {
     const image = photos.get(tile.crop.photo);
-    const caption = perPhoto && image && captionLayout(ctx, project, page, spread ? page : tile.crop,
-      tile, image, width, scale, bordered);
-    return { ...tile, image, photoFrame: caption?.photoFrame ?? tile.box, caption };
+    const caption = perPhoto && image && captionLayout(ctx, project, page, source(tile), tile, image, width, scale, bordered);
+    return { ...tile, image, caption };
+  });
+  // Photos side by side stay level: the row shares the tallest caption band.
+  const rowBands = new Map();
+  for (const tile of measured) {
+    if (!tile.caption?.below) continue;
+    const key = `${Math.round(tile.box.y)}:${Math.round(tile.box.h)}`;
+    rowBands.set(key, Math.max(rowBands.get(key) ?? 0, tile.caption.band));
+  }
+  return measured.map(tile => {
+    const band = rowBands.get(`${Math.round(tile.box.y)}:${Math.round(tile.box.h)}`) ?? 0;
+    if (!band) return { ...tile, photoFrame: tile.caption?.photoFrame ?? tile.box };
+    if (tile.caption?.band >= band) return { ...tile, photoFrame: tile.caption.photoFrame };
+    const caption = tile.image
+      ? captionLayout(ctx, project, page, source(tile), tile, tile.image, width, scale, bordered, band)
+      : null;
+    return { ...tile, caption, photoFrame: caption?.photoFrame ?? { ...tile.box, h: tile.box.h - band } };
   });
 }
 

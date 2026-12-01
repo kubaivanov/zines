@@ -126,11 +126,17 @@ function pagesOnDesk() {
   return spread?.includes(0) ? spread : book.find(pages => pages.includes(selected));
 }
 
+const SIZE_STEPS = {
+  titleSize: [[75, 'S'], [100, 'M'], [115, 'L']],
+  bodySize: [[55, 'XS'], [75, 'S'], [100, 'M'], [115, 'L']],
+};
+
 function textSizeChoices(key, label, size, context) {
-  const activeSize = size < 86 ? 75 : size > 109 ? 115 : 100;
+  const steps = SIZE_STEPS[key];
+  const active = steps.reduce((best, [value]) => Math.abs(value - size) < Math.abs(best - size) ? value : best, steps[0][0]);
   const name = `Velikost ${context}`;
   return `<div class="field text-size"><span class="field-label">${label}</span><div class="icon-group" role="group" aria-label="${name}">
-    ${[[75, 'S'], [100, 'M'], [115, 'L']].map(([value, letter]) => `<ui-button><button type="button" class="icon-button" data-choice="${key}" data-value="${value}" aria-pressed="${activeSize === value}" aria-label="${name}: ${letter}" title="${name}: ${letter}">${letter}</button></ui-button>`).join('')}
+    ${steps.map(([value, letter]) => `<ui-button><button type="button" class="icon-button" data-choice="${key}" data-value="${value}" aria-pressed="${active === value}" aria-label="${name}: ${letter}" title="${name}: ${letter}">${letter}</button></ui-button>`).join('')}
   </div></div>`;
 }
 
