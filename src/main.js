@@ -43,6 +43,7 @@ let stopStickerDrag;
 let draggedCard;
 const book = [[0], ...SPREADS, [7]];
 const spreadLabels = ['Obálka', 'Strany 2–3', 'Strany 4–5', 'Strany 6–7', 'Zadní obálka'];
+const pageColorPresets = ['white', 'solidBlack'];
 const stickerPositions = { 'top-left': 'Nahoře vlevo', 'top-right': 'Nahoře vpravo', 'bottom-left': 'Dole vlevo', 'bottom-right': 'Dole vpravo' };
 const stickerSizes = { small: 'Malá', medium: 'Střední', large: 'Velká' };
 const pendingPhotos = new WeakMap();
@@ -178,11 +179,9 @@ function renderTextEditor() {
   textEditorPage = { page, index: selected, caption, count };
   const name = PAGE_NAMES[selected];
   const captionPlaceholder = perPhoto ? 'Popisek fotky…' : 'Přidej popisek…';
-  panel.innerHTML = `<h2>Texty</h2>
-      <section class="text-page" data-text-page="${selected}" aria-labelledby="text-page-title">
-        <h3 id="text-page-title">${name}</h3>
+  panel.innerHTML = `<section class="text-page" data-text-page="${selected}" aria-label="${name}">
         <div class="text-group">
-          <h4>Nadpis</h4>
+          <h2>Nadpis</h2>
           <ui-field class="field"><ui-field-label>Nadpis<span class="sr-only"> — ${name}</span></ui-field-label><ui-textarea data-text-prop="title" default-value="${escape(page.title)}"><textarea rows="2" maxlength="160" placeholder="Nadpis"></textarea></ui-textarea></ui-field>
           <div class="text-row">
             ${textSizeChoices('titleSize', 'Velikost', page.titleSize, 'nadpisu')}
@@ -195,7 +194,7 @@ function renderTextEditor() {
           </div>
         </div>
         <div class="text-group">
-          <h4>${perPhoto ? 'Popisky fotek' : 'Popisek'}</h4>
+          <h2>${perPhoto ? 'Popisky fotek' : 'Popisek'}</h2>
           ${perPhoto ? `<div class="field">Fotka<div class="icon-group" role="group" aria-label="Fotka pro popisek">
             ${images.map((_, index) => `<ui-button><button type="button" class="button subtle caption-photo" data-caption-photo="${index}" aria-pressed="${index === activePhoto}">Fotka ${index + 1}</button></ui-button>`).join('')}
           </div></div>` : ''}
@@ -209,24 +208,30 @@ function renderTextEditor() {
           }, caption.captionPosition ?? 'auto') : '<p class="hint">Popisek jde s nadpisem. Mezeru mezi nimi nastavíš v Projektu.</p>'}
         </div>
         <div class="text-group">
-          <h4>Zarovnání a barva</h4>
+          <h2>Zarovnání a barva</h2>
           ${iconChoices('Zarovnání', 'alignment', { left: ['Vlevo', 'leftAlign'], center: ['Na střed', 'centerAlign'], right: ['Vpravo', 'rightAlign'] }, page.alignment)}
           <div class="field">Barva stránky
             <div class="swatches" role="group" aria-label="Barva stránky">
-              ${Object.entries(THEMES).map(([key, theme]) => `<ui-button><button type="button" class="swatch" data-theme="${key}" style="--swatch:${theme.paper}" aria-pressed="${background === theme.paper}" aria-label="${theme.label}" title="${theme.label}"></button></ui-button>`).join('')}
+              ${pageColorPresets.map(key => {
+    const theme = THEMES[key];
+    return `<ui-button><button type="button" class="swatch" data-theme="${key}" style="--swatch:${theme.paper}" aria-label="${theme.label}" title="${theme.label}"></button></ui-button>`;
+  }).join('')}
+              <input class="swatch custom-page-color" type="color" value="${escape(background)}" data-page-color="backgroundColor" aria-label="Vlastní barva stránky" title="Vlastní barva stránky">
             </div>
-            <label class="color-chip"><input type="color" value="${background}" data-page-color="backgroundColor" aria-label="Vlastní barva stránky"> Vlastní barva</label>
           </div>
         </div>
         <p class="hint warning" data-overflow hidden>Část textu se nevejde. Zkrať ho nebo změň rozložení.</p>
       </section>`;
+  syncPageSwatches();
 }
 
 function syncPageSwatches() {
-  const background = pageBackground(project.pages[selected]);
-  for (const swatch of $('#text-editor').querySelectorAll('[data-theme]')) {
+  const panel = $('#text-editor');
+  const background = String(pageBackground(project.pages[selected])).toLowerCase();
+  for (const swatch of panel.querySelectorAll('[data-theme]')) {
     swatch.setAttribute('aria-pressed', String(THEMES[swatch.dataset.theme].paper === background));
   }
+  panel.querySelector('.custom-page-color').toggleAttribute('data-selected', !panel.querySelector('[data-theme][aria-pressed="true"]'));
 }
 
 function renderPreview() {
@@ -473,8 +478,18 @@ function renderInspector() {
       </div>` : ''}
     </div>
     ${covered
-      ? `<div class="dock-photo shared-photo"><p class="hint">Obě stránky mají společnou fotku.</p><button class="button subtle" data-edit-source>Upravit společnou fotku ${icon('arrow')}</button></div>`
+      ? `<div class="dock-photo shared-photo">
+          <p class="hint">Obě stránky mají společnou fotku.</p><button class="button subtle" data-edit-source>Upravit společnou fotku ${icon('arrow')}</button>
+          ${selected === 7 ? `<ui-field class="field project-slider back-cover-shade">
+            <ui-slider id="back-cover-shade" min="0" max="100" step="1" default-value="${project.backCoverShade}">
+              <div class="range-caption"><ui-field-label>Ztmavení zadní obálky</ui-field-label><ui-slider-value></ui-slider-value></div>
+              <ui-slider-control><ui-slider-track><ui-slider-indicator></ui-slider-indicator><ui-slider-thumb></ui-slider-thumb></ui-slider-track></ui-slider-control>
+            </ui-slider>
+          </ui-field>` : ''}
+        </div>`
       : photoControls}`;
+  const shadeSlider = $('#back-cover-shade');
+  if (shadeSlider) shadeSlider.format = { style: 'unit', unit: 'percent' };
   $('#dock-stickers-panel').innerHTML = renderStickerControls(page);
   renderTextEditor();
   schedulePaint();
@@ -981,6 +996,7 @@ function wireEvents() {
         typography: data.typography,
         textStyle: data.textStyle,
         photoBorderMm: data.photoBorderMm,
+        backCoverShade: data.backCoverShade,
         pages: data.pages.slice(0, 8).map(({ photo, extraPhotos, ...page }) => ({ ...page, photo: null, extraPhotos: [] })),
       };
       customTemplates.push(template);
@@ -1066,6 +1082,12 @@ function wireEvents() {
     void updateAssets();
   }, { capture: true });
   const dock = $('#page-controls');
+  dock.addEventListener('valuechange', ({ target, detail }) => {
+    if (target.id !== 'back-cover-shade') return;
+    project.backCoverShade = detail.value;
+    markChanged();
+    schedulePaint();
+  }, { capture: true });
   const picker = $('#page-photo-picker');
   picker.addEventListener('valuechange', ({ detail }) => {
     if (!detail.added?.length) return;

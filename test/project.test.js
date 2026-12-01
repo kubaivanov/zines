@@ -1,7 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PAPERS } from '../src/geometry.js';
-import { createTemplate, effectiveTextMode, hasPhotoGap, imageWithCrop, newProject, normalizeProject, pageBackground, pagePhotos, pageTypography, placeYearPhotos, setTextMode, setTypography, YEAR_TEMPLATE } from '../src/project.js';
+import { CODA_PRESET, createTemplate, effectiveTextMode, hasPhotoGap, imageWithCrop, newProject, normalizeProject, pageBackground, pagePhotos, pageTypography, placeYearPhotos, setTextMode, setTypography, YEAR_TEMPLATE } from '../src/project.js';
+
+test('prázdný zin používá písma Coda a Cutive a text bez efektů', () => {
+  const project = newProject();
+  assert.deepEqual(project.typography.headlineFont, CODA_PRESET.headline);
+  assert.deepEqual(project.typography.bodyFont, CODA_PRESET.body);
+  assert.equal(project.textStyle.effect, 'plain');
+  assert.equal(newProject(YEAR_TEMPLATE).textStyle.effect, 'auto');
+});
+
+test('ztmavení zadní obálky má výchozích 25 % a vlastní hodnota přežije uložení i šablonu', () => {
+  const project = newProject();
+  assert.equal(project.backCoverShade, 25);
+  delete project.backCoverShade;
+  assert.equal(normalizeProject(project).backCoverShade, 25);
+  project.backCoverShade = 0;
+  assert.equal(normalizeProject(project).backCoverShade, 0);
+  assert.equal(newProject(createTemplate('Bez ztmavení', project)).backCoverShade, 0);
+  assert.equal(normalizeProject({ ...project, backCoverShade: 110 }).backCoverShade, 100);
+});
 
 test('změna projektu přepíše starší samostatné nastavení na všech osmi stranách', () => {
   const legacy = newProject();

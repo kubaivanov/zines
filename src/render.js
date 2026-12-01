@@ -39,7 +39,7 @@ function imageRect(image, crop, box) {
   };
 }
 
-function picture(ctx, image, crop, { x, y, w, h }, shade = false) {
+function picture(ctx, image, crop, { x, y, w, h }, shade = 0) {
   const rect = imageRect(image, crop, { x, y, w, h });
   ctx.save();
   ctx.beginPath();
@@ -47,7 +47,7 @@ function picture(ctx, image, crop, { x, y, w, h }, shade = false) {
   ctx.clip();
   ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height);
   if (shade) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+    ctx.fillStyle = `rgba(0, 0, 0, ${shade / 100})`;
     ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
   }
   ctx.restore();
@@ -380,13 +380,14 @@ export function drawPage(ctx, project, index, width, height, paper, assets) {
   ctx.fillRect(0, 0, width, height);
 
   const spread = spreadFor(project, index);
+  const shade = index === 7 && spread ? project.backCoverShade : 0;
   const band = gridTitleBand(ctx, project, index, width, paper);
   const box = photoBox(project, index, width, height, paper, band);
   const scale = width / (paper.width / 4);
   const tiles = box ? visiblePhotoTiles(ctx, project, index, width, height, paper, assets.photos, box) : [];
   const captions = [];
   for (const { crop, image, photoFrame, caption } of tiles) {
-    if (image) picture(ctx, image, crop, photoFrame, index === 7 && Boolean(spread));
+    if (image) picture(ctx, image, crop, photoFrame, shade);
     if (caption) captions.push(caption);
   }
   drawStickers(ctx, page, width, height, margin, assets.stickers);

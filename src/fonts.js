@@ -1,5 +1,5 @@
 import catalog from './font-catalog.json';
-import { pageTypography } from './project.js';
+import { CODA_PRESET, pageTypography } from './project.js';
 
 export const FONTS = catalog.map(([family, category, czech, variants]) => ({ family, category, czech, variants }));
 export const FONT_BY_FAMILY = new Map(FONTS.map(font => [font.family, font]));
@@ -22,10 +22,7 @@ export const FONT_PRESETS = [
     id: 'barlow-jost', description: 'Úzký titulek, neutrální tělo stránky',
     headline: { family: 'Barlow Condensed', variant: '700' }, body: { family: 'Jost', variant: '400' },
   },
-  {
-    id: 'coda-cutive', description: 'Tlustý geometrický titulek a psací stroj',
-    headline: { family: 'Coda', variant: '800' }, body: { family: 'Cutive', variant: '400' },
-  },
+  CODA_PRESET,
   {
     id: 'elite-courier', description: 'Dvě psací stroje, zinová klasika',
     headline: { family: 'Special Elite', variant: '400' }, body: { family: 'Courier Prime', variant: '400' },
@@ -39,7 +36,7 @@ export const FONT_PRESETS = [
     headline: { family: 'Press Start 2P', variant: '400' }, body: { family: 'Cutive Mono', variant: '400' },
   },
   {
-    id: 'fraunces-plex', description: 'Výchozí dvojice dílny',
+    id: 'fraunces-plex', description: 'Výrazné patky a čisté neproporcionální písmo',
     headline: { family: 'Fraunces', variant: '800' }, body: { family: 'IBM Plex Mono', variant: '400' },
   },
 ];

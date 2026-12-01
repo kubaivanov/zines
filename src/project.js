@@ -6,6 +6,7 @@ export const LAYOUTS = {
 export const PAGE_NAMES = ['Obálka', 'Strana 2', 'Strana 3', 'Strana 4', 'Strana 5', 'Strana 6', 'Strana 7', 'Zadní obálka'];
 export const DEFAULT_TITLE_GAP = 3;
 export const DEFAULT_PHOTO_BORDER = 1.6;
+const DEFAULT_BACK_COVER_SHADE = 25;
 export const MAX_PAGE_PHOTOS = 4;
 export const DEFAULT_TEXT_STYLE = { effect: 'auto', color: '#ffffff', accent: null, mode: 'overlay' };
 
@@ -18,6 +19,12 @@ export const THEMES = {
   white: { label: 'Bílá', paper: '#ffffff', ink: '#25231e', accent: '#a73825' },
   gray: { label: 'Šedá', paper: '#dfdfdf', ink: '#191919', accent: '#444444' },
   mono: { label: 'Černobílá', paper: '#161616', ink: '#ffffff', accent: '#cccccc' },
+  solidBlack: { label: 'Černá', paper: '#000000', ink: '#ffffff', accent: '#cccccc' },
+};
+
+export const CODA_PRESET = {
+  id: 'coda-cutive', description: 'Tlustý geometrický titulek a psací stroj',
+  headline: { family: 'Coda', variant: '800' }, body: { family: 'Cutive', variant: '400' },
 };
 
 const defaultTypography = {
@@ -53,13 +60,19 @@ export const YEAR_TEMPLATE = {
   ],
 };
 
-const blank = { title: 'Můj zin', pages: Array.from({ length: 8 }, () => page('photo', 'white')) };
+const blank = {
+  title: 'Můj zin',
+  typography: { headlineFont: CODA_PRESET.headline, bodyFont: CODA_PRESET.body, titleGap: DEFAULT_TITLE_GAP },
+  textStyle: { ...DEFAULT_TEXT_STYLE, effect: 'plain' },
+  pages: Array.from({ length: 8 }, () => page('photo', 'white')),
+};
 
 export function newProject(template = blank, paper = 'a4') {
   return normalizeProject({
     name: template.title, paper, guides: true,
     typography: template.typography,
     textStyle: template.textStyle, photoBorderMm: template.photoBorderMm,
+    backCoverShade: template.backCoverShade,
     pages: structuredClone(template.pages),
   });
 }
@@ -79,6 +92,9 @@ export function normalizeProject(project) {
       accent: previousStyle?.textAccent ?? DEFAULT_TEXT_STYLE.accent,
     },
     photoBorderMm: project.photoBorderMm ?? DEFAULT_PHOTO_BORDER,
+    backCoverShade: Number.isFinite(project.backCoverShade)
+      ? Math.min(100, Math.max(0, Math.round(project.backCoverShade)))
+      : DEFAULT_BACK_COVER_SHADE,
     pages: project.pages.map(({ textEffect, textColor, textAccent, ...page }) => {
       const empty = !page.title.trim() && !page.body.trim();
       const revive = page.titleMode === 'hidden' || (legacy && empty);
@@ -163,6 +179,7 @@ export function createTemplate(name, project) {
     typography: structuredClone(project.typography),
     textStyle: { ...project.textStyle },
     photoBorderMm: project.photoBorderMm,
+    backCoverShade: project.backCoverShade,
     pages: project.pages.map(({ photo, extraPhotos, title, body, ...style }) => ({ ...style, photo: null, extraPhotos: [], title: '', body: '' })),
   };
 }
