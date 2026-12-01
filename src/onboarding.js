@@ -59,6 +59,9 @@ export function onboardingMarkup() {
           ${photoGridMarkup()}
         </div>
         ${foldDemoMarkup()}
+        <footer class="landing-footer">
+          Vytvořil <a href="https://jakubivanov.cz/">Jakub Ivanov</a>
+        </footer>
       </div>
     </dialog>
     <dialog id="year-dialog" class="year-dialog" aria-labelledby="year-title">

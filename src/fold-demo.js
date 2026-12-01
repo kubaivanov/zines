@@ -116,7 +116,13 @@ export function foldDemoMarkup() {
         </li>`).join('')}
     </ol>
     <div class="fold-stage" id="fold-diagram" aria-label="Ukázka skládání">
-    <div class="fold-edition"><span>FOTOPŘÍBĚH / 01</span> ${coverLines.join(' ')}</div>
+    <div class="fold-details" aria-live="polite">
+      <div class="fold-counter"><span class="sr-only">Krok </span><strong class="fold-current">01</strong><span> / 0${steps.length}</span></div>
+      <div>
+        <h3 class="fold-step">${steps[0][0]}</h3>
+        <p class="fold-caption">${steps[0][1]}</p>
+      </div>
+    </div>
     <div class="fold-scene" data-step="0" aria-hidden="true">
       <svg class="fold-illustration" viewBox="-18 -14 ${width + 36} ${height + 28}">
         <g class="fold-paper" style="--quarter-width:${panelWidth}px;--quarter-height:${panelHeight / 2}px">
@@ -142,22 +148,21 @@ export function foldDemoMarkup() {
         </div>
       </div>
     </div>
-    <div class="fold-details" aria-live="off">
-      <strong class="fold-step"></strong>
-      <p class="fold-caption"></p>
-    </div>
-    <div class="fold-controls" data-fold-controls>
-      <button type="button" class="icon-button" data-fold-move="-1" aria-label="Předchozí krok">${icon('left')}</button>
-      <button type="button" class="button subtle" id="fold-play"></button>
-      <button type="button" class="icon-button" data-fold-move="1" aria-label="Další krok">${icon('chevron')}</button>
-    </div>
-    <div class="sample-controls" hidden>
-      <div class="fold-controls">
-        <button type="button" class="icon-button" data-book-turn="-1" aria-label="Předchozí strany" disabled>${icon('left')}</button>
-        <span class="sample-position" aria-live="polite">Obálka</span>
-        <button type="button" class="icon-button" data-book-turn="1" aria-label="Další strany">${icon('chevron')}</button>
+    <div class="fold-preview-footer">
+      <div class="fold-edition">${coverLines.join(' ')}</div>
+      <div class="fold-controls" data-fold-controls>
+        <button type="button" class="icon-button" data-fold-move="-1" aria-label="Předchozí krok">${icon('left')}</button>
+        <button type="button" class="button subtle" id="fold-play"></button>
+        <button type="button" class="icon-button" data-fold-move="1" aria-label="Další krok">${icon('chevron')}</button>
       </div>
-      <button type="button" class="button subtle" data-fold-restart>${icon('reset', 13)} Přehrát skládání znovu</button>
+      <div class="sample-controls" hidden>
+        <div class="fold-controls">
+          <button type="button" class="icon-button" data-book-turn="-1" aria-label="Předchozí strany" disabled>${icon('left')}</button>
+          <span class="sample-position" aria-live="polite">Obálka</span>
+          <button type="button" class="icon-button" data-book-turn="1" aria-label="Další strany">${icon('chevron')}</button>
+        </div>
+        <button type="button" class="button subtle" data-fold-restart>${icon('reset', 13)} Přehrát skládání znovu</button>
+      </div>
     </div>
     </div>
   </section>`;
@@ -211,6 +216,7 @@ export function setupFoldDemo(landing) {
   const stage = landing.querySelector('.fold-stage');
   const scene = stage.querySelector('.fold-scene');
   const details = stage.querySelector('.fold-details');
+  const current = stage.querySelector('.fold-current');
   const title = stage.querySelector('.fold-step');
   const caption = stage.querySelector('.fold-caption');
   const play = stage.querySelector('#fold-play');
@@ -249,7 +255,8 @@ export function setupFoldDemo(landing) {
     previousStep.disabled = index === 0;
     foldControls.hidden = finished;
     bookControls.hidden = !finished;
-    title.textContent = `${index + 1} / ${steps.length} · ${steps[index][0]}`;
+    current.textContent = `0${index + 1}`;
+    title.textContent = steps[index][0];
     caption.textContent = steps[index][1];
     if (!reduced.matches) {
       const animation = index === 6 ? '.fold-push-motion' : index === 7 ? '.fold-wrap-motion' : null;

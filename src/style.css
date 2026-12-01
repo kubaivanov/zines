@@ -476,17 +476,18 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .fold-guide-heading p { max-width: 46ch; margin: 0; color: var(--muted); }
 .fold-instructions { grid-area: steps; margin: 0; padding: 0; list-style: none; }
 .fold-instructions li { border-top: 1px solid var(--line); }
-.fold-instruction { width: 100%; display: grid; grid-template-columns: 2em 1fr; gap: 8px; padding: 10px; border: 0; background: transparent; text-align: left; }
+.fold-instruction { width: 100%; display: grid; grid-template-columns: 2.8rem 1fr; align-items: center; gap: 10px; padding: 10px; border: 0; background: transparent; text-align: left; }
 .fold-instruction:hover, .fold-instruction[aria-current=step] { background: #e6e5e0; }
 .fold-instruction[aria-current=step] { box-shadow: inset 3px 0 var(--accent); }
 .fold-instruction strong, .fold-instruction span span { display: block; }
 .fold-instruction span span { color: var(--muted); font-size: 13px; line-height: 1.4; }
-.fold-instruction-number { padding-top: 3px; color: var(--muted); font: 11px var(--mono); }
+.fold-instruction-number { color: var(--muted); font: 700 24px/1 'Fraunces', var(--sans); font-variant-numeric: lining-nums tabular-nums; }
+.fold-instruction[aria-current=step] .fold-instruction-number { color: #a73825; }
 
-.fold-stage { --instruction-ink: #a73825; grid-area: preview; width: min(100%, 720px); min-width: 0; justify-self: center; position: sticky; top: 24px; }
-.fold-edition { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 12px; color: var(--ink); font: 700 11px/1.35 var(--mono); }
-.fold-edition span { color: var(--muted); font-weight: 400; }
-.fold-scene { position: relative; display: grid; place-items: center; overflow-x: clip; }
+.fold-stage { --instruction-ink: #a73825; grid-area: preview; width: min(100%, 720px); min-width: 0; justify-self: center; position: sticky; top: 24px; border: 1px solid var(--hard-line); background: var(--panel); }
+.fold-preview-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px clamp(12px, 2vw, 22px); border-top: 1px solid var(--line); }
+.fold-edition { color: var(--muted); font: 11px/1.35 var(--mono); }
+.fold-scene { position: relative; display: grid; place-items: center; overflow-x: clip; background: #e9e7e0; }
 .fold-illustration { display: block; width: 100%; }
 .fold-paper { filter: drop-shadow(4px 6px 0 #17171620); }
 .fold-illustration svg { overflow: hidden; }
@@ -559,9 +560,11 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 }
 .fold-scene[data-skip] .fold-booklet { animation: none; }
 .fold-scene[data-skip] .fold-wrap { display: none; }
-.fold-details { min-height: 84px; padding: 0 8px; text-align: center; }
-.fold-step { font: 700 12px/1.4 var(--mono); }
-.fold-caption { max-width: 46ch; margin: 5px auto 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.fold-details { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(12px, 2.5vw, 24px); min-height: 104px; padding: 12px clamp(12px, 2vw, 22px); border-bottom: 1px solid var(--line); }
+.fold-counter { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; color: var(--muted); font: 11px/1 var(--mono); }
+.fold-counter strong { color: var(--instruction-ink); font: 900 clamp(36px, 5vw, 62px)/1 'Fraunces', var(--sans); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.06em; }
+.fold-step { margin: 0; font: 700 clamp(17px, 2.15vw, 25px)/1.15 var(--sans); letter-spacing: -.025em; }
+.fold-caption { max-width: 48ch; margin: 5px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .fold-controls { display: flex; justify-content: center; gap: 6px; }
 #fold-play { min-width: 90px; }
 @keyframes spatial-length { 39%, 61% { transform: rotateX(-176deg); } }
@@ -644,6 +647,9 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .zine-example-wake .zine-example-page:last-child { padding: 5cqw; }
 .zine-examples figcaption { display: flex; gap: 9px; align-items: baseline; margin-top: 16px; }
 .zine-examples figcaption span { color: var(--muted); font: 11px var(--mono); }
+.landing-footer { border-top: 1px solid var(--hard-line); padding: 13px 0 17px; color: var(--muted); font: 11px/1.4 var(--mono); }
+.landing-footer a { color: var(--ink); text-underline-offset: .22em; }
+.landing-footer a:hover { color: #a73825; }
 @media (prefers-reduced-motion: reduce) {
   .sample-book, .sample-leaf { transition: none; }
 }
