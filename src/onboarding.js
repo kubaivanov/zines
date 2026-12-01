@@ -4,6 +4,12 @@ import { escape } from './interface.js';
 import { PAGE_NAMES, YEAR_TEMPLATE } from './project.js';
 import { decodePhoto } from './render.js';
 
+const photoExamples = [
+  ['tram', 'Po poslední tramvaji', ['Tramvaj v noční ulici po dešti', 'Postava a odlesky světel na mokré vozovce']],
+  ['ridge', 'Po hřebeni', ['Turista na zeleném hřebeni v mracích', 'Lišejník na žule v mlžném lese']],
+  ['quiet', 'Mezi chvílemi', ['Židle u okna s prosvětleným závěsem', 'Meruňky a modrý hrnek na světlém plátně']],
+];
+
 export function onboardingMarkup() {
   return `
     <dialog id="start-dialog" class="landing" aria-labelledby="start-title">
@@ -36,27 +42,14 @@ export function onboardingMarkup() {
           <div class="section-kicker">INSPIRACE</div>
           <h2 id="examples-title">Jak může vypadat tvůj zin</h2>
           <div class="zine-examples">
-            <figure>
-              <div class="zine-example zine-example-market" aria-hidden="true">
-                <div class="zine-example-page"><small>FOTODENÍK / 01</small><span class="example-market-title">Mezi<br>stánky</span><small>Jedno sobotní ráno.</small></div>
-                <div class="zine-example-page"><img src="/demo/foto-2.jpg" alt="" loading="lazy"><small>02 / RANNÍ TRH</small></div>
+            ${photoExamples.map(([key, title, pages], index) => `<figure>
+              <div class="zine-example zine-example-${key}">
+                ${pages.map((alt, page) => `<div class="zine-example-page">
+                  <img src="/demo/photo-zines/${key}-0${page + 1}.webp" alt="${alt}" loading="lazy" decoding="async">
+                </div>`).join('')}
               </div>
-              <figcaption><strong>Mezi stánky</strong><span>Fotodeník s celostránkovou fotografií</span></figcaption>
-            </figure>
-            <figure>
-              <div class="zine-example zine-example-city" aria-hidden="true">
-                <div class="zine-example-page"><img src="/demo/foto-4.jpg" alt="" loading="lazy"><small>02 / PODÉL KOLEJÍ</small></div>
-                <div class="zine-example-page"><small>PROCHÁZKA / 02</small><span class="example-city-title">Město<br>pěšky</span><small>Pomalu od zastávky k náměstí.</small></div>
-              </div>
-              <figcaption><strong>Město pěšky</strong><span>Malý průvodce oblíbenou trasou</span></figcaption>
-            </figure>
-            <figure>
-              <div class="zine-example zine-example-summer" aria-hidden="true">
-                <div class="zine-example-page"><small>ČERVENEC / 03</small><span class="example-summer-title">Zápisky<br>z léta</span><small>Pod sluncem, bez budíku.</small></div>
-                <div class="zine-example-page"><small>15. ČERVENCE</small><div class="example-sun"></div><small>Dneska jsme nikam nespěchali.</small></div>
-              </div>
-              <figcaption><strong>Zápisky z léta</strong><span>Krátké texty a kresby</span></figcaption>
-            </figure>
+              <figcaption><span>0${index + 1}</span> <strong>${title}</strong></figcaption>
+            </figure>`).join('')}
           </div>
         </section>
       </div>

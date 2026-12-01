@@ -7,7 +7,8 @@ const { panels, cut } = sheetLayout(paper);
 const panelWidth = panels[0].width;
 const panelHeight = panels[0].height;
 const middle = width / 2;
-const art = ['foto-2', 'foto-3', 'léto', 'foto-1', 'foto-2', 'foto-4', 'foto-3', 'foto-1'];
+const coverLines = ['Než se moře', 'probudí'];
+const photos = panels.map((_, index) => `/demo/photo-zines/coast-0${index + 1}.webp`);
 const steps = [
   ['Arch A4', 'Polož arch na šířku, tiskem nahoru.', 2400],
   ['Podélný přehyb', 'Přelož dlouhé hrany k sobě a arch zase rozevři.', 3100],
@@ -22,14 +23,10 @@ const lastStep = steps.length - 1;
 
 function panelMarkup(panel) {
   const { page, x, y, width: w, height: h, rotated } = panel;
-  const content = art[page];
   return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-    <rect width="${w}" height="${h}" fill="#f1e7cf"/>
     <g${rotated ? ` transform="rotate(180 ${w / 2} ${h / 2})"` : ''}>
-      ${content.startsWith('foto-')
-    ? `<image href="/demo/${content}.jpg" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`
-    : `<text x="${w / 2}" y="${h / 2}" class="fold-art-title" text-anchor="middle">${content}</text>`}
-      ${page === 0 ? `<text x="8" y="${h - 12}" class="fold-cover-title">deník</text>` : ''}
+      <image href="${photos[page]}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>
+      ${page === 0 ? `<text class="fold-cover-title">${coverLines.map((line, index) => `<tspan x="7" y="${h - 19 + index * 9}">${line}</tspan>`).join('')}</text>` : ''}
       <circle cx="${w - 10}" cy="10" r="6.5" fill="#fffdf7"/>
       <text x="${w - 10}" y="10" class="fold-page-no" text-anchor="middle" dominant-baseline="central">${page + 1}</text>
     </g>
@@ -45,10 +42,9 @@ function sheetHalf(start) {
 }
 
 function demoPage(index, flipped = false) {
-  const content = art[index];
   return `<div class="demo-page${flipped ? ' demo-page-inverted' : ''}">
-    ${content.startsWith('foto-') ? `<img src="/demo/${content}.jpg" alt="">` : `<strong>${content}</strong>`}
-    ${index === 0 ? '<strong class="demo-page-title">deník</strong>' : ''}
+    <img src="${photos[index]}" alt="">
+    ${index === 0 ? `<strong class="demo-page-title">${coverLines.join('<br>')}</strong>` : ''}
     <span>${index + 1}</span>
   </div>`;
 }
@@ -106,6 +102,7 @@ function collapseMarkup() {
 
 export function foldDemoMarkup() {
   return `<section class="fold-stage" aria-label="Jak složit osmistránkový zin">
+    <div class="fold-edition"><span>FOTOPŘÍBĚH / 01</span> ${coverLines.join(' ')}</div>
     <div class="fold-scene" data-step="0" aria-hidden="true">
       <svg class="fold-illustration" viewBox="-18 -14 ${width + 36} ${height + 28}">
         <g class="fold-paper" style="--quarter-width:${panelWidth}px;--quarter-height:${panelHeight / 2}px">
