@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { foldDemoMarkup, setupFoldDemo } from './fold-demo.js';
+import { foldGuideMarkup } from './fold-guide.js';
 import { escape } from './interface.js';
 import { PAGE_NAMES, YEAR_TEMPLATE } from './project.js';
 import { decodePhoto } from './render.js';
@@ -68,7 +68,7 @@ export function onboardingMarkup() {
             <div>${icon('book', 48)}<span>8 stránek</span></div>
           </div>
         </section>
-        ${foldDemoMarkup()}
+        ${foldGuideMarkup()}
         <footer class="landing-footer">
           Vytvořil <a href="https://jakubivanov.cz/">Jakub Ivanov</a>
         </footer>
@@ -89,7 +89,6 @@ export function setupOnboarding(onStart) {
   const year = document.querySelector('#year-dialog');
   const resume = document.querySelector('#resume-zine');
   const openEditor = document.querySelector('#landing-open-editor');
-  const resetFold = setupFoldDemo(start);
   const gallery = start.querySelector('#zine-grid');
   const previous = start.querySelector('[data-grid-scroll="-1"]');
   const next = start.querySelector('[data-grid-scroll="1"]');
@@ -207,6 +206,5 @@ export function setupOnboarding(onStart) {
     start.scrollTop = 0;
     gallery.scrollLeft = 0;
     syncGallery();
-    resetFold();
   };
 }

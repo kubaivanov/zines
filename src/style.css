@@ -477,144 +477,22 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .landing-about-diagram { display: flex; align-items: center; gap: clamp(14px, 3vw, 36px); color: #a73825; }
 .landing-about-diagram div { display: grid; justify-items: center; gap: 5px; }
 .landing-about-diagram span { color: var(--ink); font: 500 11px/1.3 var(--mono); white-space: nowrap; }
-.landing-guide {
-  display: grid;
-  grid-template-columns: minmax(0, .45fr) minmax(0, .55fr);
-  grid-template-areas: 'heading preview' 'steps preview';
-  grid-template-rows: max-content 1fr;
-  gap: 24px clamp(20px, 5vw, 72px);
-  align-items: start;
-  padding: clamp(32px, 5vw, 70px) 0;
-  border-top: 1px solid var(--hard-line);
-}
-.fold-guide-heading { grid-area: heading; }
-.fold-guide-heading h2 { margin: 8px 0 12px; font: 900 clamp(32px, 4vw, 54px)/1 'Fraunces', var(--sans); letter-spacing: -.045em; scroll-margin-top: 18px; }
-.fold-guide-heading p { max-width: 46ch; margin: 0; color: var(--muted); }
-.fold-instructions { grid-area: steps; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(12px, 2vw, 28px); margin: 0; padding: 0; list-style: none; }
-.fold-instruction { width: 100%; min-height: 48px; display: grid; grid-template-columns: 2rem 1fr; align-items: baseline; gap: 5px; padding: 12px 0; border: 0; border-top: 1px solid var(--hard-line); background: transparent; text-align: left; font-size: 13px; }
-.fold-instruction-number { color: var(--muted); font: 500 11px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
-.fold-instruction[aria-current=step] { border-top-color: #a73825; color: #a73825; font-weight: 700; }
-.fold-instruction[aria-current=step] .fold-instruction-number { color: inherit; }
-.fold-instruction:hover span:last-child { text-decoration: underline; text-underline-offset: .2em; }
-
-.fold-stage { --instruction-ink: #a73825; grid-area: preview; width: min(100%, 720px); min-width: 0; justify-self: center; position: sticky; top: 24px; border: 1px solid var(--hard-line); background: var(--panel); }
-.fold-preview-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px clamp(12px, 2vw, 22px); border-top: 1px solid var(--line); }
-.fold-edition { color: var(--muted); font: 11px/1.35 var(--mono); }
-.fold-scene { position: relative; display: grid; place-items: center; overflow-x: clip; background: #e9e7e0; }
-.fold-illustration { display: block; width: 100%; }
-.fold-paper { filter: drop-shadow(4px 6px 0 #17171620); }
-.fold-illustration svg { overflow: hidden; }
-.fold-page-no { font: 700 8px var(--mono); fill: var(--ink); }
-.fold-cover-title { font: 700 9px 'Fraunces', var(--sans); fill: #fff; paint-order: stroke; stroke: #15191b; stroke-width: 1; }
-.fold-cut-guide, .fold-cut-stop, .fold-cut-progress,
-.fold-slit, .fold-scissors, .fold-collapse, .fold-wrap, .fold-booklet { display: none; }
-.fold-left-half, .fold-top { transform-box: fill-box; }
-.fold-left-half { transform-origin: right center; }
-.fold-top { transform-origin: center bottom; }
-.fold-spatial { position: absolute; inset: 0; display: none; place-items: center; perspective: 700px; }
-.fold-spatial-sheet { width: 83%; aspect-ratio: 297 / 210; position: relative; transform: rotateX(38deg) rotateZ(-8deg); transform-style: preserve-3d; }
-.fold-spatial-length, .fold-spatial-quarters { position: absolute; inset: 0; display: none; transform-style: preserve-3d; }
-.fold-scene:is([data-step="1"], [data-step="2"]) .fold-paper { display: none; }
-.fold-scene:is([data-step="1"], [data-step="2"]) .fold-spatial { display: grid; }
-.fold-scene[data-step="1"] .fold-spatial-length, .fold-scene[data-step="2"] .fold-spatial-quarters { display: block; }
-.fold-hinge { position: absolute; transform-style: preserve-3d; }
-.fold-hinge-long, .fold-hinge-bottom { width: 100%; height: 50%; }
-.fold-hinge-long { transform-origin: center bottom; animation: spatial-length 2.9s ease-in-out both; }
-.fold-hinge-bottom { bottom: 0; }
-.fold-hinge-col { width: 25%; height: 100%; }
-.fold-hinge-col-0 { left: 0; transform-origin: right; animation: spatial-quarter-left 3.2s .25s ease-in-out both; }
-.fold-hinge-col-1 { left: 25%; }
-.fold-hinge-col-2 { left: 50%; }
-.fold-hinge-col-3 { left: 75%; transform-origin: left; animation: spatial-quarter-right 3.2s .25s ease-in-out both; }
-.fold-surface, .fold-paper-back { position: absolute; inset: 0; backface-visibility: hidden; }
-.fold-surface { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.fold-hinge-col .fold-surface { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
-.fold-paper-back { border: 1px solid #827767; background: #e9dbc0; }
-.fold-hinge-long .fold-paper-back { transform: rotateX(180deg); }
-.fold-hinge-col .fold-paper-back { transform: rotateY(180deg); }
-.demo-page { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; height: 100%; overflow: hidden; border: 1px solid #28231d; background: #f1e7cf; container-type: inline-size; }
-.demo-page-inverted { transform: rotate(180deg); }
-.demo-page img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.demo-page-title { position: absolute; left: 9%; bottom: 8%; color: #fff; font: 700 12cqw/.92 'Fraunces', var(--sans); text-shadow: 0 1px 5px #000; }
-.demo-page span { position: absolute; top: 6%; right: 7%; display: grid; place-items: center; width: 1.6em; aspect-ratio: 1; border-radius: 50%; background: #fffdf7; font: 700 clamp(8px, .9vw, 13px)/1 var(--mono); }
-.fold-scene[data-step="3"] .fold-left-half { transform: scaleX(0); animation: fold-across .8s ease-in-out both; }
-.fold-scene[data-step="3"] .fold-paper { transform: translateX(calc(-1 * var(--quarter-width))); animation: fold-center .8s ease-in-out both; }
-.fold-scene[data-step="3"] :is(.fold-cut-guide, .fold-cut-stop, .fold-cut-progress, .fold-scissors) { display: inline; }
-.fold-cut-stop { fill: #fffdf7; stroke: var(--instruction-ink); stroke-width: 1.6; }
-.fold-cut-guide, .fold-cut-progress, .fold-slit { fill: none; stroke-linecap: round; }
-.fold-cut-guide { stroke: #fffdf7; stroke-width: 2.4; stroke-dasharray: 3 2; filter: drop-shadow(0 1px 0 #171716); }
-.fold-cut-progress, .fold-slit { stroke: #211b15; stroke-width: 3; filter: drop-shadow(0 1px 0 #fffdf7); }
-.fold-cut-progress { stroke-dasharray: 1; animation: fold-cut 2s 1.2s linear both; }
-.fold-scissors {
-  fill: #fffdf7;
-  stroke: var(--instruction-ink);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  transform: translate(var(--cut-end), var(--cut-y));
-  animation: fold-guide-in .2s .8s both, fold-snip 2s 1.2s linear both;
-}
-.fold-scene[data-step="3"] :is(.fold-cut-guide, .fold-cut-stop) { animation: fold-guide-in .2s .8s both; }
-.fold-scene:is([data-step="4"], [data-step="5"]) .fold-slit { display: inline; }
-.fold-scene[data-step="4"] .fold-left-half { animation: fold-across .75s ease-out reverse both; }
-.fold-scene[data-step="4"] .fold-paper { animation: fold-center .75s ease-out reverse both; }
-.fold-scene[data-step="4"] .fold-slit { animation: fold-guide-in .2s .6s both; }
-.fold-scene[data-step="5"] .fold-top { transform: scaleY(0); animation: fold-down .8s ease-in-out both; }
-.fold-scene[data-step="5"] .fold-paper { transform: translateY(calc(-1 * var(--quarter-height))); animation: fold-strip-center .8s ease-in-out both; }
-.fold-scene:is([data-step="6"], [data-step="7"]) .fold-paper { display: none; }
-.fold-scene[data-step="6"] .fold-collapse, .fold-scene[data-step="7"] :is(.fold-wrap, .fold-booklet) { display: inline; }
-.fold-collapse polyline, .fold-wrap polyline { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
-.fold-collapse polyline:first-of-type, .fold-wrap polyline:nth-child(even) { stroke: var(--instruction-ink); }
-.fold-push-arrows { fill: none; stroke: var(--instruction-ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.fold-wrap { animation: fold-guide-in .4s 1s reverse both; }
-.fold-booklet {
-  position: absolute;
-  width: 86%;
-  animation: fold-book-in .5s 1.2s ease-out both;
-}
-.fold-scene[data-skip] .fold-booklet { animation: none; }
-.fold-scene[data-skip] .fold-wrap { display: none; }
-.fold-details { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(12px, 2.5vw, 24px); min-height: 104px; padding: 12px clamp(12px, 2vw, 22px); border-bottom: 1px solid var(--line); }
-.fold-counter { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; color: var(--muted); font: 11px/1 var(--mono); }
-.fold-counter strong { color: var(--instruction-ink); font: 900 clamp(36px, 5vw, 62px)/1 'Fraunces', var(--sans); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.06em; }
-.fold-step { margin: 0; font: 700 clamp(17px, 2.15vw, 25px)/1.15 var(--sans); letter-spacing: -.025em; }
-.fold-caption { max-width: 48ch; margin: 5px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.landing-guide { padding: clamp(24px, 4vw, 52px) 0 clamp(32px, 5vw, 68px); border-top: 1px solid var(--hard-line); }
+.fold-guide-heading h2 { margin: 0 0 10px; font: 900 clamp(32px, 4vw, 54px)/1 'Fraunces', var(--sans); letter-spacing: -.045em; scroll-margin-top: 18px; }
+.fold-guide-heading p { max-width: 62ch; margin: 0; color: var(--muted); }
+.fold-instructions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 3vw, 38px); margin: clamp(20px, 3vw, 38px) 0 0; padding: 0; list-style: none; }
+.fold-instructions li { min-width: 0; border-top: 1px solid var(--hard-line); }
+.fold-instructions svg { display: block; width: min(100%, 240px); margin: 6px 0 12px; fill: none; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.guide-paper { fill: var(--panel); stroke: var(--ink); }
+.guide-line { stroke: var(--ink); }
+.guide-crease { stroke: var(--muted); stroke-dasharray: 3 3; }
+.guide-cut { stroke: #a73825; stroke-width: 2; }
+.guide-stop { fill: #a73825; }
+.fold-instruction-heading { display: flex; align-items: baseline; gap: 10px; }
+.fold-instruction-heading span { color: #a73825; font: 500 11px/1.2 var(--mono); }
+.fold-instruction-heading h3 { margin: 0; font-size: 17px; line-height: 1.2; }
+.fold-instructions p { margin: 7px 0 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
 .fold-controls { display: flex; justify-content: center; gap: 6px; }
-#fold-play { min-width: 90px; }
-@keyframes spatial-length { 39%, 61% { transform: rotateX(-176deg); } }
-@keyframes spatial-quarter-left { 39%, 61% { transform: rotateY(176deg); } }
-@keyframes spatial-quarter-right { 39%, 61% { transform: rotateY(-176deg); } }
-@keyframes fold-across { from { transform: none; } to { transform: scaleX(0); } }
-@keyframes fold-center { from { transform: none; } to { transform: translateX(calc(-1 * var(--quarter-width))); } }
-@keyframes fold-down { from { transform: none; } to { transform: scaleY(0); } }
-@keyframes fold-strip-center { from { transform: none; } to { transform: translateY(calc(-1 * var(--quarter-height))); } }
-@keyframes fold-guide-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes fold-cut { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes fold-snip { from { transform: translate(var(--cut-start), var(--cut-y)); } to { transform: translate(var(--cut-end), var(--cut-y)); } }
-@keyframes fold-book-in { from { opacity: 0; transform: scale(.85) rotate(-3deg); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .fold-scene * { animation: none !important; }
-  .fold-scene[data-step="7"] .fold-wrap { display: none; }
-}
-.sample-book { position: relative; aspect-ratio: 297 / 210; perspective: 1100px; transition: transform .72s ease; }
-.sample-book[data-spread="0"] { transform: translateX(-25%); }
-.sample-book[data-spread="4"] { transform: translateX(25%); }
-.sample-leaf {
-  position: absolute;
-  inset: 0 0 0 50%;
-  transform-origin: left center;
-  transform-style: preserve-3d;
-  z-index: calc(4 - var(--leaf));
-  transition: transform .72s cubic-bezier(.36,.1,.25,1);
-}
-.sample-leaf[data-turned] { transform: rotateY(-180deg); z-index: calc(1 + var(--leaf)); }
-.sample-leaf[data-turning] { z-index: 5; }
-.sample-face { position: absolute; inset: 0; backface-visibility: hidden; box-shadow: 2px 3px 8px #17171644; }
-.sample-back { transform: rotateY(180deg); }
-.sample-face::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0004, transparent 10%); pointer-events: none; }
-.sample-back::after { transform: scaleX(-1); }
-.sample-controls { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 7px 12px; }
-.sample-controls .fold-controls { align-items: center; }
-.sample-position { min-width: 105px; padding: 3px 6px; text-align: center; font: 500 11px/1.2 var(--mono); }
 .landing-examples { min-width: 0; }
 .examples-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 13px; }
 .examples-bar h2 { margin: 0; font: 500 11px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
@@ -672,16 +550,18 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .landing-footer { border-top: 1px solid var(--hard-line); padding: 13px 0 17px; color: var(--muted); font: 11px/1.4 var(--mono); }
 .landing-footer a { color: var(--ink); text-underline-offset: .22em; }
 .landing-footer a:hover { color: #a73825; }
-@media (prefers-reduced-motion: reduce) {
-  .sample-book, .sample-leaf { transition: none; }
-}
 @media (max-width: 760px) {
   .landing-main { min-height: auto; grid-template-columns: minmax(0, 1fr); padding-top: 10px; }
   .landing-copy h2 { font-size: clamp(44px, 9.5vw, 75px); }
   .landing-about { grid-template-columns: minmax(0, 1fr); }
-  .landing-guide { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'heading' 'preview' 'steps'; grid-template-rows: auto; }
-  .fold-stage { position: static; width: min(100%, 620px); }
+  .fold-instructions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 18px; }
   .zine-examples { grid-auto-columns: 72%; }
+}
+@media (max-width: 480px) {
+  .fold-instructions { grid-template-columns: minmax(0, 1fr); }
+  .fold-instructions li { display: grid; grid-template-columns: minmax(80px, .35fr) minmax(0, 1fr); gap: 6px 14px; padding-top: 12px; }
+  .fold-instructions svg { grid-row: span 2; margin: 0; }
+  .fold-instructions p { margin: 0; }
 }
 @media (max-width: 400px) {
   .landing-bar .landing-tag { letter-spacing: .08em; }
