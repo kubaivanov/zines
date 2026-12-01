@@ -27,10 +27,25 @@ export function onboardingMarkup() {
               <div class="fold-flip">
                 <div class="fold-face fold-face-front">
                   <div class="fold-sheet">
-                    <div class="fold-half fold-half-l"><span>7</span><span>6</span><span>8</span><span>1</span></div>
+                    <div class="fold-half fold-half-l">
+                      <span class="fold-page p1"></span>
+                      <span class="fold-page p2"></span>
+                      <span class="fold-page p3"></span>
+                      <span class="fold-page fold-page-text">tržnice</span>
+                    </div>
                     <div class="fold-half fold-half-r">
-                      <div class="fold-flap fold-flap-front"><span>5</span><span>4</span><span>2</span><span>3</span></div>
-                      <div class="fold-flap fold-flap-back"><span>5</span><span>4</span><span>2</span><span>3</span></div>
+                      <div class="fold-flap fold-flap-front">
+                        <span class="fold-page p4"></span>
+                        <span class="fold-page fold-page-text">sobota</span>
+                        <span class="fold-page p2"></span>
+                        <span class="fold-page p1"></span>
+                      </div>
+                      <div class="fold-flap fold-flap-back">
+                        <span class="fold-page p3"></span>
+                        <span class="fold-page p4"></span>
+                        <span class="fold-page p1"></span>
+                        <span class="fold-page p2"></span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -38,7 +53,7 @@ export function onboardingMarkup() {
                   <div class="fold-quarter"><i class="fold-cut"></i></div>
                 </div>
               </div>
-              <div class="fold-booklet"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i></div>
+              <div class="fold-booklet"><span class="fold-booklet-spine"></span><span class="fold-booklet-title">tržnice</span></div>
             </div>
             <div class="fold-caption">Přelož napůl</div>
           </div>

@@ -459,7 +459,14 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .fold-sheet { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; }
 .fold-half { position: relative; }
 .fold-half-l { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; background: #fffdf7; border: 1.4px solid var(--ink); border-right: 0; box-shadow: 10px 12px 0 #17171616; }
-.fold-half-l span, .fold-flap-front span { display: grid; place-items: center; font: 9px/1 var(--mono); color: #b3afa2; border: 1px dashed #e4e1d6; }
+.fold-page { position: relative; overflow: hidden; background: #fffdf7; border: 1px dashed #e3dfd2; }
+.fold-page.p1 { background: url(/demo/foto-1.jpg) center / cover; }
+.fold-page.p2 { background: url(/demo/foto-2.jpg) center / cover; }
+.fold-page.p3 { background: url(/demo/foto-3.jpg) center / cover; }
+.fold-page.p4 { background: url(/demo/foto-4.jpg) center / cover; }
+.fold-page-text { display: grid; place-items: center; font: 8px/1 var(--mono); color: #6a685f; letter-spacing: 0.03em; text-transform: lowercase; }
+.fold-flap-back .fold-page { filter: grayscale(0.4) brightness(1.5); opacity: 0.45; }
+.fold-flap-front { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
 .fold-half-r { transform-style: preserve-3d; transform-origin: left center; transition: transform 1.05s cubic-bezier(.66,.02,.34,1); }
 .fold-scene[data-beat="2"] .fold-half-r,
 .fold-scene[data-beat="3"] .fold-half-r,
@@ -472,9 +479,21 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .fold-quarter { position: absolute; left: 0; top: 0; width: 50%; height: 50%; background: #fffdf7; border: 1.4px solid var(--ink); box-shadow: 8px 10px 0 #17171618; }
 .fold-cut { position: absolute; left: 50%; top: -7%; bottom: -7%; border-left: 2px dashed var(--accent); opacity: 0; transition: opacity .25s; }
 .fold-scene[data-beat="4"] .fold-cut { opacity: 1; }
-.fold-booklet { position: absolute; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; width: 36%; aspect-ratio: 1 / 0.7; opacity: 0; transform: scale(0.9) rotate(-3deg); transition: opacity .5s ease, transform .5s ease; }
+.fold-booklet {
+  position: absolute;
+  width: 40%;
+  aspect-ratio: 1.414;
+  overflow: hidden;
+  background: url(/demo/foto-2.jpg) center / cover;
+  border: 1.4px solid var(--ink);
+  box-shadow: 3px 0 0 #fffdf7, 5px 0 0 #e5e1d4, 7px 0 0 #fffdf7, 12px 14px 0 #17171616, 0 18px 30px #17171612;
+  opacity: 0;
+  transform: scale(0.88) rotate(-4deg);
+  transition: opacity .5s ease, transform .5s ease;
+}
 .fold-scene[data-beat="5"] .fold-booklet { opacity: 1; transform: scale(1) rotate(-2deg); }
-.fold-booklet i { background: #fffdf7; border: 1px solid var(--ink); font: normal 8px/1 var(--mono); color: var(--muted); display: grid; place-items: center; }
+.fold-booklet-spine { position: absolute; left: 0; top: 0; bottom: 0; width: 11%; background: linear-gradient(90deg, #00000059, #0000); }
+.fold-booklet-title { position: absolute; left: 11%; bottom: 9%; font: 700 13px/1 var(--mono); letter-spacing: 0.03em; color: #fff; text-shadow: 0 1px 4px #000000a8; }
 .fold-caption { position: absolute; bottom: 3%; font: 500 10px/1.4 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) {
   .fold-flip, .fold-half-r { transition: none; }
