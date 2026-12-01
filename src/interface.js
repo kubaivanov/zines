@@ -43,6 +43,7 @@ export function studioMarkup() {
   return `
     <header class="masthead">
       <a class="brand" href="./" aria-label="Zajn, úvod editoru">zajn</a>
+      <button type="button" class="zin-name" id="name-zin" title="Přejmenovat zin"><span id="zin-name">Můj zin</span></button>
       <div class="mast-actions">
         ${uiSelect('view-mode', 'Zobrazení', {
           edit: 'Editor', grid: 'Všechny stránky', sheet: 'Tiskový arch', book: 'Listování',

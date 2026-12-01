@@ -89,8 +89,15 @@ function renderTemplates() {
   }).join('') || '<p class="hint">Zatím nemáš uloženou vlastní šablonu.</p>';
 }
 
+function renderProjectName() {
+  const label = $('#zin-name');
+  if (label) label.textContent = project.name.trim() || 'Můj zin';
+  $('#name-zin')?.setAttribute('aria-label', `Přejmenovat zin: ${project.name || 'Můj zin'}`);
+}
+
 function syncProjectFields() {
   $('#project-name').value = project.name;
+  renderProjectName();
   $('#paper').value = project.paper;
   $('#guides').checked = project.guides;
   $('#photo-border').value = project.photoBorderMm;
@@ -127,10 +134,10 @@ function textSizeChoices(key, label, size, context) {
   </div></div>`;
 }
 
-function colorChoices(key, label, value, autoKey) {
+function colorChoices(key, label, value, autoKey, display = '#ffffff', fullLabel = label) {
   return `<div class="text-colors">
-    <label class="color-chip"><input type="color" data-page-color="${key}" value="${escape(value)}"> ${label}</label>
-    ${autoKey ? `<ui-button><button type="button" class="button subtle" data-auto-color="${autoKey}" aria-pressed="${value === null}" aria-label="Automatická barva: ${label}">Auto</button></ui-button>` : ''}
+    <label class="color-chip"><input type="color" data-page-color="${key}" value="${escape(value ?? display)}" aria-label="${fullLabel}"> ${label}</label>
+    ${autoKey ? `<ui-button><button type="button" class="button subtle" data-auto-color="${autoKey}" aria-pressed="${value === null}" aria-label="Automatická ${fullLabel.toLowerCase()}">Auto</button></ui-button>` : ''}
   </div>`;
 }
 
@@ -154,7 +161,7 @@ function renderTextEditor() {
           <ui-field class="field"><ui-field-label>Nadpis<span class="sr-only"> — ${name}</span></ui-field-label><ui-textarea data-text-prop="title" default-value="${escape(page.title)}"><textarea rows="2" maxlength="160" placeholder="Nadpis"></textarea></ui-textarea></ui-field>
           <div class="text-row">
             ${textSizeChoices('titleSize', 'Velikost', page.titleSize, 'nadpisu')}
-            ${colorChoices('titleColor', 'Barva', page.titleColor)}
+            ${colorChoices('titleColor', 'Barva', page.titleColor, 'title', '#ffffff', 'Barva nadpisu')}
           </div>
           <div class="text-row">
             ${iconChoices('Zarovnání', 'alignment', { left: ['Vlevo', 'leftAlign'], center: ['Na střed', 'centerAlign'], right: ['Vpravo', 'rightAlign'] }, page.alignment)}
@@ -171,11 +178,11 @@ function renderTextEditor() {
           <ui-field class="field"><ui-field-label>${perPhoto ? `Popisek fotky ${activePhoto + 1}` : 'Popisek'}<span class="sr-only"> — ${name}</span></ui-field-label><ui-textarea data-text-prop="body" default-value="${escape(caption.body ?? '')}"><textarea rows="2" maxlength="1600" placeholder="${captionPlaceholder}"></textarea></ui-textarea></ui-field>
           <div class="text-row">
             ${textSizeChoices('bodySize', 'Velikost', page.bodySize, `popisk${perPhoto ? 'ů' : 'u'}`)}
-            ${colorChoices('captionColor', 'Barva', page.captionColor, 'caption')}
+            ${colorChoices('captionColor', 'Barva', page.captionColor, 'caption', '#ffffff', 'Barva popisků')}
           </div>
           ${perPhoto ? iconChoices('Umístění popisku', 'captionPosition', {
-            auto: ['Auto', 'typeAuto'], top: ['Nahoře', 'top'], middle: ['Uprostřed', 'middle'], bottom: ['Dole', 'bottom'],
-          }, caption.captionPosition ?? 'auto', true) : '<p class="hint">Popisek jde s nadpisem. Mezeru mezi nimi nastavíš v Projektu.</p>'}
+            auto: ['Auto — podle okraje fotky', 'typeAuto'], top: ['Nahoře ve fotce', 'top'], middle: ['Uprostřed ve fotce', 'middle'], bottom: ['Dole ve fotce', 'bottom'],
+          }, caption.captionPosition ?? 'auto') : '<p class="hint">Popisek jde s nadpisem. Mezeru mezi nimi nastavíš v Projektu.</p>'}
         </div>
         <p class="hint warning" data-overflow hidden>Část textu se nevejde. Zkrať ho nebo změň rozložení.</p>
       </section>`;
@@ -802,7 +809,12 @@ function wireEvents() {
   $('#project-name').addEventListener('valuechange', ({ detail }) => {
     if (detail.value === project.name) return;
     project.name = detail.value;
+    renderProjectName();
     markChanged();
+  });
+  $('#name-zin').addEventListener('click', () => {
+    $('#project-dialog').showModal();
+    queueMicrotask(() => { $('#project-name').focus(); $('#project-name').select?.(); });
   });
   $('#paper').addEventListener('valuechange', ({ detail }) => {
     if (!detail.value || detail.value === project.paper) return;
@@ -968,7 +980,7 @@ function wireEvents() {
     const key = target.dataset.pageColor;
     if (!key) return;
     changePage(key, target.value);
-    if (key === 'captionColor') $(`[data-auto-color="caption"]`)?.setAttribute('aria-pressed', 'false');
+    $(`[data-auto-color="${key === 'titleColor' ? 'title' : 'caption'}"]`)?.setAttribute('aria-pressed', 'false');
   });
   $('#text-editor').addEventListener('valuechange', ({ target, detail }) => {
     if (!target.matches('ui-textarea[data-text-prop]')) return;

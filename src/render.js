@@ -1,6 +1,6 @@
 import { canvasFont } from './fonts.js';
 import { foldMarks, SAFE_MM, sheetLayout, SPREADS } from './geometry.js';
-import { DEFAULT_TEXT_STYLE, effectiveTextMode, hasPhotoGap, pageBackground, pagePhotos, pageTypography } from './project.js';
+import { effectiveTextMode, hasPhotoGap, pageBackground, pagePhotos, pageTypography } from './project.js';
 import { drawStickers } from './stickers.js';
 
 const pictures = new WeakMap();
@@ -176,6 +176,10 @@ function luminance(color) {
   return (299 * r + 587 * g + 114 * b) / 1000;
 }
 
+function pageInk(background) {
+  return luminance(background) > 145 ? '#171717' : '#ffffff';
+}
+
 export function textStyle({ color, accent, effect }, overPhoto, background) {
   const brightness = luminance(color);
   const contrastNeeded = overPhoto || Math.abs(brightness - luminance(background)) < 125;
@@ -208,7 +212,32 @@ function pageMetrics(width, height, paper) {
   return { margin, innerWidth: width - 2 * margin, innerHeight: height - 2 * margin };
 }
 
-function photoBox(project, index, width, height, paper) {
+const TITLE_SCALE = { poster: 0.25, editorial: 0.19, photo: 0.19, text: 0.20, full: 0.22 };
+
+function titleLayout(ctx, project, page, width, paper) {
+  if (!page.title.trim()) return null;
+  const scale = width / (paper.width / 4);
+  const inset = Math.max(project.photoBorderMm, TEXT_INSET_MM) * scale;
+  const typography = pageTypography(page, project.typography);
+  const size = width * (TITLE_SCALE[page.layout] ?? 0.19) * page.titleSize / 100;
+  const background = pageBackground(page);
+  const style = textStyle({ ...project.textStyle, color: page.titleColor ?? pageInk(background) }, false, background);
+  const block = measureTextBlock(ctx, page.title, typography.headlineFont, width - 2 * inset, Number.MAX_SAFE_INTEGER, size, true, style.effect);
+  return { block, inset, gap: typography.titleGap * scale, style };
+}
+
+// A grid of photos leaves no clean room for a page title, so it gets its own
+// band above (or below) the photos instead of covering them.
+export function gridTitleBand(ctx, project, index, width, paper) {
+  const page = project.pages[index];
+  if (spreadFor(project, index) || pagePhotos(page).length < 2 || page.layout === 'full') return 0;
+  if (effectiveTextMode(project, page) !== 'overlay') return 0;
+  const layout = titleLayout(ctx, project, page, width, paper);
+  if (!layout) return 0;
+  return layout.block.height + layout.gap;
+}
+
+function photoBox(project, index, width, height, paper, reserve = 0) {
   const spread = spreadFor(project, index);
   const { margin, innerHeight } = pageMetrics(width, height, paper);
   const border = width * project.photoBorderMm / (paper.width / 4);
@@ -222,13 +251,19 @@ function photoBox(project, index, width, height, paper) {
   const inset = (photoEdge ?? layout !== 'full') ? border : 0;
   const horizontal = { x: inset, w: width - 2 * inset };
   const hasText = title.trim() || (pagePhotos(page).length < 2 && body.trim());
-  if (layout === 'full' || effectiveTextMode(project, page) === 'overlay' || !hasText) return { ...horizontal, y: inset, h: height - 2 * inset };
-  if (layout === 'editorial') {
+  let box;
+  if (layout === 'full' || effectiveTextMode(project, page) === 'overlay' || !hasText) box = { ...horizontal, y: inset, h: height - 2 * inset };
+  else if (layout === 'editorial') {
     const y = margin + innerHeight * 0.53;
-    return { ...horizontal, y, h: height - inset - y };
+    box = { ...horizontal, y, h: height - inset - y };
+  } else {
+    const ratio = layout === 'poster' ? 0.49 : 0.67;
+    box = { ...horizontal, y: inset, h: margin + innerHeight * ratio - inset };
   }
-  const ratio = layout === 'poster' ? 0.49 : 0.67;
-  return { ...horizontal, y: inset, h: margin + innerHeight * ratio - inset };
+  if (!reserve) return box;
+  return page.titlePosition === 'bottom'
+    ? { ...box, h: box.h - reserve }
+    : { ...box, y: box.y + reserve, h: box.h - reserve };
 }
 
 function photoTiles(project, index, box, scale, snapX = x => x, snapY = y => y) {
@@ -310,7 +345,7 @@ function visiblePhotoTiles(ctx, project, index, width, height, paper, photos, bo
 }
 
 export function photoDragAreas(ctx, project, index, width, height, paper, photos) {
-  const box = photoBox(project, index, width, height, paper);
+  const box = photoBox(project, index, width, height, paper, gridTitleBand(ctx, project, index, width, paper));
   if (!box) return [];
   return visiblePhotoTiles(ctx, project, index, width, height, paper, photos, box).filter(tile => tile.image).map(tile => {
     const { w, h } = tile.photoFrame;
@@ -322,13 +357,13 @@ export function photoDragAreas(ctx, project, index, width, height, paper, photos
 export function drawPhotoThumbnail(canvas, project, index, photoIndex, paper, photos) {
   const width = paper.width / 4;
   const height = paper.height / 2;
-  const box = photoBox(project, index, width, height, paper);
+  const ctx = canvas.getContext('2d');
+  const box = photoBox(project, index, width, height, paper, gridTitleBand(ctx, project, index, width, paper));
   if (!box) return;
   const tile = photoTiles(project, index, box, 1)[photoIndex];
   if (!tile) return;
   const image = photos.get(tile.crop.photo);
   if (!image) return;
-  const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const scale = Math.min(canvas.width / tile.box.w, canvas.height / tile.box.h);
   const w = tile.box.w * scale;
@@ -344,7 +379,8 @@ export function drawPage(ctx, project, index, width, height, paper, assets, show
   ctx.fillRect(0, 0, width, height);
 
   const spread = spreadFor(project, index);
-  const box = photoBox(project, index, width, height, paper);
+  const band = gridTitleBand(ctx, project, index, width, paper);
+  const box = photoBox(project, index, width, height, paper, band);
   const scale = width / (paper.width / 4);
   const tiles = box ? visiblePhotoTiles(ctx, project, index, width, height, paper, assets.photos, box) : [];
   const captions = [];
@@ -362,25 +398,32 @@ export function drawPage(ctx, project, index, width, height, paper, assets, show
   if (!page.title.trim() && !pageBody.trim()) return captionOverflow;
   const typography = pageTypography(page, project.typography);
   const overlay = box && (effectiveTextMode(project, page) === 'overlay' || spread || page.layout === 'full');
-  const hasPhoto = overlay && assets.photos.has(project.pages[spread ? spreadPhotoPage(spread) : index].photo);
-  const style = textStyle({ ...project.textStyle, color: page.titleColor ?? DEFAULT_TEXT_STYLE.color }, hasPhoto, background);
+  const hasPhoto = !band && overlay && assets.photos.has(project.pages[spread ? spreadPhotoPage(spread) : index].photo);
+  const autoColor = hasPhoto ? '#ffffff' : pageInk(background);
+  const style = textStyle({ ...project.textStyle, color: page.titleColor ?? autoColor }, hasPhoto, background);
   // Text keeps the same gutter as the photo border, so the border setting
   // controls the margin around type too, both on and off the photo.
   const textInset = Math.max(project.photoBorderMm, TEXT_INSET_MM) * scale;
   const photoTextGap = textInset;
   const textMargin = Math.max(margin, textInset);
   const textWidth = width - 2 * textMargin;
-  const textStart = box && !overlay && page.layout !== 'editorial' ? box.y + box.h + photoTextGap : textMargin;
-  const textEnd = box && page.layout === 'editorial' && !overlay
-    ? box.y - photoTextGap
-    : height - textMargin;
+  const bandLayout = band ? titleLayout(ctx, project, page, width, paper) : null;
+  const bandTop = bandLayout && page.titlePosition !== 'bottom';
+  const textStart = bandLayout
+    ? (bandTop ? bandLayout.inset : height - bandLayout.inset - bandLayout.block.height)
+    : box && !overlay && page.layout !== 'editorial' ? box.y + box.h + photoTextGap : textMargin;
+  const textEnd = bandLayout
+    ? textStart + bandLayout.block.height
+    : box && page.layout === 'editorial' && !overlay
+      ? box.y - photoTextGap
+      : height - textMargin;
   const available = Math.max(0, textEnd - textStart);
-  const titleScale = { poster: 0.25, editorial: 0.19, photo: 0.19, text: 0.20, full: 0.22 }[page.layout];
+  const titleScale = TITLE_SCALE[page.layout] ?? 0.19;
   const gap = page.title.trim() && pageBody.trim() ? typography.titleGap * scale : 0;
   const titleSpace = pageBody.trim() ? Math.max(0, Math.min(available * 0.68, available - gap - innerHeight * 0.09)) : available;
   const title = measureTextBlock(ctx, page.title, typography.headlineFont, textWidth, titleSpace, width * titleScale * page.titleSize / 100, true, style.effect);
   const bodySize = width * 0.068 * page.bodySize / 100;
-  const bodyStyle = textStyle({ ...project.textStyle, color: page.captionColor ?? DEFAULT_TEXT_STYLE.color }, hasPhoto, background);
+  const bodyStyle = textStyle({ ...project.textStyle, color: page.captionColor ?? autoColor }, hasPhoto, background);
   const body = measureTextBlock(ctx, pageBody, typography.bodyFont, textWidth,
     Math.max(0, available - title.height - gap), title.lines.length ? Math.min(bodySize, title.size * 0.72) : bodySize, false, bodyStyle.effect);
   const leftOver = Math.max(0, available - title.height - gap - body.height);

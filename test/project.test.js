@@ -83,7 +83,7 @@ test('vlastní šablona zachová společný styl, okraje a vlastní barvu strán
 test('popisky patří fotkám a mezeru mezi dvěma fotkami nově nezobrazují', () => {
   const project = newProject();
   const page = project.pages[0];
-  assert.equal(page.titleColor, '#ffffff');
+  assert.equal(page.titleColor, null);
   assert.equal(page.captionColor, null);
   assert.equal(page.photoGap, null);
   assert.equal(hasPhotoGap(page), false);
@@ -99,7 +99,7 @@ test('popisky patří fotkám a mezeru mezi dvěma fotkami nově nezobrazují', 
   const template = newProject(createTemplate('Popisky', project));
   assert.equal(template.pages[0].captionPosition, 'top');
   assert.equal(template.pages[0].body, '');
-  assert.equal(template.pages[0].titleColor, '#ffffff');
+  assert.equal(template.pages[0].titleColor, null);
 });
 
 test('starší barva textu se rozdělí na barvu nadpisu a popisků', () => {

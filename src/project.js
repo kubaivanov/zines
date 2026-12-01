@@ -29,7 +29,7 @@ const defaultTypography = {
 function page(layout, theme, title = '', body = '', extra = {}) {
   return {
     layout, theme, title, body, alignment: 'center', titlePosition: 'middle', backgroundColor: null,
-    titleSize: 100, bodySize: 100, stickers: [],
+    titleSize: 100, bodySize: 100, stickers: [], titleColor: null, captionColor: null,
     photo: null, extraPhotos: [], photoGap: null, photoEdge: null,
     fit: 'cover', zoom: 100, panX: 0, panY: 0, spread: false,
     ...extra,
@@ -42,14 +42,14 @@ export const YEAR_TEMPLATE = {
   typography: { ...defaultTypography },
   textStyle: { ...DEFAULT_TEXT_STYLE, mode: 'caption' },
   pages: [
-    page('full', 'mono', 'Rok\n2026', '', { titleMode: 'overlay', titlePosition: 'bottom', titleSize: 112, stickers: [sticker('sparkle', 'top-right')] }),
-    page('photo', 'paper', 'Začátek roku', '', { stickers: [sticker('star', 'top-right')] }),
-    page('full', 'mono', 'Na cestách', '', { titleMode: 'overlay', titlePosition: 'bottom', stickers: [sticker('bolt', 'top-left')] }),
-    page('editorial', 'paper', 'Lidi kolem mě', '', { titlePosition: 'top', stickers: [sticker('heart', 'bottom-right')] }),
-    page('full', 'mono', 'Dlouhé léto', '', { titleMode: 'overlay', titlePosition: 'top', stickers: [sticker('moon', 'bottom-right')] }),
-    page('photo', 'paper', 'Malé radosti', '', { stickers: [sticker('film', 'top-right')] }),
-    page('full', 'mono', 'Co si beru dál', '', { titleMode: 'overlay', titlePosition: 'bottom', stickers: [sticker('camera', 'top-right')] }),
-    page('poster', 'mono', 'A zase dál.', '', { stickers: [sticker('planet', 'top-right')] }),
+    page('full', 'mono', 'Rok\n2026', '', { titleMode: 'overlay', titlePosition: 'bottom', alignment: 'left', titleSize: 112, stickers: [sticker('sparkle', 'top-right')] }),
+    page('photo', 'paper', 'Detail', '', { alignment: 'left', stickers: [sticker('star', 'top-right')] }),
+    page('photo', 'paper', 'Místo', '', { alignment: 'left', stickers: [sticker('heart', 'bottom-right')] }),
+    page('full', 'mono', 'Světlo', '', { titleMode: 'overlay', titlePosition: 'top', alignment: 'right', stickers: [sticker('bolt', 'top-left')] }),
+    page('photo', 'paper', 'Lidé', '', { alignment: 'left', stickers: [sticker('film', 'top-right')] }),
+    page('full', 'mono', 'Cesta', '', { titleMode: 'overlay', titlePosition: 'bottom', alignment: 'left', stickers: [sticker('moon', 'bottom-right')] }),
+    page('photo', 'paper', 'Klid', '', { alignment: 'left', stickers: [sticker('camera', 'top-right')] }),
+    page('poster', 'mono', 'A zase\ndál.', '', { alignment: 'left', titlePosition: 'bottom', stickers: [sticker('planet', 'top-right')] }),
   ],
 };
 
@@ -68,6 +68,7 @@ export function normalizeProject(project) {
   const first = project.pages[0];
   const legacy = !project.textStyle;
   const previousStyle = project.pages.find(page => page.textColor || page.textAccent || (page.textEffect && page.textEffect !== 'auto'));
+  const customColor = project.textStyle?.color && project.textStyle.color !== DEFAULT_TEXT_STYLE.color ? project.textStyle.color : null;
   return {
     ...project,
     typography: structuredClone(project.typography ?? pageTypography(first, defaultTypography)),
@@ -84,10 +85,8 @@ export function normalizeProject(project) {
       return {
         stickers: [], extraPhotos: [], photoEdge: null, backgroundColor: null, ...page,
         photoGap: page.titleColor === undefined && page.photoGap === true ? null : page.photoGap ?? null,
-        titleColor: page.titleColor ?? textColor ?? project.textStyle?.color ?? DEFAULT_TEXT_STYLE.color,
-        captionColor: page.captionColor === undefined
-          ? textColor ?? (project.textStyle?.color !== DEFAULT_TEXT_STYLE.color ? project.textStyle?.color : null) ?? null
-          : page.captionColor,
+        titleColor: page.titleColor !== undefined ? page.titleColor : textColor ?? customColor,
+        captionColor: page.captionColor !== undefined ? page.captionColor : textColor ?? customColor,
         alignment: revive ? 'center' : page.alignment ?? 'center',
         titlePosition: revive ? 'middle' : page.titlePosition ?? 'middle',
         titleSize: revive ? 100 : page.titleSize ?? 100,
