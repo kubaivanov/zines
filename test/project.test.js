@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PAPERS } from '../src/geometry.js';
-import { CODA_PRESET, createTemplate, effectiveTextMode, hasPhotoGap, imageWithCrop, newProject, normalizeProject, pageBackground, pagePhotos, pageTypography, placeYearPhotos, setTextMode, setTypography, YEAR_TEMPLATE } from '../src/project.js';
+import { CODA_PRESET, createTemplate, effectiveTextMode, hasPhotoGap, imageWithCrop, newProject, normalizeProject, pageBackground, pagePhotos, pageTypography, placeYearPhotos, setTextMode, setTypography, templatePhotoPages, YEAR_TEMPLATE } from '../src/project.js';
 
 test('prázdný zin používá písma Coda a Cutive a text bez efektů', () => {
   const project = newProject();
@@ -10,7 +10,7 @@ test('prázdný zin používá písma Coda a Cutive a text bez efektů', () => {
   assert.equal(project.textStyle.effect, 'plain');
   assert.equal(project.photoBorderMm, 3);
   assert.equal(project.typography.titleGap, 3);
-  assert.equal(newProject(YEAR_TEMPLATE).textStyle.effect, 'auto');
+  assert.equal(newProject(YEAR_TEMPLATE).textStyle.effect, 'plain');
 });
 
 test('ztmavení zadní obálky má výchozích 25 % a vlastní hodnota přežije uložení i šablonu', () => {
@@ -42,10 +42,16 @@ test('změna projektu přepíše starší samostatné nastavení na všech osmi 
   }
 });
 
-test('šablona 2026 připraví osm stránek a vlastní šablona neuloží uživatelské fotografie', () => {
+test('šablona 2026 je fotokniha bez textů a nálepek, obálka má kartičku s rokem', () => {
   const project = newProject(YEAR_TEMPLATE);
   assert.equal(project.pages.length, 8);
-  assert.equal(new Set(project.pages.flatMap(page => page.stickers.map(sticker => sticker.asset))).size, 8);
+  assert.equal(project.pages[0].title, 'photos of');
+  assert.equal(project.pages[0].body, '2026');
+  assert.equal(project.pages[0].titleCard, true);
+  assert.ok(project.pages.every(page => page.stickers.length === 0));
+  assert.ok(project.pages.slice(1).every(page => !page.title && !page.body));
+  assert.equal(project.pages.findIndex(page => page.spread), 1);
+  assert.deepEqual(templatePhotoPages(project), [0, 1, 3, 4, 5, 6, 7]);
   project.pages[0].photo = new Blob(['cover']);
   project.pages[0].extraPhotos.push(imageWithCrop(new Blob(['detail'])));
   assert.equal(pagePhotos(project.pages[0]).length, 2);
@@ -53,22 +59,22 @@ test('šablona 2026 připraví osm stránek a vlastní šablona neuloží uživa
   const fromTemplate = newProject(template);
   assert.equal(pagePhotos(fromTemplate.pages[0]).length, 0);
   assert.deepEqual(fromTemplate.typography, project.typography);
-  assert.deepEqual(fromTemplate.pages[0].stickers, project.pages[0].stickers);
+  assert.equal(fromTemplate.pages[0].titleCard, false);
 });
 
-test('šablona 2026 zachová pořadí a přizpůsobí výřez fotkám na výšku', () => {
+test('šablona 2026 naplní sedm slotů v pořadí a rámečky přizpůsobí fotkám na výšku', () => {
   const project = newProject(YEAR_TEMPLATE);
-  const files = Array.from({ length: 8 }, (_, index) => new Blob([`foto-${index + 1}`]));
+  const files = Array.from({ length: 7 }, (_, index) => new Blob([`foto-${index + 1}`]));
   const dimensions = files.map(() => ({ width: 1200, height: 800 }));
-  dimensions[1] = { width: 800, height: 1200 };
-  dimensions[3] = { width: 900, height: 1600 };
+  dimensions[2] = { width: 800, height: 1200 };
   placeYearPhotos(project, files, dimensions, PAPERS.a4);
-  assert.deepEqual(project.pages.map(page => page.photo), files);
-  assert.equal(project.pages[1].layout, 'full');
-  assert.equal(project.pages[1].titleMode, 'overlay');
-  assert.equal(project.pages[1].fit, 'cover');
+  const slots = templatePhotoPages(project);
+  assert.deepEqual(slots.map(index => project.pages[index].photo), files);
+  assert.equal(project.pages[2].photo, null);
   assert.equal(project.pages[3].fit, 'contain');
-  assert.equal(project.pages[5].layout, YEAR_TEMPLATE.pages[5].layout);
+  assert.equal(project.pages[5].fit, 'cover');
+  assert.equal(project.pages[1].fit, 'cover');
+  assert.equal(project.pages[3].layout, YEAR_TEMPLATE.pages[3].layout);
 });
 
 test('nové stránky i starší skrytý text používají výchozí zarovnání na střed', () => {

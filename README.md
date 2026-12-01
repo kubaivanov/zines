@@ -2,7 +2,7 @@
 
 Česká dílna pro osmistránkové ziny z jediného listu. Nabízí retro šablony, vlastní šablony, texty a fotografie, katalog Google Fonts, čtecí náhled a tiskové PDF. Obrázky, texty a šablony se ukládají do IndexedDB v prohlížeči. Vybraná písma se načítají z Google Fonts; text zinu se do těchto požadavků nepřidává.
 
-Nový zin lze založit od nuly, nebo použít šablonu **2026**, která z osmi fotografií na výšku i na šířku sestaví roční fotodeník s párem písem Fraunces a IBM Plex Mono. Typografii můžeš měnit pro celý zin jedním nastavením; na stránce mají nadpisy a popisky volitelný obrys nebo podklad podle šířky řádků. Na stránku lze vložit až čtyři fotky; dvě obálky nebo vnitřní dvoustrana mohou sdílet jednu fotografii. Průhledné PNG nálepky v `public/stickers/` vznikly z archů vygenerovaných přes Apollo Image Gen.
+Nový zin lze založit od nuly, nebo použít šablonu **2026**, která ze sedmi fotografií sestaví roční fotoknihu. Obálka nese kartičku s nápisem *photos of 2026*, jedna fotografie se roztáhne přes dvě strany a ostatní střídají celostránkové a orámované kompozice bez textů a nálepek. Typografii můžeš měnit pro celý zin jedním nastavením; na stránce mají nadpisy a popisky volitelný obrys nebo podklad podle šířky řádků. Na stránku lze vložit až čtyři fotky; dvě obálky nebo vnitřní dvoustrana mohou sdílet jednu fotografii. Průhledné PNG nálepky v `public/stickers/` vznikly z archů vygenerovaných přes Apollo Image Gen.
 
 ## Spuštění
 

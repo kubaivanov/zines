@@ -1,7 +1,7 @@
 import { icon } from './icons.js';
 import { foldGuideMarkup } from './fold-guide.js';
 import { escape } from './interface.js';
-import { PAGE_NAMES, YEAR_TEMPLATE } from './project.js';
+import { PAGE_NAMES, templatePhotoPages, YEAR_TEMPLATE } from './project.js';
 import { decodePhoto } from './render.js';
 
 const photoExamples = [
@@ -75,8 +75,8 @@ export function onboardingMarkup() {
       </div>
     </dialog>
     <dialog id="year-dialog" class="year-dialog" aria-labelledby="year-title">
-      <div class="dialog-heading"><div><div class="section-kicker">ŠABLONA / 2026</div><h2 id="year-title">Tvůj rok v osmi fotkách</h2></div><button class="icon-button" data-close aria-label="Zpět">${icon('left')}</button></div>
-      <p>Vyber 8 fotek na výšku nebo na šířku, klidně najednou. Rozložení se přizpůsobí každé fotce. Pořadí můžeš upravit šipkami.</p>
+      <div class="dialog-heading"><div><div class="section-kicker">ŠABLONA / 2026</div><h2 id="year-title">Tvůj rok v sedmi fotkách</h2></div><button class="icon-button" data-close aria-label="Zpět">${icon('left')}</button></div>
+      <p>Vyber 7 fotek na výšku nebo na šířku, klidně najednou. Jedna z nich se roztáhne přes dvě strany, zbytek sedne do připravených rámečků. Pořadí můžeš upravit šipkami.</p>
       <label class="button bulk-upload year-upload">${icon('upload')} Vybrat fotky <input id="year-files" type="file" accept="image/*" multiple></label>
       <p id="year-status" role="status" class="hint"></p>
       <ol class="year-slots" id="year-slots" aria-label="Pořadí fotek"></ol>
@@ -100,6 +100,8 @@ export function setupOnboarding(onStart) {
   const openYear = document.querySelector('#start-year');
   let canCloseStart = false;
   const photos = [];
+  const yearPages = templatePhotoPages(YEAR_TEMPLATE);
+  const yearSlots = yearPages.length;
 
   function syncGallery() {
     previous.disabled = gallery.scrollLeft <= 1;
@@ -122,9 +124,10 @@ export function setupOnboarding(onStart) {
   });
 
   function render(error = '') {
-    status.textContent = `${photos.length} / ${YEAR_TEMPLATE.pages.length} fotek${error ? ` · ${error}` : ''}`;
-    build.disabled = photos.length !== YEAR_TEMPLATE.pages.length;
-    slots.innerHTML = PAGE_NAMES.map((name, index) => {
+    status.textContent = `${photos.length} / ${yearSlots} fotek${error ? ` · ${error}` : ''}`;
+    build.disabled = photos.length !== yearSlots;
+    slots.innerHTML = yearPages.map((pageIndex, index) => {
+      const name = PAGE_NAMES[pageIndex];
       const photo = photos[index];
       return `<li><span class="slot-preview">${photo ? `<img src="${photo.url}" alt="">` : icon('layoutPhoto', 25)}</span>
         <div class="slot-name"><strong>${name}</strong><small>${photo ? escape(photo.file.name) : 'Čeká na fotku'}</small></div>
@@ -146,7 +149,7 @@ export function setupOnboarding(onStart) {
   files.addEventListener('change', () => {
     let message = '';
     for (const file of files.files) {
-      if (photos.length === YEAR_TEMPLATE.pages.length) {
+      if (photos.length === yearSlots) {
         message = 'Pro další fotku nejdřív uvolni místo.';
         break;
       }
@@ -196,7 +199,7 @@ export function setupOnboarding(onStart) {
     } finally {
       files.disabled = false;
       slots.inert = false;
-      build.disabled = photos.length !== YEAR_TEMPLATE.pages.length;
+      build.disabled = photos.length !== yearSlots;
     }
   });
 

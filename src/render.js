@@ -372,6 +372,46 @@ export function drawPhotoThumbnail(canvas, project, index, photoIndex, paper, ph
   picture(ctx, image, tile.crop, { x: (canvas.width - w) / 2, y: (canvas.height - h) / 2, w, h });
 }
 
+// A small cream card keeps the cover title legible over any photo, like a
+// pasted-in label. The title stays on one line and the card keeps a portrait
+// proportion, so short script titles read like a printed bookmark.
+function drawTitleCard(ctx, page, bodyText, width, height, scale, typography) {
+  const cardWidth = width * 0.42;
+  const padding = cardWidth * 0.13;
+  const inner = cardWidth - 2 * padding;
+  const maxHeight = height * 0.74;
+  const minimum = cardWidth * 0.12;
+  let size = cardWidth * 0.4 * page.titleSize / 100;
+  let title;
+  let body;
+  let gap;
+  for (;;) {
+    title = measureTextBlock(ctx, page.title, typography.headlineFont, inner, Number.MAX_SAFE_INTEGER, size, true, 'plain');
+    body = measureTextBlock(ctx, bodyText, typography.bodyFont, inner, Number.MAX_SAFE_INTEGER, cardWidth * 0.16 * page.bodySize / 100, false, 'plain');
+    gap = title.lines.length && body.lines.length ? typography.titleGap * scale + cardWidth * 0.05 : 0;
+    const oneLine = title.lines.length <= 1 && body.lines.length <= 1;
+    if ((oneLine && title.height + gap + body.height + 2 * padding <= maxHeight) || size <= minimum) break;
+    size *= 0.9;
+  }
+  const textHeight = title.height + gap + body.height;
+  const cardHeight = Math.min(maxHeight, Math.max(cardWidth * 1.2, textHeight + 2 * padding));
+  const x = (width - cardWidth) / 2;
+  const y = page.titlePosition === 'top' ? height * 0.12
+    : page.titlePosition === 'bottom' ? height * 0.88 - cardHeight
+      : (height - cardHeight) / 2;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+  ctx.fillRect(x + width * 0.014, y + width * 0.016, cardWidth, cardHeight);
+  ctx.fillStyle = page.cardColor ?? '#f6efe2';
+  ctx.fillRect(x, y, cardWidth, cardHeight);
+  ctx.restore();
+  const textTop = y + (cardHeight - textHeight) / 2;
+  const style = { color: page.titleColor ?? '#a73825', accent: '#ffffff', effect: 'plain' };
+  drawTextBlock(ctx, title, 'center', { x: x + padding, y: textTop, w: inner }, style);
+  drawTextBlock(ctx, body, 'center', { x: x + padding, y: textTop + title.height + gap, w: inner }, { ...style, color: page.captionColor ?? '#3f3027' });
+  return title.overflow || body.overflow;
+}
+
 export function drawPage(ctx, project, index, width, height, paper, assets) {
   const page = project.pages[index];
   const background = pageBackground(page);
@@ -396,6 +436,7 @@ export function drawPage(ctx, project, index, width, height, paper, assets) {
   const pageBody = tiles.length > 1 ? '' : page.body;
   if (!page.title.trim() && !pageBody.trim()) return captionOverflow;
   const typography = pageTypography(page, project.typography);
+  if (page.titleCard) return drawTitleCard(ctx, page, pageBody, width, height, scale, typography) || captionOverflow;
   const overlay = box && (effectiveTextMode(project, page) === 'overlay' || spread || page.layout === 'full');
   const hasPhoto = !band && overlay && assets.photos.has(project.pages[spread ? spreadPhotoPage(spread) : index].photo);
   const autoColor = hasPhoto ? '#ffffff' : pageInk(background);
