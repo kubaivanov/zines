@@ -10,9 +10,32 @@ export function options(items, selected) {
   return Object.entries(items).map(([key, label]) => `<option value="${escape(key)}" ${key === selected ? 'selected' : ''}>${escape(label)}</option>`).join('');
 }
 
+function uiSelect(id, label, items, selected, hideLabel = false) {
+  return `<ui-select id="${id}" default-value="${selected}" align-item-with-trigger="false">
+    <ui-select-label${hideLabel ? ' class="sr-only"' : ''}>${label}</ui-select-label>
+    <ui-select-trigger><button type="button" class="button select-trigger"><ui-select-value></ui-select-value>${icon('down', 12)}</button></ui-select-trigger>
+    <ui-select-content class="editor-select-list" align="start" side-offset="4" hidden>
+      ${Object.entries(items).map(([key, name]) => `<ui-select-item value="${escape(key)}">${escape(name)}</ui-select-item>`).join('')}
+    </ui-select-content>
+  </ui-select>`;
+}
+
+function dockPopover(name, label, glyph) {
+  return `<ui-popover id="dock-${name}" aria-label="${label}">
+    <ui-popover-trigger><button type="button" class="button dock-trigger">${icon(glyph)} ${label}</button></ui-popover-trigger>
+    <ui-popover-content class="dock-popup" side="top" align="start" side-offset="8" collision-padding="12" initial-focus="none" hidden>
+      <div class="dock-popup-heading">
+        <ui-popover-title>${label}</ui-popover-title>
+        <ui-popover-close><button class="icon-button" aria-label="Zavřít: ${label}">${icon('close', 14)}</button></ui-popover-close>
+      </div>
+      <div class="dock-panel" id="dock-${name}-panel"></div>
+    </ui-popover-content>
+  </ui-popover>`;
+}
+
 export function iconChoices(label, prop, choices, current) {
   return `<div class="field">${label}<div class="icon-group" role="group" aria-label="${label}">
-    ${Object.entries(choices).map(([key, [name, glyph]]) => `<button type="button" class="icon-button" data-choice="${prop}" data-value="${key}" aria-label="${name}" title="${name}" aria-pressed="${key === String(current)}">${icon(glyph)}</button>`).join('')}
+    ${Object.entries(choices).map(([key, [name, glyph]]) => `<ui-button><button type="button" class="icon-button" data-choice="${prop}" data-value="${key}" aria-label="${name}" title="${name}" aria-pressed="${key === String(current)}">${icon(glyph)}</button></ui-button>`).join('')}
   </div></div>`;
 }
 
@@ -21,11 +44,11 @@ export function studioMarkup() {
     <header class="masthead">
       <a class="brand" href="./" aria-label="Zajn, úvod editoru">zajn</a>
       <div class="mast-actions">
-        <label class="view-control"><span class="sr-only">Zobrazení</span><select id="view-mode">${options({
+        ${uiSelect('view-mode', 'Zobrazení', {
           edit: 'Editor', grid: 'Všechny stránky', sheet: 'Tiskový arch', book: 'Listování',
-        }, 'edit')}</select></label>
-        <button class="button subtle top-icon" id="open-project" aria-label="Projekt a šablony" title="Projekt a šablony">${icon('settings')} <span>Projekt</span></button>
-        <button class="button primary" id="export">${icon('download')} <span>Stáhnout PDF</span></button>
+        }, 'edit', true)}
+        <ui-button id="project-button"><button class="button subtle top-icon" id="open-project" aria-label="Projekt a šablony" title="Projekt a šablony">${icon('settings')} <span>Projekt</span></button></ui-button>
+        <ui-button id="export-button" pending-announcement="Připravuji PDF"><button class="button primary" id="export">${icon('download')} <span data-show="idle">Stáhnout PDF</span><span data-show="pending">Připravuji PDF…</span></button></ui-button>
       </div>
     </header>
     <main class="studio">
@@ -33,8 +56,8 @@ export function studioMarkup() {
         <section>
           <div class="section-kicker">01 / PŘÍPRAVA</div>
           <h2>Projekt</h2>
-          <label class="field">Název zinu <input id="project-name" maxlength="100" placeholder="Můj zin"></label>
-          <label class="field">Formát papíru <select id="paper">${options(Object.fromEntries(Object.entries(PAPERS).map(([key, item]) => [key, item.label])))}</select></label>
+          <ui-field class="field"><ui-field-label>Název zinu</ui-field-label><ui-input id="project-name"><input maxlength="100" placeholder="Můj zin"></ui-input></ui-field>
+          <div class="field">${uiSelect('paper', 'Formát papíru', Object.fromEntries(Object.entries(PAPERS).map(([key, item]) => [key, item.label])), 'a4')}</div>
           <label class="checkbox"><input type="checkbox" id="guides"> Značky řezu a ohybu</label>
           <div class="project-actions">
             <button class="button subtle" id="open-type">${icon('headline')} Typografie celého zinu</button>
@@ -53,14 +76,33 @@ export function studioMarkup() {
       </div>
       <aside class="page-rail">
         <nav id="page-rail" aria-label="Stránky a dvoustrany"></nav>
-        <button class="button subtle reset-zine" id="reset-zine">${icon('reset')} Vymazat zin</button>
+        <ui-alert-dialog id="reset-dialog">
+          <ui-alert-dialog-trigger><button class="button subtle reset-zine" id="reset-zine">${icon('reset')} Vymazat zin</button></ui-alert-dialog-trigger>
+          <ui-alert-dialog-backdrop class="confirm-backdrop" hidden></ui-alert-dialog-backdrop>
+          <ui-alert-dialog-content class="confirm-content" hidden>
+            <ui-alert-dialog-title>Vymazat celý zin?</ui-alert-dialog-title>
+            <ui-alert-dialog-description>Smažou se všechny fotky, texty, nálepky a nastavení rozepsaného zinu. Vlastní uložené šablony zůstanou.</ui-alert-dialog-description>
+            <div class="dialog-actions">
+              <ui-alert-dialog-close><button class="button subtle">Zrušit</button></ui-alert-dialog-close>
+              <ui-alert-dialog-close value="confirm" data-agent-confirm="Smaže všechny fotky, texty, nálepky a nastavení rozepsaného zinu."><button class="button danger">Vymazat obsah zinu</button></ui-alert-dialog-close>
+            </div>
+          </ui-alert-dialog-content>
+        </ui-alert-dialog>
       </aside>
       <section class="workspace" aria-label="Náhled zinu">
         <h1 class="sr-only">Editor zinu</h1>
         <div id="preview"></div>
       </section>
       <aside id="text-editor" class="inspector" aria-label="Texty zinu"></aside>
-      <section id="page-controls" class="page-controls" aria-label="Fotografie a nastavení stránky"></section>
+      <section id="page-controls" class="page-controls" aria-label="Fotografie a nastavení stránky">
+        <ui-file-input id="page-photo-picker" multiple accept="image/*" data-agent-hidden></ui-file-input>
+        <div class="dock-advanced">
+          ${dockPopover('layout', 'Rozložení a barvy', 'layoutPhoto')}
+          ${dockPopover('text', 'Vzhled textu', 'headline')}
+          ${dockPopover('stickers', 'Nálepky', 'sticker')}
+        </div>
+        <div id="dock-main"></div>
+      </section>
     </main>
     <p id="toast" class="toast" role="status" hidden></p>
     <dialog id="project-dialog" aria-labelledby="project-title">
@@ -105,13 +147,6 @@ export function studioMarkup() {
         <div class="dialog-actions"><button class="button subtle" value="cancel" autofocus>Zrušit</button><button class="button primary" value="apply">Nahradit zin</button></div>
       </form>
     </dialog>
-    <dialog id="reset-dialog" aria-labelledby="reset-title">
-      <form method="dialog">
-        <div class="dialog-heading"><h2 id="reset-title">Vymazat celý zin?</h2><button class="icon-button" value="cancel" aria-label="Zavřít">${icon('close')}</button></div>
-        <p>Smažou se všechny fotky, texty, nálepky a nastavení rozepsaného zinu. Vlastní uložené šablony zůstanou.</p>
-        <div class="dialog-actions"><button class="button subtle" value="cancel" autofocus>Zrušit</button><button class="button danger" value="reset">Vymazat zin</button></div>
-      </form>
-    </dialog>
     <dialog id="font-dialog" class="font-dialog" aria-labelledby="font-title">
       <div class="dialog-heading"><div><div class="section-kicker">TYPOGRAFIE / GOOGLE FONTS</div><h2 id="font-title">Vybrat písmo</h2></div><button class="icon-button" data-close aria-label="Zavřít">${icon('close')}</button></div>
       <label class="field">Rodina nebo styl <input type="search" id="font-search" placeholder="Např. Fraunces, serif, mono…" autofocus></label>
@@ -134,7 +169,7 @@ export function appearanceMarkup(page) {
     ${iconChoices('Rozložení', 'layout', Object.fromEntries(Object.entries(LAYOUTS).map(([key, name]) => [key, [name, layoutIcons[key]]])), page.layout)}
     <div class="field">Barva stránky
       <div class="swatches" role="group" aria-label="Barva stránky">
-        ${Object.entries(THEMES).map(([key, theme]) => `<button type="button" class="swatch" data-theme="${key}" style="--swatch:${theme.paper}" aria-pressed="${page.theme === key}" aria-label="${theme.label}" title="${theme.label}"></button>`).join('')}
+        ${Object.entries(THEMES).map(([key, theme]) => `<ui-button><button type="button" class="swatch" data-theme="${key}" style="--swatch:${theme.paper}" aria-pressed="${page.theme === key}" aria-label="${theme.label}" title="${theme.label}"></button></ui-button>`).join('')}
       </div>
     </div>`;
 }

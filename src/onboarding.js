@@ -77,8 +77,8 @@ export function setupOnboarding(onStart) {
         message = 'Pro další fotku nejdřív uvolni místo.';
         break;
       }
-      if ((file.type && !file.type.startsWith('image/')) || file.size > 24 * 1024 * 1024) {
-        message = 'Vyber fotografie do 24 MB.';
+      if (file.type && !file.type.startsWith('image/')) {
+        message = 'Vyber soubor s fotografií.';
         continue;
       }
       photos.push({ file, url: URL.createObjectURL(file) });

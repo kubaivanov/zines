@@ -1,4 +1,5 @@
 import './style.css';
+import './editor-ui.js';
 import { canvasFont, FONT_BY_FAMILY, FONTS, loadFont, loadProjectFonts, PICKS } from './fonts.js';
 import { PAPERS, SPREADS } from './geometry.js';
 import { icon } from './icons.js';
@@ -17,6 +18,7 @@ let project = newProject();
 let customTemplates = [];
 let selected = 0;
 let activePhoto = 0;
+let pickerTarget;
 let textEditorPages = [];
 let view = 'edit';
 let bookIndex = 0;
@@ -93,8 +95,17 @@ function syncProjectFields() {
 function pageCard(index, selectable = true) {
   const content = `<span class="page-art"><canvas data-page="${index}" aria-hidden="true"></canvas></span>`;
   return selectable
-    ? `<button class="page-card" data-select-page="${index}" aria-label="${PAGE_NAMES[index]}" aria-pressed="${selected === index}">${content}</button>`
+    ? `<button class="page-card" data-select-page="${index}" aria-label="${pageCardLabel(index)}" aria-pressed="${selected === index}">${content}</button>`
     : `<div class="page-card">${content}</div>`;
+}
+
+function needsPhoto(index) {
+  const page = project.pages[index];
+  return !page.photo && page.layout !== 'text' && !spreadFor(project, index);
+}
+
+function pageCardLabel(index) {
+  return needsPhoto(index) ? `${PAGE_NAMES[index]}: Přidat fotky` : PAGE_NAMES[index];
 }
 
 function pagesOnDesk() {
@@ -112,8 +123,8 @@ function renderTextEditor() {
     panel.innerHTML = `<h2>Texty</h2>${pages.map(({ page, index }) => `
       <section class="text-page" data-text-page="${index}" aria-labelledby="text-page-${index}">
         <h3 id="text-page-${index}">${PAGE_NAMES[index]}</h3>
-        <label class="field">Nadpis <textarea rows="2" maxlength="160" data-prop="title" placeholder="Nadpis">${escape(page.title)}</textarea></label>
-        <label class="field">Popisek <textarea rows="3" maxlength="1600" data-prop="body" placeholder="Přidej popisek…">${escape(page.body)}</textarea></label>
+        <ui-field class="field"><ui-field-label>Nadpis<span class="sr-only"> — ${PAGE_NAMES[index]}</span></ui-field-label><ui-textarea data-text-prop="title"><textarea rows="2" maxlength="160" placeholder="Nadpis">${escape(page.title)}</textarea></ui-textarea></ui-field>
+        <ui-field class="field"><ui-field-label>Popisek<span class="sr-only"> — ${PAGE_NAMES[index]}</span></ui-field-label><ui-textarea data-text-prop="body"><textarea rows="3" maxlength="1600" placeholder="Přidej popisek…">${escape(page.body)}</textarea></ui-textarea></ui-field>
         <p class="hint" data-text-hidden hidden>Text je v náhledu skrytý.</p>
         <p class="hint warning" data-overflow hidden>Část textu se nevejde. Zkrať ho nebo změň rozložení.</p>
       </section>`).join('')}`;
@@ -190,6 +201,11 @@ function paint() {
       canvas.height = height;
     }
     const index = Number(canvas.dataset.page);
+    const card = canvas.closest('[data-select-page]');
+    if (card) {
+      const label = pageCardLabel(index);
+      if (card.getAttribute('aria-label') !== label) card.setAttribute('aria-label', label);
+    }
     const overflow = drawPage(canvas.getContext('2d'), project, index, width, height, paper, assets, view === 'grid' || view === 'edit');
     if (canvas.closest('.stage-pages')) {
       const areas = photoDragAreas(project, index, width, height, paper, photos);
@@ -258,7 +274,7 @@ function renderStickerControls(page) {
       <button class="icon-button" data-remove-sticker aria-label="Odebrat nálepku: ${name}">${icon('close', 13)}</button></li>`;
   });
   return `<div class="inspector-block">
-    <button class="button subtle" id="open-stickers">${icon('sticker')} Přidat nálepku</button>
+    <ui-button><button class="button subtle" id="open-stickers">${icon('sticker')} Přidat nálepku</button></ui-button>
     ${rows.length ? `<ul class="sticker-list" aria-label="Nálepky na stránce">${rows.join('')}</ul>` : ''}
   </div>`;
 }
@@ -288,9 +304,8 @@ function textStyleMarkup(page, overPhoto) {
 }
 
 function renderInspector() {
-  const dock = $('#page-controls');
-  const openPanels = new Set([...dock.querySelectorAll('details[open]')].map(details => details.dataset.dockPanel));
-  const expanded = name => openPanels.has(name) ? 'open' : '';
+  const dockMain = $('#dock-main');
+  const finePanOpen = dockMain.querySelector('.crop-details')?.open;
   const page = project.pages[selected];
   const spread = spreadFor(project, selected);
   const spreadOwner = spread && spreadPhotoPage(spread);
@@ -316,7 +331,7 @@ function renderInspector() {
       ${(spread ? sourcePhotos.slice(0, 1) : sourcePhotos).map(({ photo }, index) => `<button class="photo-thumb" data-active-photo="${index}" title="${escape(photo.name ?? `Fotka ${index + 1}`)}" aria-label="Fotka ${index + 1}" aria-pressed="${activePhoto === index}">
         <canvas data-photo-thumbnail="${index}" width="144" height="128" aria-hidden="true"></canvas><span>${index + 1}</span></button>`).join('')}
     </div>` : ''}
-    ${!spread && sourcePhotos.length < MAX_PAGE_PHOTOS ? `<label class="upload ${page.photo ? 'add-more-photos' : ''}" title="Přidat fotky na tuto stránku">${icon('plus')} <span class="${page.photo ? 'sr-only' : ''}">Přidat fotky na stránku</span><input type="file" id="photo-input" accept="image/*" multiple></label>` : ''}
+    ${!spread && sourcePhotos.length < MAX_PAGE_PHOTOS ? `<ui-button><button class="upload ${page.photo ? 'add-more-photos' : ''}" id="add-page-photos" title="Přidat fotky na tuto stránku">${icon('plus')} <span class="${page.photo ? 'sr-only' : ''}">Přidat fotky na stránku</span></button></ui-button>` : ''}
     </div>
     ${page.photo ? `<div class="photo-tools">
       <label class="icon-button upload-icon" title="Vyměnit vybranou fotku">${icon('upload')} <span class="sr-only">Vyměnit vybranou fotku</span><input type="file" id="replace-photo" accept="image/*"></label>
@@ -334,7 +349,7 @@ function renderInspector() {
         <button class="icon-button" data-fill-paper aria-pressed="${Boolean(fillsPaper)}" aria-label="Vyplnit celý papír" title="Vyplnit celý papír">${icon('layoutFull')}</button>
       </div></div>
       <label class="field">Přiblížení <input type="range" min="100" max="250" value="${crop.zoom}" data-crop="zoom"></label>
-      <details class="inspector-details crop-details" data-dock-panel="pan" ${expanded('pan')}>
+      <details class="inspector-details crop-details" ${finePanOpen ? 'open' : ''}>
         <summary>Jemný posun</summary>
         <label class="field">Posun vodorovně <input type="range" min="-100" max="100" value="${crop.panX}" data-crop="panX"></label>
         <label class="field">Posun svisle <input type="range" min="-100" max="100" value="${crop.panY}" data-crop="panY"></label>
@@ -342,7 +357,7 @@ function renderInspector() {
     </div>` : '<p class="hint">Fotky můžeš přetáhnout přímo do náhledu.</p>'}
   </div>`;
   const pages = pagesOnDesk();
-  dock.innerHTML = `
+  dockMain.innerHTML = `
     <div class="dock-bar">
       <div class="dock-page-group" role="group" aria-label="Nastavení pro stránku">
         ${pages.length > 1 ? pages.map(index => `<button class="button subtle" data-dock-page="${index}" aria-pressed="${selected === index}">${PAGE_NAMES[index]}</button>`).join('') : `<strong>${PAGE_NAMES[selected]}</strong>`}
@@ -354,18 +369,14 @@ function renderInspector() {
     </div>
     ${covered
       ? `<div class="dock-photo shared-photo"><p class="hint">Obě stránky mají společnou fotku.</p><button class="button subtle" data-edit-source>Upravit společnou fotku ${icon('arrow')}</button></div>`
-      : artVisible ? photoControls : ''}
-    <div class="dock-advanced">
-      ${!covered ? `<details data-dock-panel="layout" ${expanded('layout')}>
-        <summary>${icon('layoutPhoto')} Rozložení a barvy</summary>
-        <div class="dock-panel">
-            ${appearanceMarkup(page)}
-            ${!artVisible && page.photo && canSpread ? `<label class="checkbox"><input data-prop="spread" type="checkbox"> Přes celou dvoustranu</label>` : ''}
-        </div>
-      </details>` : ''}
-      <details data-dock-panel="text" ${expanded('text')}>
-        <summary>${icon('headline')} Vzhled textu</summary>
-        <div class="dock-panel">
+      : artVisible ? photoControls : ''}`;
+  const layout = $('#dock-layout');
+  if (covered && layout.open) layout.open = false;
+  layout.hidden = covered;
+  $('#dock-layout-panel').innerHTML = covered ? '' : `
+    ${appearanceMarkup(page)}
+    ${!artVisible && page.photo && canSpread ? `<label class="checkbox"><input data-prop="spread" type="checkbox"> Přes celou dvoustranu</label>` : ''}`;
+  $('#dock-text-panel').innerHTML = `
         ${iconChoices('Text', 'titleMode', {
           ...(spread || page.layout === 'full' ? {} : { auto: [page.layout === 'text' ? 'Zobrazit text' : 'Mimo fotku', 'layoutText'] }),
           ...(page.layout === 'text' && !spread ? {} : { overlay: ['Přes fotku', 'overlay'] }),
@@ -382,14 +393,8 @@ function renderInspector() {
               ${[[75, 'S', 'Malý'], [100, 'M', 'Střední'], [115, 'L', 'Velký']].map(([value, letter, label]) => `<button class="icon-button" data-choice="titleSize" data-value="${value}" aria-pressed="${titleSize === value}" aria-label="${label} nadpis" title="${label} nadpis">${letter}</button>`).join('')}
             </div></div>
           </div>
-        ` : ''}
-        </div>
-      </details>
-      <details data-dock-panel="stickers" ${expanded('stickers')}>
-        <summary>${icon('sticker')} Nálepky</summary>
-        <div class="dock-panel">${renderStickerControls(page)}</div>
-      </details>
-    </div>`;
+        ` : ''}`;
+  $('#dock-stickers-panel').innerHTML = renderStickerControls(page);
   renderTextEditor();
   schedulePaint();
 }
@@ -422,7 +427,6 @@ function changePage(prop, value, redrawInspector = false) {
 async function addPhoto(file, index, replaceIndex) {
   const page = project.pages[index];
   if (!file.type.startsWith('image/') && file.type) { toast('Vyber soubor s fotografií.'); return false; }
-  if (file.size > 24 * 1024 * 1024) { toast('Vyber fotku menší než 24 MB.'); return false; }
   pendingPhotos.set(page, file);
   try {
     const image = await decodePhoto(file);
@@ -445,6 +449,11 @@ async function addPhoto(file, index, replaceIndex) {
     toast(error.message);
     return false;
   }
+}
+
+function openPagePicker(index) {
+  pickerTarget = { project, index };
+  $('#page-photo-picker').api.open();
 }
 
 async function addPhotosToPage(files, index) {
@@ -642,7 +651,9 @@ function replaceProject(next, hasContent, saveNow = false) {
   showSafe = false;
   photoDrag = undefined;
   draggedCard = undefined;
-  $('#page-controls').replaceChildren();
+  pickerTarget = undefined;
+  $('#dock-main').replaceChildren();
+  for (const popover of document.querySelectorAll('.dock-advanced ui-popover')) popover.open = false;
   markChanged();
   dirty = hasContent;
   syncProjectFields();
@@ -668,9 +679,7 @@ async function exportPdf(test) {
   const button = $(test ? '#test-pdf' : '#export');
   const testStatus = $('#test-status');
   if (test) testStatus.textContent = '';
-  const original = button.innerHTML;
-  button.disabled = true;
-  button.innerHTML = `${icon('download')} <span>Připravuji PDF…</span>`;
+  if (test) button.disabled = true;
   const snapshot = structuredClone(project);
   try {
     const { makePdf } = await import('./pdf.js');
@@ -691,8 +700,7 @@ async function exportPdf(test) {
     if (test) testStatus.textContent = message;
     else toast(message);
   } finally {
-    button.disabled = false;
-    button.innerHTML = original;
+    if (test) button.disabled = false;
     exportInProgress = false;
   }
 }
@@ -707,21 +715,19 @@ function wireEvents() {
   if (!dirty) showStart(false);
   $('#new-project').addEventListener('click', () => showStart(true));
   const reset = $('#reset-dialog');
-  $('#reset-zine').addEventListener('click', () => {
-    reset.returnValue = 'cancel';
-    reset.showModal();
-  });
-  reset.addEventListener('close', () => {
-    if (reset.returnValue !== 'reset') return;
+  reset.addEventListener('openchange', ({ detail }) => {
+    if (detail.value || detail.returnValue !== 'confirm') return;
     replaceProject(newProject(), false, true);
     toast('Zin je prázdný.');
   });
-  $('#project-name').addEventListener('input', ({ target }) => {
-    project.name = target.value;
+  $('#project-name').addEventListener('valuechange', ({ detail }) => {
+    if (detail.value === project.name) return;
+    project.name = detail.value;
     markChanged();
   });
-  $('#paper').addEventListener('change', ({ target }) => {
-    project.paper = target.value;
+  $('#paper').addEventListener('valuechange', ({ detail }) => {
+    if (!detail.value || detail.value === project.paper) return;
+    project.paper = detail.value;
     renderPreview();
     markChanged();
   });
@@ -730,8 +736,9 @@ function wireEvents() {
     schedulePaint();
     markChanged();
   });
-  $('#view-mode').addEventListener('change', ({ target }) => {
-    view = target.value;
+  $('#view-mode').addEventListener('valuechange', ({ detail }) => {
+    if (!detail.value || detail.value === view) return;
+    view = detail.value;
     if (view === 'book') bookIndex = book.findIndex(pages => pages.includes(selected));
     renderPreview();
   });
@@ -739,7 +746,11 @@ function wireEvents() {
     const pageButton = event.target.closest('[data-select-page]');
     const step = event.target.closest('[data-book-step]');
     if (pageButton) {
-      if (pageButton !== draggedCard || event.detail === 0) selectPage(Number(pageButton.dataset.selectPage));
+      if (pageButton !== draggedCard || event.detail === 0) {
+        const index = Number(pageButton.dataset.selectPage);
+        selectPage(index);
+        if (needsPhoto(index)) openPagePicker(index);
+      }
       draggedCard = undefined;
     }
     if (step) {
@@ -809,15 +820,27 @@ function wireEvents() {
     const index = Number(section.dataset.textPage);
     if (index !== selected) selectPage(index);
   });
-  $('#text-editor').addEventListener('input', ({ target }) => {
-    if (!target.matches('textarea[data-prop]')) return;
+  $('#text-editor').addEventListener('valuechange', ({ target, detail }) => {
+    if (!target.matches('ui-textarea[data-text-prop]')) return;
     const index = Number(target.closest('[data-text-page]').dataset.textPage);
-    project.pages[index][target.dataset.prop] = target.value;
+    project.pages[index][target.dataset.textProp] = detail.value;
     markChanged();
     schedulePaint();
     void updateAssets();
   });
   const dock = $('#page-controls');
+  const picker = $('#page-photo-picker');
+  picker.addEventListener('valuechange', ({ detail }) => {
+    if (!detail.added?.length) return;
+    const target = pickerTarget;
+    pickerTarget = undefined;
+    queueMicrotask(() => picker.api.clear());
+    if (target?.project === project) void addPhotosToPage(detail.added, target.index);
+  });
+  picker.addEventListener('reject', () => toast('Vyber soubor s fotografií.'));
+  dock.addEventListener('action', ({ target }) => {
+    if (target.querySelector('#add-page-photos')) openPagePicker(selected);
+  });
   dock.addEventListener('input', event => {
     const { target } = event;
     if (target.matches('input[type=color][data-prop]')) {
@@ -841,10 +864,6 @@ function wireEvents() {
       project.pages[selected].stickers[Number(target.closest('[data-sticker-index]').dataset.stickerIndex)][target.dataset.stickerProp] = target.value;
       markChanged();
       schedulePaint();
-    } else if (target.id === 'photo-input' && target.files.length) {
-      const files = [...target.files];
-      target.value = '';
-      void addPhotosToPage(files, selected);
     } else if (target.id === 'replace-photo' && target.files[0]) {
       const file = target.files[0];
       target.value = '';
@@ -882,9 +901,9 @@ function wireEvents() {
       }
       if (redraw) {
         const selector = toggle ? `[data-choice="${choice}"]` : `[data-choice="${choice}"][data-value="${value}"]`;
-        $(selector)?.focus();
+        $(selector)?.focus({ preventScroll: true });
       } else {
-        button.parentElement.querySelectorAll('[data-choice]').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+        button.closest('.icon-group').querySelectorAll('[data-choice]').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
       }
     }
     if (button.hasAttribute('data-reset-colors')) {
@@ -1050,9 +1069,9 @@ function wireEvents() {
     $(`[data-font-target="${fontTarget}"]`)?.focus();
   });
   document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
-  $('#open-project').addEventListener('click', () => $('#project-dialog').showModal());
+  $('#project-button').addEventListener('action', () => $('#project-dialog').showModal());
   $('#open-guide').addEventListener('click', () => $('#guide').showModal());
-  $('#export').addEventListener('click', () => void exportPdf(false));
+  $('#export-button').addEventListener('action', event => event.detail.waitUntil(exportPdf(false)));
   $('#test-pdf').addEventListener('click', () => void exportPdf(true));
   new ResizeObserver(schedulePaint).observe($('#preview'));
   window.addEventListener('pagehide', () => { if (storageTimer) persist(); });

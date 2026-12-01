@@ -6,6 +6,8 @@ Nový zin lze založit od nuly, nebo použít šablonu **2026**, která z osmi f
 
 ## Spuštění
 
+Editor používá Web Components z `@ui-sdk/web` pro ovládání zobrazení, plovoucí panely, textová pole, výběr fotografií a potvrzení resetu. Náhled a PDF sdílejí vykreslování na Canvasu.
+
 S Node.js 22.12+ nebo 24:
 
 ```sh
