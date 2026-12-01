@@ -193,7 +193,7 @@ function pageMetrics(width, height, paper) {
   return { margin, innerWidth: width - 2 * margin, innerHeight: height - 2 * margin };
 }
 
-const HORIZONTAL_GUTTER = 1.6;
+const WIDE_BAND = 1.6;
 
 const TITLE_SCALE = { poster: 0.25, editorial: 0.19, photo: 0.19, text: 0.20, full: 0.22 };
 
@@ -224,22 +224,22 @@ function photoBox(project, index, width, height, paper, reserve = 0) {
   const spread = spreadFor(project, index);
   const { margin, innerHeight } = pageMetrics(width, height, paper);
   const border = width * project.photoBorderMm / (paper.width / 4);
-  // Every horizontal space in the photo block is one wider measure, every
-  // vertical one the base border, so side margins, column gutters and row
-  // gutters never mix two different horizontal sizes.
-  const side = border * HORIZONTAL_GUTTER;
+  // Every horizontal band in the photo block is one wider measure: the top
+  // and bottom margins and the gap between rows all share it, while the side
+  // margins and column gutters keep the narrower base border.
+  const band = border * WIDE_BAND;
   if (spread) {
     const edge = project.pages[spreadPhotoPage(spread)].photoEdge;
-    const insetX = edge ? side : 0;
-    const insetY = edge ? border : 0;
+    const insetX = edge ? border : 0;
+    const insetY = edge ? band : 0;
     return { x: (index === spread[0] ? 0 : -width) + insetX, y: insetY, w: 2 * (width - insetX), h: height - 2 * insetY };
   }
   const page = project.pages[index];
   const { layout, title, body, photoEdge } = page;
   if (layout === 'text') return null;
   const edge = photoEdge ?? layout !== 'full';
-  const insetX = edge ? side : 0;
-  const insetY = edge ? border : 0;
+  const insetX = edge ? border : 0;
+  const insetY = edge ? band : 0;
   const horizontal = { x: insetX, w: width - 2 * insetX };
   const hasText = title.trim() || (pagePhotos(page).length < 2 && body.trim());
   let box;
@@ -263,8 +263,8 @@ function photoTiles(project, index, box, scale, snapX = x => x, snapY = y => y) 
   const images = spread ? [page] : pagePhotos(page);
   if (images.length < 2) return images.map(crop => ({ crop, box }));
   const gutter = hasPhotoGap(page);
-  const gapX = gutter ? project.photoBorderMm * scale * HORIZONTAL_GUTTER : 0;
-  const gapY = gutter ? project.photoBorderMm * scale : 0;
+  const gapX = gutter ? project.photoBorderMm * scale : 0;
+  const gapY = gutter ? project.photoBorderMm * scale * WIDE_BAND : 0;
   const row = (start, count, y, h) => {
     const split = box.x + (box.w - gapX) / 2;
     const seam = gapX ? split : snapX(split);
