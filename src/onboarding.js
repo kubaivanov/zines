@@ -24,36 +24,29 @@ export function onboardingMarkup() {
           </section>
           <div class="fold-stage" aria-hidden="true">
             <div class="fold-scene" data-beat="0">
-              <div class="fold-flip">
-                <div class="fold-face fold-face-front">
-                  <div class="fold-sheet">
-                    <div class="fold-half fold-half-l">
-                      <span class="fold-page p1"></span>
-                      <span class="fold-page p2"></span>
-                      <span class="fold-page p3"></span>
-                      <span class="fold-page fold-page-text">tržnice</span>
-                    </div>
-                    <div class="fold-half fold-half-r">
-                      <div class="fold-flap fold-flap-front">
-                        <span class="fold-page p4"></span>
-                        <span class="fold-page fold-page-text">sobota</span>
-                        <span class="fold-page p2"></span>
-                        <span class="fold-page p1"></span>
-                      </div>
-                      <div class="fold-flap fold-flap-back">
-                        <span class="fold-page p3"></span>
-                        <span class="fold-page p4"></span>
-                        <span class="fold-page p1"></span>
-                        <span class="fold-page p2"></span>
-                      </div>
-                    </div>
+              <div class="fold-card fold-card-sheet">
+                <div class="fold-side fold-side-front">
+                  <span class="fold-page p4"></span><span class="fold-page fold-page-text">léto</span><span class="fold-page p2"></span><span class="fold-page p1"></span>
+                  <span class="fold-page p1"></span><span class="fold-page p2"></span><span class="fold-page p3"></span><span class="fold-page fold-page-text">deník</span>
+                </div>
+                <div class="fold-side fold-side-back">
+                  <div class="fold-strip">
+                    <span class="fold-page p3"></span><span class="fold-page p4"></span><span class="fold-page p1"></span><span class="fold-page p2"></span>
                   </div>
                 </div>
-                <div class="fold-face fold-face-back">
-                  <div class="fold-quarter"><i class="fold-cut"></i></div>
+              </div>
+              <div class="fold-card fold-card-strip">
+                <div class="fold-side fold-side-front">
+                  <span class="fold-page p3"></span><span class="fold-page p4"></span><span class="fold-page p1"></span><span class="fold-page p2"></span>
+                </div>
+                <div class="fold-side fold-side-back">
+                  <div class="fold-quarter">
+                    <i class="fold-cut"></i>
+                    <svg class="fold-scissors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.1 7.7 20 17M8.1 16.3 20 7"/></svg>
+                  </div>
                 </div>
               </div>
-              <div class="fold-booklet"><span class="fold-booklet-spine"></span><span class="fold-booklet-title">tržnice</span></div>
+              <div class="fold-booklet"><span class="fold-booklet-spine"></span><span class="fold-booklet-title">deník</span></div>
             </div>
             <div class="fold-caption">Přelož napůl</div>
           </div>
@@ -179,6 +172,8 @@ export function setupOnboarding(onStart) {
     foldTimers = [];
   }
 
+  const foldCaptions = ['Přelož napůl', 'Přelož napůl', 'Ještě jednou', 'Ještě jednou', 'Seřízni střed', 'Hotový zin'];
+
   function playFold() {
     stopFold();
     scene.classList.add('no-motion');
@@ -186,17 +181,24 @@ export function setupOnboarding(onStart) {
     caption.textContent = 'Přelož napůl';
     void scene.offsetWidth;
     scene.classList.remove('no-motion');
+    const fixed = new URLSearchParams(location.search).get('beat');
+    if (fixed !== null && foldCaptions[fixed]) {
+      scene.dataset.beat = fixed;
+      caption.textContent = foldCaptions[fixed];
+      return;
+    }
     if (reduceMotion.matches) {
       scene.dataset.beat = '5';
       caption.textContent = 'Hotový zin';
       return;
     }
     const beats = [
-      { beat: '0', text: 'Přelož napůl', wait: 1700 },
-      { beat: '2', text: 'Přelož napůl', wait: 1250 },
-      { beat: '3', text: 'Ještě jednou', wait: 1250 },
-      { beat: '4', text: 'Seřízni střed', wait: 1300 },
-      { beat: '5', text: 'Hotový zin', wait: 2600 },
+      { beat: '0', text: 'Přelož napůl', wait: 1500 },
+      { beat: '1', text: 'Přelož napůl', wait: 1150 },
+      { beat: '2', text: 'Ještě jednou', wait: 180 },
+      { beat: '3', text: 'Ještě jednou', wait: 1200 },
+      { beat: '4', text: 'Seřízni střed', wait: 1950 },
+      { beat: '5', text: 'Hotový zin', wait: 2900 },
     ];
     let elapsed = 0;
     for (const step of beats) {
