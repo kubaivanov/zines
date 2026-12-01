@@ -57,6 +57,16 @@ export function onboardingMarkup() {
           </section>
           ${photoGridMarkup()}
         </div>
+        <section class="landing-about" aria-labelledby="about-zin">
+          <div>
+            <div class="section-kicker">MALÝ FORMÁT PRO VLASTNÍ PŘÍBĚHY</div>
+            <h2 id="about-zin">Co je to zin?</h2>
+          </div>
+          <div class="landing-about-copy">
+            <p>Zin je malá brožurka, kterou si vydáš sám. V Zines si poskládáš fotky do tiskového PDF a z jednoho archu A4 si doma složíš osmistránkový sešit do kapsy.</p>
+            <p>Může z něj být fotopříběh z výletu, malá výstava oblíbených snímků nebo dárek, který můžeš vytisknout víckrát a rozdat.</p>
+          </div>
+        </section>
         ${foldDemoMarkup()}
         <footer class="landing-footer">
           Vytvořil <a href="https://jakubivanov.cz/">Jakub Ivanov</a>

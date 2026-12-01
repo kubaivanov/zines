@@ -461,6 +461,17 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .landing-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 14px; }
 .landing-cta { min-height: 40px; padding: 8px 14px; font-size: 14px; }
 .landing-copy .landing-note { margin: 28px 0 0; color: var(--muted); font: clamp(8px, .81vw, 9.6px)/1.5 var(--mono); }
+.landing-about {
+  display: grid;
+  grid-template-columns: minmax(0, .45fr) minmax(0, .55fr);
+  gap: 16px clamp(20px, 5vw, 72px);
+  padding: clamp(28px, 4vw, 56px) 0;
+  border-top: 1px solid var(--hard-line);
+}
+.landing-about h2 { margin: 8px 0 0; font: 900 clamp(34px, 5vw, 62px)/1 'Fraunces', var(--sans); letter-spacing: -.045em; }
+.landing-about-copy { max-width: 53ch; font-size: clamp(15px, 1.4vw, 18px); line-height: 1.55; }
+.landing-about-copy p { margin: 0; }
+.landing-about-copy p + p { margin-top: 10px; color: var(--muted); }
 .landing-guide {
   display: grid;
   grid-template-columns: minmax(0, .45fr) minmax(0, .55fr);
@@ -663,6 +674,7 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 @media (max-width: 760px) {
   .landing-main { min-height: auto; grid-template-columns: minmax(0, 1fr); padding-top: 10px; }
   .landing-copy h2 { font-size: clamp(44px, 9.5vw, 75px); }
+  .landing-about { grid-template-columns: minmax(0, 1fr); }
   .landing-guide { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'heading' 'preview' 'steps'; grid-template-rows: auto; }
   .fold-stage { position: static; width: min(100%, 620px); }
   .zine-examples { grid-auto-columns: 72%; }
