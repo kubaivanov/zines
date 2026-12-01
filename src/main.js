@@ -841,7 +841,7 @@ function wireEvents() {
     $('#project-dialog').close();
     return true;
   });
-  if (!dirty) showStart(false);
+  showStart(false);
   $('#open-landing').addEventListener('click', () => showStart(true));
   $('#new-project').addEventListener('click', async () => {
     if (!await confirmReplace()) return;
