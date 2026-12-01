@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PAPERS } from '../src/geometry.js';
-import { createTemplate, effectiveTextMode, imageWithCrop, newProject, normalizeProject, pageBackground, pagePhotos, pageTypography, placeYearPhotos, setTextMode, setTypography, YEAR_TEMPLATE } from '../src/project.js';
+import { createTemplate, effectiveTextMode, hasPhotoGap, imageWithCrop, newProject, normalizeProject, pageBackground, pagePhotos, pageTypography, placeYearPhotos, setTextMode, setTypography, YEAR_TEMPLATE } from '../src/project.js';
 
 test('změna projektu přepíše starší samostatné nastavení na všech osmi stranách', () => {
   const legacy = newProject();
@@ -78,4 +78,40 @@ test('vlastní šablona zachová společný styl, okraje a vlastní barvu strán
   assert.ok(restored.pages.every(page => effectiveTextMode(restored, page) === 'overlay'));
   assert.equal(restored.photoBorderMm, 4);
   assert.equal(pageBackground(restored.pages[0]), '#a4f061');
+});
+
+test('popisky patří fotkám a mezeru mezi dvěma fotkami nově nezobrazují', () => {
+  const project = newProject();
+  const page = project.pages[0];
+  assert.equal(page.titleColor, '#ffffff');
+  assert.equal(page.captionColor, null);
+  assert.equal(page.photoGap, null);
+  assert.equal(hasPhotoGap(page), false);
+  page.photo = new Blob(['prvni']);
+  page.body = 'Popisek první fotky';
+  page.extraPhotos.push({ ...imageWithCrop(new Blob(['druha'])), body: 'Popisek druhé fotky' });
+  page.extraPhotos.push({ ...imageWithCrop(new Blob(['treti'])), body: '' });
+  page.extraPhotos.push({ ...imageWithCrop(new Blob(['ctvrta'])), body: '' });
+  assert.equal(hasPhotoGap(page), true);
+  page.photoGap = false;
+  assert.equal(hasPhotoGap(page), false);
+  page.captionPosition = 'top';
+  const template = newProject(createTemplate('Popisky', project));
+  assert.equal(template.pages[0].captionPosition, 'top');
+  assert.equal(template.pages[0].body, '');
+  assert.equal(template.pages[0].titleColor, '#ffffff');
+});
+
+test('starší barva textu se rozdělí na barvu nadpisu a popisků', () => {
+  const legacy = newProject();
+  delete legacy.textStyle;
+  legacy.pages[0].textColor = '#8f35c9';
+  legacy.pages[0].photoGap = true;
+  delete legacy.pages[0].titleColor;
+  delete legacy.pages[0].captionColor;
+  const page = normalizeProject(legacy).pages[0];
+  assert.equal(page.titleColor, '#8f35c9');
+  assert.equal(page.captionColor, '#8f35c9');
+  assert.equal(page.photoGap, null);
+  assert.equal(page.captionPosition, undefined);
 });

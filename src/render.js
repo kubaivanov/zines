@@ -1,6 +1,6 @@
 import { canvasFont } from './fonts.js';
 import { foldMarks, SAFE_MM, sheetLayout, SPREADS } from './geometry.js';
-import { effectiveTextMode, pageBackground, pagePhotos, pageTypography } from './project.js';
+import { DEFAULT_TEXT_STYLE, effectiveTextMode, hasPhotoGap, pageBackground, pagePhotos, pageTypography } from './project.js';
 import { drawStickers } from './stickers.js';
 
 const pictures = new WeakMap();
@@ -220,7 +220,7 @@ function photoBox(project, index, width, height, paper) {
   if (layout === 'text') return null;
   const inset = (photoEdge ?? layout !== 'full') ? border : 0;
   const horizontal = { x: inset, w: width - 2 * inset };
-  const hasText = title.trim() || body.trim();
+  const hasText = title.trim() || (!page.photo && body.trim());
   if (layout === 'full' || effectiveTextMode(project, page) === 'overlay' || !hasText) return { ...horizontal, y: inset, h: height - 2 * inset };
   if (layout === 'editorial') {
     const y = margin + innerHeight * 0.53;
@@ -230,28 +230,91 @@ function photoBox(project, index, width, height, paper) {
   return { ...horizontal, y: inset, h: margin + innerHeight * ratio - inset };
 }
 
-function photoTiles(project, index, box, scale) {
+function photoTiles(project, index, box, scale, snapX = x => x, snapY = y => y) {
   const spread = spreadFor(project, index);
   const page = project.pages[spread ? spreadPhotoPage(spread) : index];
   const images = spread ? [page] : pagePhotos(page);
   if (images.length < 2) return images.map(crop => ({ crop, box }));
-  const gap = page.photoGap ? project.photoBorderMm * scale : 0;
+  const gap = hasPhotoGap(page) ? project.photoBorderMm * scale : 0;
   const row = (start, count, y, h) => {
-    const w = (box.w - (count - 1) * gap) / count;
-    return images.slice(start, start + count).map((crop, col) => ({ crop, box: { x: box.x + col * (w + gap), y, w, h } }));
+    const split = box.x + (box.w - gap) / 2;
+    const seam = gap ? split : snapX(split);
+    return images.slice(start, start + count).map((crop, col) => {
+      const x = col === 0 ? box.x : seam + gap;
+      const right = count === 2 && col === 0 ? seam : box.x + box.w;
+      return { crop, box: { x, y, w: right - x, h } };
+    });
   };
   const top = images.length === 4 ? 2 : 1;
-  const h = (box.h - gap) / 2;
-  return [...row(0, top, box.y, h), ...row(top, images.length - top, box.y + h + gap, h)];
+  const split = box.y + (box.h - gap) / 2;
+  const seam = gap ? split : snapY(split);
+  return [...row(0, top, box.y, seam - box.y), ...row(top, images.length - top, seam + gap, box.y + box.h - seam - gap)];
 }
 
-export function photoDragAreas(project, index, width, height, paper, photos) {
+function captionLayout(ctx, project, page, source, tile, image, width, scale, bordered, sharedBand) {
+  const { crop, box } = tile;
+  const caption = source.body?.trim();
+  if (!caption) return null;
+  const position = source.captionPosition ?? 'auto';
+  const below = bordered && position === 'auto';
+  const pad = 1.5 * scale;
+  const size = width * 0.068 * page.bodySize / 100;
+  const background = pageBackground(page);
+  const color = page.captionColor ?? (below && luminance(background) > 145 ? '#171717' : '#ffffff');
+  const style = textStyle({ ...project.textStyle, color }, !below, background);
+  const face = pageTypography(page, project.typography).bodyFont;
+  const room = Math.max(0, box.h - 2 * pad);
+  let photoFrame = sharedBand ? { ...box, h: box.h - sharedBand } : box;
+  if (below && !sharedBand) {
+    const visibleWidth = Math.min(box.w, width, imageRect(image, crop, box).width);
+    const band = measureTextBlock(ctx, caption, face, Math.max(1, visibleWidth - 2 * pad),
+      Math.min(room, box.h * 0.38), size, false, style.effect);
+    photoFrame = { ...box, h: box.h - band.height - 2 * pad };
+  }
+  const imageArea = imageRect(image, crop, photoFrame);
+  const left = Math.max(photoFrame.x, imageArea.x, 0);
+  const right = Math.min(photoFrame.x + photoFrame.w, imageArea.x + imageArea.width, width);
+  const top = Math.max(photoFrame.y, imageArea.y);
+  const bottom = Math.min(photoFrame.y + photoFrame.h, imageArea.y + imageArea.height);
+  const textWidth = Math.max(1, right - left - 2 * pad);
+  const textHeight = below ? box.y + box.h - bottom - 2 * pad : bottom - top - 2 * pad;
+  const block = measureTextBlock(ctx, caption, face, textWidth, Math.max(0, textHeight), size, false, style.effect);
+  const offset = Math.max(0, textHeight - block.height);
+  const y = below ? bottom + pad : top + pad +
+    (position === 'top' ? 0 : position === 'middle' ? offset / 2 : offset);
+  return { photoFrame, block, style, textBox: { x: left + pad, y, w: textWidth } };
+}
+
+function visiblePhotoTiles(ctx, project, index, width, height, paper, photos, box) {
+  const page = project.pages[index];
+  const spread = spreadFor(project, index);
+  const owner = spread ? project.pages[spreadPhotoPage(spread)] : page;
+  const bordered = (owner.photoEdge ?? (!spread && owner.layout !== 'full')) && project.photoBorderMm > 0;
+  const scale = width / (paper.width / 4);
+  const transform = ctx.getTransform();
+  const snap = (value, factor, offset) => (Math.round(value * factor + offset) - offset) / factor;
+  // Both halves of a spread must keep the same crop even when only one has a caption.
+  const sharedBand = spread && bordered && spread.some(side => {
+    const page = project.pages[side];
+    return page.body.trim() && (page.captionPosition ?? 'auto') === 'auto';
+  }) ? Math.min(box.h * 0.26, 8 * scale) : 0;
+  return photoTiles(project, index, box, scale, x => snap(x, transform.a, transform.e), y => snap(y, transform.d, transform.f))
+    .map(tile => {
+      const image = photos.get(tile.crop.photo);
+      const caption = image && captionLayout(ctx, project, page, spread ? page : tile.crop,
+        tile, image, width, scale, bordered, sharedBand);
+      const photoFrame = caption?.photoFrame ?? (sharedBand ? { ...tile.box, h: tile.box.h - sharedBand } : tile.box);
+      return { ...tile, image, photoFrame, caption };
+    });
+}
+
+export function photoDragAreas(ctx, project, index, width, height, paper, photos) {
   const box = photoBox(project, index, width, height, paper);
   if (!box) return [];
-  return photoTiles(project, index, box, width / (paper.width / 4)).filter(tile => photos.has(tile.crop.photo)).map(tile => {
-    const { w, h } = tile.box;
-    const size = imageSize(photos.get(tile.crop.photo), tile.crop, w, h);
-    return { ...tile, travelX: w - size.width, travelY: h - size.height };
+  return visiblePhotoTiles(ctx, project, index, width, height, paper, photos, box).filter(tile => tile.image).map(tile => {
+    const { w, h } = tile.photoFrame;
+    const size = imageSize(tile.image, tile.crop, w, h);
+    return { crop: tile.crop, box: tile.photoFrame, travelX: w - size.width, travelY: h - size.height };
   });
 }
 
@@ -282,20 +345,24 @@ export function drawPage(ctx, project, index, width, height, paper, assets, show
   const spread = spreadFor(project, index);
   const box = photoBox(project, index, width, height, paper);
   const scale = width / (paper.width / 4);
-  const tiles = box ? photoTiles(project, index, box, scale) : [];
+  const tiles = box ? visiblePhotoTiles(ctx, project, index, width, height, paper, assets.photos, box) : [];
+  const captions = [];
   if (box) {
-    for (const tile of tiles) {
-      const image = assets.photos.get(tile.crop.photo);
-      if (image) picture(ctx, image, tile.crop, tile.box, index === 7 && Boolean(spread));
+    for (const { crop, image, photoFrame, caption } of tiles) {
+      if (image) picture(ctx, image, crop, photoFrame, index === 7 && Boolean(spread));
+      if (caption) captions.push(caption);
     }
     if (!tiles.length && showPlaceholder) photoPlaceholder(ctx, box.x, box.y, box.w, box.h, luminance(background) > 145 ? '#242424' : '#ffffff');
   }
   drawStickers(ctx, page, width, height, margin, assets.stickers);
-  if (!page.title.trim() && !page.body.trim()) return false;
+  for (const { block, style, textBox } of captions) drawTextBlock(ctx, block, page.alignment, textBox, style);
+  const captionOverflow = captions.some(({ block }) => block.overflow);
+  const pageBody = tiles.length ? '' : page.body;
+  if (!page.title.trim() && !pageBody.trim()) return captionOverflow;
   const typography = pageTypography(page, project.typography);
   const overlay = box && (effectiveTextMode(project, page) === 'overlay' || spread || page.layout === 'full');
   const hasPhoto = overlay && assets.photos.has(project.pages[spread ? spreadPhotoPage(spread) : index].photo);
-  const style = textStyle(project.textStyle, hasPhoto, background);
+  const style = textStyle({ ...project.textStyle, color: page.titleColor ?? DEFAULT_TEXT_STYLE.color }, hasPhoto, background);
   const photoTextGap = PHOTO_TEXT_GAP_MM * scale;
   const textWidth = width - 2 * margin;
   const textStart = box && !overlay && page.layout !== 'editorial' ? box.y + box.h + photoTextGap : margin;
@@ -304,18 +371,19 @@ export function drawPage(ctx, project, index, width, height, paper, assets, show
     : height - margin;
   const available = Math.max(0, textEnd - textStart);
   const titleScale = { poster: 0.25, editorial: 0.19, photo: 0.19, text: 0.20, full: 0.22 }[page.layout];
-  const gap = page.title.trim() && page.body.trim() ? typography.titleGap * height / (paper.height / 2) : 0;
-  const titleSpace = page.body.trim() ? Math.max(0, Math.min(available * 0.68, available - gap - innerHeight * 0.09)) : available;
+  const gap = page.title.trim() && pageBody.trim() ? typography.titleGap * scale : 0;
+  const titleSpace = pageBody.trim() ? Math.max(0, Math.min(available * 0.68, available - gap - innerHeight * 0.09)) : available;
   const title = measureTextBlock(ctx, page.title, typography.headlineFont, textWidth, titleSpace, width * titleScale * page.titleSize / 100, true, style.effect);
   const bodySize = width * 0.068 * page.bodySize / 100;
-  const body = measureTextBlock(ctx, page.body, typography.bodyFont, textWidth,
-    Math.max(0, available - title.height - gap), title.lines.length ? Math.min(bodySize, title.size * 0.72) : bodySize, false, style.effect);
+  const bodyStyle = textStyle({ ...project.textStyle, color: page.captionColor ?? DEFAULT_TEXT_STYLE.color }, hasPhoto, background);
+  const body = measureTextBlock(ctx, pageBody, typography.bodyFont, textWidth,
+    Math.max(0, available - title.height - gap), title.lines.length ? Math.min(bodySize, title.size * 0.72) : bodySize, false, bodyStyle.effect);
   const leftOver = Math.max(0, available - title.height - gap - body.height);
   const offset = page.titlePosition === 'bottom' ? leftOver : page.titlePosition === 'middle' ? leftOver / 2 : 0;
   const y = textStart + offset;
   drawTextBlock(ctx, title, page.alignment, { x: margin, y, w: textWidth }, style);
-  drawTextBlock(ctx, body, page.alignment, { x: margin, y: y + title.height + gap, w: textWidth }, style);
-  return title.overflow || body.overflow;
+  drawTextBlock(ctx, body, page.alignment, { x: margin, y: y + title.height + gap, w: textWidth }, bodyStyle);
+  return title.overflow || body.overflow || captionOverflow;
 }
 
 export function drawPanel(ctx, project, panel, width, height, paper, assets) {

@@ -30,7 +30,7 @@ function page(layout, theme, title = '', body = '', extra = {}) {
   return {
     layout, theme, title, body, alignment: 'center', titlePosition: 'middle', backgroundColor: null,
     titleSize: 100, bodySize: 100, stickers: [],
-    photo: null, extraPhotos: [], photoGap: true, photoEdge: null,
+    photo: null, extraPhotos: [], photoGap: null, photoEdge: null,
     fit: 'cover', zoom: 100, panX: 0, panY: 0, spread: false,
     ...extra,
   };
@@ -82,7 +82,12 @@ export function normalizeProject(project) {
       const empty = !page.title.trim() && !page.body.trim();
       const revive = page.titleMode === 'hidden' || (legacy && empty);
       return {
-        stickers: [], extraPhotos: [], photoGap: true, photoEdge: null, backgroundColor: null, ...page,
+        stickers: [], extraPhotos: [], photoEdge: null, backgroundColor: null, ...page,
+        photoGap: page.titleColor === undefined && page.photoGap === true ? null : page.photoGap ?? null,
+        titleColor: page.titleColor ?? textColor ?? project.textStyle?.color ?? DEFAULT_TEXT_STYLE.color,
+        captionColor: page.captionColor === undefined
+          ? textColor ?? (project.textStyle?.color !== DEFAULT_TEXT_STYLE.color ? project.textStyle?.color : null) ?? null
+          : page.captionColor,
         alignment: revive ? 'center' : page.alignment ?? 'center',
         titlePosition: revive ? 'middle' : page.titlePosition ?? 'middle',
         titleSize: revive ? 100 : page.titleSize ?? 100,
@@ -142,6 +147,10 @@ export function pageBackground(page) {
 
 export function pagePhotos(page) {
   return page.photo ? [page, ...page.extraPhotos] : [];
+}
+
+export function hasPhotoGap(page) {
+  return page.photoGap ?? pagePhotos(page).length > 2;
 }
 
 export function imageWithCrop(photo) {

@@ -75,6 +75,7 @@ export function studioMarkup() {
               <div class="range-caption"><ui-field-label>Mezera mezi nadpisem a popiskem</ui-field-label><ui-slider-value></ui-slider-value></div>
               <ui-slider-control><ui-slider-track><ui-slider-indicator></ui-slider-indicator><ui-slider-thumb></ui-slider-thumb></ui-slider-track></ui-slider-control>
             </ui-slider>
+            <p class="hint">Platí pro stránky bez fotek. Popisky fotek mají vlastní umístění.</p>
           </ui-field>
           <ui-field class="field project-slider">
             <ui-slider id="photo-border" min="0" max="10" step="0.1" default-value="${DEFAULT_PHOTO_BORDER}">

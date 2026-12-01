@@ -55,7 +55,8 @@ export async function loadProjectFonts(pages, typography) {
   const fonts = new Map();
   for (const page of pages) {
     const { headlineFont, bodyFont } = pageTypography(page, typography);
-    for (const [font, text] of [[headlineFont, page.title], [bodyFont, page.body]]) {
+    const captions = [page.body, ...page.extraPhotos.map(photo => photo.body ?? '')].join('\n');
+    for (const [font, text] of [[headlineFont, page.title], [bodyFont, captions]]) {
       const key = `${font.family}/${font.variant}`;
       fonts.set(key, [font, (fonts.get(key)?.[1] ?? '') + text]);
     }
