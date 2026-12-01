@@ -25,7 +25,7 @@ export function onboardingMarkup() {
     </dialog>
     <dialog id="year-dialog" class="year-dialog" aria-labelledby="year-title">
       <div class="dialog-heading"><div><div class="section-kicker">ŠABLONA / 2026</div><h2 id="year-title">Tvůj rok v osmi fotkách</h2></div><button class="icon-button" data-close aria-label="Zpět">${icon('left')}</button></div>
-      <p>Vyber 8 fotek klidně najednou. Rozdělí se od obálky po zadní stránku. Pořadí můžeš upravit šipkami, nadpisy pak přepíšeš v editoru.</p>
+      <p>Vyber 8 fotek na výšku nebo na šířku, klidně najednou. Rozložení se přizpůsobí každé fotce. Pořadí můžeš upravit šipkami.</p>
       <label class="button bulk-upload year-upload">${icon('upload')} Vybrat fotky <input id="year-files" type="file" accept="image/*" multiple></label>
       <p id="year-status" role="status" class="hint"></p>
       <ol class="year-slots" id="year-slots" aria-label="Pořadí fotek"></ol>
@@ -114,7 +114,9 @@ export function setupOnboarding(onStart) {
       const invalid = checks.findIndex(check => check.status === 'rejected');
       if (invalid !== -1) {
         render(`Fotka ${invalid + 1} nejde otevřít. Nahraď ji jiným souborem.`);
-      } else if (await onStart(YEAR_TEMPLATE, selection)) {
+      } else if (await onStart(YEAR_TEMPLATE, selection, checks.map(({ value }) => (
+        { width: value.naturalWidth, height: value.naturalHeight }
+      )))) {
         year.close();
         start.close();
       }

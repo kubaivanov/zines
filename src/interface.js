@@ -71,6 +71,7 @@ export function studioMarkup() {
     </dialog>
     <dialog id="sticker-dialog" aria-labelledby="sticker-title">
       <div class="dialog-heading"><div><div class="section-kicker">PAPÍROVÉ NÁLEPKY</div><h2 id="sticker-title">Vyber nálepku</h2></div><button class="icon-button" data-close aria-label="Zavřít">${icon('close')}</button></div>
+      <div class="sticker-sets icon-group" id="sticker-sets" role="group" aria-label="Sada nálepek"></div>
       <div class="sticker-grid" id="sticker-grid"></div>
     </dialog>
     <dialog id="guide" aria-labelledby="guide-title">

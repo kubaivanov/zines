@@ -33,6 +33,10 @@ const paths = {
   top: '<path d="M4 5h16M8 9h8v4H8z"/>',
   middle: '<path d="M4 12h4m8 0h4m-12-2h8v4H8z"/>',
   bottom: '<path d="M4 19h16m-12-8h8v4H8z"/>',
+  typePlain: '<path d="M6 17 12 6l6 11M8 13h8"/>',
+  typeOutline: '<path d="M4 18 10.5 5h3L20 18h-3.5l-1.4-3h-6.2l-1.4 3H4Zm6.2-5.8h3.6L12 8.5Z"/>',
+  typeLabel: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m8 16 4-8 4 8m-6.5-3h5"/>',
+  typeAuto: '<path d="m8 17 4-9 4 9m-6.5-3h5M19 3v5m-2.5-2.5h5"/>',
 };
 
 export function icon(name, size = 16) {

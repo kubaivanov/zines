@@ -1,7 +1,19 @@
-export const STICKERS = {
-  sparkle: 'Jiskra', star: 'Hvězda', bolt: 'Blesk', heart: 'Srdce',
-  moon: 'Měsíc', film: 'Film', camera: 'Foťák', planet: 'Planeta',
-};
+export const STICKER_SETS = [
+  { name: 'Xerox', stickers: {
+    sparkle: 'Jiskra', star: 'Hvězda', bolt: 'Blesk', heart: 'Srdce',
+    moon: 'Měsíc', film: 'Film', camera: 'Foťák', planet: 'Planeta',
+  } },
+  { name: 'Fixou', stickers: {
+    'ink-pennant': 'Praporek', 'ink-sun': 'Slunce', 'ink-daisy': 'Sedmikráska', 'ink-arrow': 'Šipka',
+    'ink-hearts': 'Srdíčka', 'ink-cloud': 'Oblak', 'ink-comet': 'Kometa', 'ink-smile': 'Úsměv',
+  } },
+  { name: 'Sítotisk', stickers: {
+    'print-cassette': 'Kazeta', 'print-sunburst': 'Rozeta', 'print-rainbow': 'Duha', 'print-flag': 'Šachovnice',
+    'print-skate': 'Brusle', 'print-cherries': 'Třešně', 'print-pin': 'Špendlík', 'print-peace': 'Mír',
+  } },
+];
+
+export const STICKERS = Object.assign({}, ...STICKER_SETS.map(set => set.stickers));
 
 export function stickerUrl(id) {
   return `/stickers/${id}.png`;

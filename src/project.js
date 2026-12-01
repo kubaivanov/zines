@@ -30,6 +30,7 @@ const defaultTypography = {
 function page(layout, theme, title = '', body = '', extra = {}) {
   return {
     layout, theme, title, body, alignment: 'left', titleMode: 'auto', titlePosition: 'top',
+    textEffect: 'auto', textColor: null, textAccent: null,
     titleSize: 100, bodySize: 100, stickers: [],
     photo: null, extraPhotos: [], photoGap: true, photoEdge: null,
     fit: 'cover', zoom: 100, panX: 0, panY: 0, spread: false,
@@ -69,9 +70,28 @@ export function normalizeProject(project) {
     ...project,
     typography: structuredClone(project.typography ?? pageTypography(first, defaultTypography)),
     pages: project.pages.map(page => ({
-      titleMode: 'auto', titlePosition: 'top', stickers: [], extraPhotos: [], photoGap: true, photoEdge: null, ...page,
+      titleMode: 'auto', titlePosition: 'top', textEffect: 'auto', textColor: null, textAccent: null,
+      stickers: [], extraPhotos: [], photoGap: true, photoEdge: null, ...page,
     })),
   };
+}
+
+export function placeYearPhotos(project, files, dimensions, paper) {
+  const pageRatio = paper.width / (2 * paper.height);
+  files.forEach((photo, index) => {
+    const page = project.pages[index];
+    const { width, height } = dimensions[index];
+    const ratio = width / height;
+    page.photo = photo;
+    if (ratio >= 1) return;
+    // Keep portrait slots portrait-shaped, and preserve the whole image
+    // when it is appreciably narrower (e.g. a phone's 9:16 frame).
+    page.photoEdge = page.layout !== 'full';
+    page.layout = 'full';
+    if (page.titleMode !== 'overlay') page.titlePosition = 'bottom';
+    page.titleMode = 'overlay';
+    page.fit = ratio < pageRatio * 0.88 ? 'contain' : 'cover';
+  });
 }
 
 export function pageTypography(page, typography) {

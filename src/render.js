@@ -4,6 +4,8 @@ import { hasPageText, pagePhotos, pageTypography, THEMES } from './project.js';
 import { drawStickers } from './stickers.js';
 
 const pictures = new WeakMap();
+const PHOTO_MARGIN_MM = 1.6;
+const PHOTO_TEXT_GAP_MM = 4;
 
 export function decodePhoto(blob) {
   if (!pictures.has(blob)) {
@@ -47,13 +49,22 @@ function imageSize(image, page, w, h) {
   return { width: image.width * scale, height: image.height * scale };
 }
 
-function picture(ctx, image, page, { x, y, w, h }) {
-  const { width, height } = imageSize(image, page, w, h);
+function imageRect(image, crop, box) {
+  const { width, height } = imageSize(image, crop, box.w, box.h);
+  return {
+    x: box.x + (box.w - width) * (crop.panX + 100) / 200,
+    y: box.y + (box.h - height) * (crop.panY + 100) / 200,
+    width, height,
+  };
+}
+
+function picture(ctx, image, crop, { x, y, w, h }) {
+  const rect = imageRect(image, crop, { x, y, w, h });
   ctx.save();
   ctx.beginPath();
   ctx.rect(x, y, w, h);
   ctx.clip();
-  ctx.drawImage(image, x + (w - width) * (page.panX + 100) / 200, y + (h - height) * (page.panY + 100) / 200, width, height);
+  ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height);
   ctx.restore();
 }
 
@@ -83,34 +94,89 @@ function wrap(ctx, text, width) {
   return lines;
 }
 
-function measureTextBlock(ctx, text, font, w, h, size, isTitle) {
+function measureTextBlock(ctx, text, font, w, h, size, isTitle, effect) {
   if (!text.trim()) return { lines: [], height: 0, overflow: false };
   const leading = isTitle ? 1.12 : 1.42;
   const minimum = w * (isTitle ? 0.07 : 0.043);
-  let lines, descriptor;
+  const words = isTitle ? text.match(/\S+/gu) : [];
   for (;;) {
-    descriptor = canvasFont(font, size, isTitle ? 'serif' : 'monospace');
+    const descriptor = canvasFont(font, size, isTitle ? 'serif' : 'monospace');
     ctx.font = descriptor;
-    lines = wrap(ctx, text, w);
-    if (lines.length * size * leading <= h || size <= minimum) break;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    const padX = size * (effect === 'label' ? 0.23 : 0.11);
+    const padY = size * (effect === 'label' ? 0.15 : 0.08);
+    const lineWidth = w - 2 * padX;
+    if (size > minimum && words.some(word => ctx.measureText(word).width > lineWidth)) {
+      size = Math.max(minimum, size * 0.9);
+      continue;
+    }
+    const lines = wrap(ctx, text, lineWidth).map(text => {
+      const m = ctx.measureText(text);
+      return {
+        text, left: Math.min(0, -m.actualBoundingBoxLeft), right: Math.max(m.width, m.actualBoundingBoxRight),
+        ascent: m.actualBoundingBoxAscent, descent: m.actualBoundingBoxDescent,
+      };
+    });
+    const ascent = Math.max(size * 0.73, ...lines.map(line => line.ascent));
+    const descent = Math.max(size * 0.12, ...lines.map(line => line.descent));
+    const advance = Math.max(size * leading, ascent + descent);
+    const used = ascent + (lines.length - 1) * advance + descent + 2 * padY;
+    if (used <= h || size <= minimum) {
+      return { lines, descriptor, size, ascent, descent, advance, padX, padY, height: Math.min(h, used), overflow: used > h };
+    }
     size = Math.max(minimum, size * 0.9);
   }
-  const used = lines.length * size * leading;
-  return { lines, descriptor, size, leading, height: Math.min(h, used), overflow: used > h };
 }
 
-function drawTextBlock(ctx, block, align, x, y, w) {
+function drawTextBlock(ctx, block, align, box, { effect, color, accent }) {
   if (!block.lines.length) return;
+  const { x, y, w } = box;
   ctx.save();
   ctx.beginPath();
   ctx.rect(x, y, w, block.height);
   ctx.clip();
   ctx.font = block.descriptor;
-  ctx.textAlign = align;
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  const offset = align === 'center' ? w / 2 : align === 'right' ? w : 0;
-  block.lines.forEach((line, index) => ctx.fillText(line, x + offset, y + block.size + index * block.size * block.leading));
+  const lines = block.lines.map((line, index) => {
+    const width = line.right - line.left + 2 * block.padX;
+    const offset = align === 'center' ? (w - width) / 2 : align === 'right' ? w - width : 0;
+    return { ...line, x: x + offset, width, baseline: y + block.padY + block.ascent + index * block.advance };
+  }).filter(line => line.text);
+  if (effect === 'label') {
+    ctx.fillStyle = accent;
+    for (const line of lines) {
+      ctx.beginPath();
+      ctx.roundRect(line.x, line.baseline - block.ascent - block.padY,
+        line.width, block.ascent + block.descent + 2 * block.padY, block.size * 0.20);
+      ctx.fill();
+    }
+  }
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = block.size * 0.135;
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = color;
+  for (const line of lines) {
+    const tx = line.x + block.padX - line.left;
+    if (effect === 'outline') ctx.strokeText(line.text, tx, line.baseline);
+    ctx.fillText(line.text, tx, line.baseline);
+  }
   ctx.restore();
+}
+
+export function textStyle(page, overPhoto) {
+  const theme = THEMES[page.theme];
+  const color = page.textColor ?? (overPhoto ? '#ffffff' : theme.ink);
+  const r = parseInt(color.slice(1, 3), 16);
+  const g = parseInt(color.slice(3, 5), 16);
+  const b = parseInt(color.slice(5, 7), 16);
+  const light = (299 * r + 587 * g + 114 * b) / 1000 > 145;
+  return {
+    color,
+    accent: page.textAccent ?? (light ? '#171717' : '#ffffff'),
+    effect: page.textEffect === 'auto' ? (overPhoto ? 'outline' : 'plain') : page.textEffect,
+  };
 }
 
 const coverSpread = [7, 0];
@@ -138,14 +204,15 @@ function pageMetrics(width, height, paper) {
 function photoBox(project, index, width, height, paper) {
   const spread = spreadFor(project, index);
   const { margin, innerHeight } = pageMetrics(width, height, paper);
+  const border = width * PHOTO_MARGIN_MM / (paper.width / 4);
   if (spread) {
-    const inset = project.pages[spreadPhotoPage(spread)].photoEdge ? margin : 0;
-    return { x: (index === spread[0] ? 0 : -width) + inset, y: inset, w: 2 * (width - inset), h: height - 2 * inset };
+    const inset = project.pages[spreadPhotoPage(spread)].photoEdge ? border : 0;
+    return { x: (index === spread[0] ? 0 : -width) + inset, y: inset, w: 2 * (width - inset), h: height - 2 * inset, inset };
   }
   const { layout, title, body, titleMode, photoEdge } = project.pages[index];
   if (layout === 'text') return null;
-  const inset = (photoEdge ?? layout !== 'full') ? margin : 0;
-  const horizontal = { x: inset, w: width - 2 * inset };
+  const inset = (photoEdge ?? layout !== 'full') ? border : 0;
+  const horizontal = { x: inset, w: width - 2 * inset, inset };
   const hasText = titleMode !== 'hidden' && (title.trim() || body.trim());
   if (layout === 'full' || titleMode === 'overlay' || !hasText) return { ...horizontal, y: inset, h: height - 2 * inset };
   if (layout === 'editorial') {
@@ -161,7 +228,7 @@ function photoTiles(project, index, box, scale) {
   const page = project.pages[spread ? spreadPhotoPage(spread) : index];
   const images = spread ? [page] : pagePhotos(page);
   if (images.length < 2) return images.map(crop => ({ crop, box }));
-  const gap = page.photoGap ? 2 * scale : 0;
+  const gap = page.photoGap ? PHOTO_MARGIN_MM * scale : 0;
   const row = (start, count, y, h) => {
     const w = (box.w - (count - 1) * gap) / count;
     return images.slice(start, start + count).map((crop, col) => ({ crop, box: { x: box.x + col * (w + gap), y, w, h } }));
@@ -181,17 +248,51 @@ export function photoDragAreas(project, index, width, height, paper, photos) {
   });
 }
 
+export function drawPhotoThumbnail(canvas, project, index, photoIndex, paper, photos) {
+  const width = paper.width / 4;
+  const height = paper.height / 2;
+  const box = photoBox(project, index, width, height, paper);
+  if (!box) return;
+  const tile = photoTiles(project, index, box, 1)[photoIndex];
+  if (!tile) return;
+  const image = photos.get(tile.crop.photo);
+  if (!image) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const scale = Math.min(canvas.width / tile.box.w, canvas.height / tile.box.h);
+  const w = tile.box.w * scale;
+  const h = tile.box.h * scale;
+  picture(ctx, image, tile.crop, { x: (canvas.width - w) / 2, y: (canvas.height - h) / 2, w, h });
+}
+
+function textFrame(width, height, margin, gap, tile, photo) {
+  const page = { left: margin, right: width - margin, top: margin, bottom: height - margin };
+  if (!photo || tile.crop.fit !== 'contain') return page;
+  const { box, crop } = tile;
+  const rect = imageRect(photo, crop, box);
+  const inside = {
+    left: Math.max(page.left, box.x + gap, rect.x + gap),
+    right: Math.min(page.right, box.x + box.w - gap, rect.x + rect.width - gap),
+    top: Math.max(page.top, box.y + gap, rect.y + gap),
+    bottom: Math.min(page.bottom, box.y + box.h - gap, rect.y + rect.height - gap),
+  };
+  // Don't squeeze a title into a thin strip when a contained image is very
+  // wide or a panorama spans only a small portion of this particular page.
+  return inside.right - inside.left >= width * 0.53 && inside.bottom - inside.top >= height * 0.32 ? inside : page;
+}
+
 export function drawPage(ctx, project, index, width, height, paper, assets, showPlaceholder = false) {
   const page = project.pages[index];
   const theme = THEMES[page.theme];
-  const { margin, innerWidth, innerHeight } = pageMetrics(width, height, paper);
+  const { margin, innerHeight } = pageMetrics(width, height, paper);
   ctx.fillStyle = theme.paper;
   ctx.fillRect(0, 0, width, height);
 
   const spread = spreadFor(project, index);
   const box = photoBox(project, index, width, height, paper);
+  const scale = width / (paper.width / 4);
+  const tiles = box ? photoTiles(project, index, box, scale) : [];
   if (box) {
-    const tiles = photoTiles(project, index, box, width / (paper.width / 4));
     for (const tile of tiles) {
       const image = assets.photos.get(tile.crop.photo);
       if (image) picture(ctx, image, tile.crop, tile.box);
@@ -203,31 +304,32 @@ export function drawPage(ctx, project, index, width, height, paper, assets, show
   const typography = pageTypography(page, project.typography);
   const overlay = box && (page.titleMode === 'overlay' || spread || page.layout === 'full');
   const hasPhoto = overlay && assets.photos.has(project.pages[spread ? spreadPhotoPage(spread) : index].photo);
-
+  const style = textStyle(page, hasPhoto);
+  const photoTextGap = PHOTO_TEXT_GAP_MM * scale;
+  // Keep the text inset from the trim, frame and, for a single contained
+  // photo, the actual image edge inside that frame.
+  const textMargin = Math.max(margin, (box?.inset ?? 0) + photoTextGap);
+  const singleTile = hasPhoto && tiles.length === 1 ? tiles[0] : null;
+  const frame = textFrame(width, height, textMargin, photoTextGap, singleTile, singleTile && assets.photos.get(singleTile.crop.photo));
+  const textWidth = frame.right - frame.left;
   const padding = margin * 0.40;
-  const textStart = box && !overlay && page.layout !== 'editorial'
-    ? box.y + box.h + innerHeight * 0.035
-    : margin + (overlay && stickerSpace.top ? stickerSpace.top + 2 * padding : 0);
+  const textTop = Math.max(frame.top, overlay && stickerSpace.top ? margin + stickerSpace.top + 2 * padding : 0);
+  const textStart = box && !overlay && page.layout !== 'editorial' ? box.y + box.h + photoTextGap : textTop;
   const textEnd = page.layout === 'editorial' && !overlay
-    ? box.y - innerHeight * 0.035
-    : height - margin - (overlay && stickerSpace.bottom ? stickerSpace.bottom + 2 * padding : 0);
+    ? box.y - photoTextGap
+    : Math.min(frame.bottom, overlay && stickerSpace.bottom ? height - margin - stickerSpace.bottom - 2 * padding : height);
   const available = Math.max(0, textEnd - textStart);
   const titleScale = { poster: 0.22, editorial: 0.15, photo: 0.12, text: 0.17, full: 0.18 }[page.layout];
   const gap = page.title.trim() && page.body.trim() ? typography.titleGap * height / (paper.height / 2) : 0;
   const titleSpace = page.body.trim() ? Math.max(0, Math.min(available * 0.68, available - gap - innerHeight * 0.09)) : available;
-  const title = measureTextBlock(ctx, page.title, typography.headlineFont, innerWidth, titleSpace, width * titleScale * page.titleSize / 100, true);
-  const body = measureTextBlock(ctx, page.body, typography.bodyFont, innerWidth,
-    Math.max(0, available - title.height - gap), width * 0.068 * page.bodySize / 100, false);
+  const title = measureTextBlock(ctx, page.title, typography.headlineFont, textWidth, titleSpace, width * titleScale * page.titleSize / 100, true, style.effect);
+  const body = measureTextBlock(ctx, page.body, typography.bodyFont, textWidth,
+    Math.max(0, available - title.height - gap), width * 0.068 * page.bodySize / 100, false, style.effect);
   const leftOver = Math.max(0, available - title.height - gap - body.height);
   const offset = page.titlePosition === 'bottom' ? leftOver : page.titlePosition === 'middle' ? leftOver / 2 : 0;
   const y = textStart + offset;
-  if (hasPhoto && (title.lines.length || body.lines.length)) {
-    ctx.fillStyle = '#101010bb';
-    ctx.fillRect(margin - padding, y - padding, innerWidth + 2 * padding, title.height + gap + body.height + 2 * padding);
-  }
-  ctx.fillStyle = hasPhoto ? '#ffffff' : theme.ink;
-  drawTextBlock(ctx, title, page.alignment, margin, y, innerWidth);
-  drawTextBlock(ctx, body, page.alignment, margin, y + title.height + gap, innerWidth);
+  drawTextBlock(ctx, title, page.alignment, { x: frame.left, y, w: textWidth }, style);
+  drawTextBlock(ctx, body, page.alignment, { x: frame.left, y: y + title.height + gap, w: textWidth }, style);
   return title.overflow || body.overflow;
 }
 
