@@ -843,7 +843,11 @@ function wireEvents() {
   });
   if (!dirty) showStart(false);
   $('#open-landing').addEventListener('click', () => showStart(true));
-  $('#new-project').addEventListener('click', () => showStart(true));
+  $('#new-project').addEventListener('click', async () => {
+    if (!await confirmReplace()) return;
+    applyTemplate();
+    $('#project-dialog').close();
+  });
   const reset = $('#reset-dialog');
   reset.addEventListener('openchange', ({ detail }) => {
     if (detail.value || detail.returnValue !== 'confirm') return;

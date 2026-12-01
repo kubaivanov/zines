@@ -5,9 +5,11 @@ import { PAGE_NAMES, YEAR_TEMPLATE } from './project.js';
 import { decodePhoto } from './render.js';
 
 const photoExamples = [
+  ['kyoto', 'Kjóto po dešti', [['kyoto', 'Postava s průsvitným deštníkem v noční uličce v Kjótu']], true],
   ['tram', 'Po poslední tramvaji', [['tram-01', 'Tramvaj v noční ulici po dešti'], ['tram-02', 'Postava a odlesky světel na mokré vozovce']]],
+  ['concrete', 'Beton a stín', [['concrete', 'Černobílý snímek chodce mezi betonovými schodišti']], true],
   ['quiet', 'Mezi chvílemi', [['quiet-01', 'Židle u okna s prosvětleným závěsem'], ['quiet-02', 'Meruňky a modrý hrnek na světlém plátně']]],
-  ['coast', 'Než se moře probudí', [['coast-01', 'Postava v oranžové pláštěnce na molu'], ['coast-04', 'Člun na klidné hladině']]],
+  ['coast', 'Než se moře probudí', [['coast-01', 'Postava v oranžové pláštěnce na molu'], ['coast-04', 'Člun na klidné hladině']], true],
   ['ridge', 'Po hřebeni', [['ridge-01', 'Turista na zeleném hřebeni v mracích'], ['ridge-02', 'Lišejník na žule v mlžném lese']]],
   ['hands', 'Ruce od soli', [['coast-03', 'Ruce vázající lano u červené bóje'], ['coast-05', 'Dva rybáři vytahují síť']]],
   ['wake', 'Za poslední lodí', [['coast-07', 'Rybář v ranním světle'], ['coast-08', 'Bílé stopy lodí na moři']]],
@@ -23,11 +25,12 @@ function photoGridMarkup() {
       </div>
     </header>
     <div class="zine-examples" id="zine-grid" role="region" aria-label="Posuvná galerie fotografických zinů" tabindex="0">
-      ${photoExamples.map(([key, title, pages], index) => `<figure>
-        <div class="zine-example zine-example-${key}">
+      ${photoExamples.map(([key, title, pages, coverTitle], index) => `<figure>
+        <div class="zine-example zine-example-${key}${pages.length === 1 ? ' zine-example-full' : ''}">
           ${pages.map(([file, alt]) => `<div class="zine-example-page">
             <img src="/demo/photo-zines/${file}.webp" alt="${alt}" decoding="async">
           </div>`).join('')}
+          ${coverTitle ? `<span class="zine-example-title" aria-hidden="true">${title}</span>` : ''}
         </div>
         <figcaption><span>0${index + 1}</span> <strong>${title}</strong></figcaption>
       </figure>`).join('')}
@@ -42,15 +45,13 @@ export function onboardingMarkup() {
         <header class="landing-bar">
           <span class="brand"><span>zines</span></span>
           <span class="landing-tag">ziny z jednoho archu</span>
-          <button class="icon-button" id="close-start" aria-label="Pokračovat v rozepsaném zinu" hidden>${icon('close')}</button>
+          <button class="button subtle" id="resume-zine">Otevřít editor ${icon('arrow')}</button>
         </header>
         <div class="landing-main">
           <section class="landing-copy">
             <h2 id="start-title">Slož si <em>vlastní zin</em>.</h2>
             <p>Vytiskni arch A4, přelož ho, udělej jeden střih – a máš osmistránkový sešit do kapsy. Fotky, texty a nálepky poskládáš tady, v prohlížeči.</p>
             <div class="landing-actions">
-              <button class="button primary landing-cta" id="resume-zine" hidden>Pokračovat v editoru</button>
-              <button class="button primary landing-cta" id="start-blank">Začít od nuly</button>
               <button class="button subtle landing-cta" id="start-year">Novoroční zin 2026</button>
               <button type="button" class="button subtle landing-cta" id="open-fold-guide">Jak se skládá ${icon('down')}</button>
             </div>
@@ -74,9 +75,7 @@ export function onboardingMarkup() {
 export function setupOnboarding(onStart) {
   const start = document.querySelector('#start-dialog');
   const year = document.querySelector('#year-dialog');
-  const closeStart = document.querySelector('#close-start');
   const resume = document.querySelector('#resume-zine');
-  const blank = document.querySelector('#start-blank');
   const resetFold = setupFoldDemo(start);
   const gallery = start.querySelector('#zine-grid');
   const previous = start.querySelector('[data-grid-scroll="-1"]');
@@ -125,12 +124,8 @@ export function setupOnboarding(onStart) {
     }).join('');
   }
 
-  closeStart.addEventListener('click', () => start.close());
   resume.addEventListener('click', () => start.close());
   start.addEventListener('cancel', event => { if (!canCloseStart) event.preventDefault(); });
-  blank.addEventListener('click', async () => {
-    if (await onStart()) start.close();
-  });
   openYear.addEventListener('click', () => { render(); year.showModal(); });
   year.addEventListener('close', () => {
     for (const { url } of photos.splice(0)) URL.revokeObjectURL(url);
@@ -195,10 +190,6 @@ export function setupOnboarding(onStart) {
 
   return function showStart(allowClose) {
     canCloseStart = allowClose;
-    closeStart.hidden = !allowClose;
-    resume.hidden = !allowClose;
-    blank.classList.toggle('primary', !allowClose);
-    blank.classList.toggle('subtle', allowClose);
     start.showModal();
     start.scrollTop = 0;
     gallery.scrollLeft = 0;
