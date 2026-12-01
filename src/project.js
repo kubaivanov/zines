@@ -149,7 +149,7 @@ export function pagePhotos(page) {
 }
 
 export function hasPhotoGap(page) {
-  return page.photoGap ?? pagePhotos(page).length > 2;
+  return page.photoGap ?? false;
 }
 
 export function imageWithCrop(photo) {

@@ -92,9 +92,9 @@ test('popisky patří fotkám a mezeru mezi dvěma fotkami nově nezobrazují', 
   page.extraPhotos.push({ ...imageWithCrop(new Blob(['druha'])), body: 'Popisek druhé fotky' });
   page.extraPhotos.push({ ...imageWithCrop(new Blob(['treti'])), body: '' });
   page.extraPhotos.push({ ...imageWithCrop(new Blob(['ctvrta'])), body: '' });
-  assert.equal(hasPhotoGap(page), true);
-  page.photoGap = false;
   assert.equal(hasPhotoGap(page), false);
+  page.photoGap = true;
+  assert.equal(hasPhotoGap(page), true);
   page.captionPosition = 'top';
   const template = newProject(createTemplate('Popisky', project));
   assert.equal(template.pages[0].captionPosition, 'top');
