@@ -44,13 +44,13 @@ export function onboardingMarkup() {
         <header class="landing-bar">
           <span class="brand"><span>zines</span></span>
           <span class="landing-tag">ziny z jednoho archu</span>
-          <button class="button subtle" id="resume-zine">Otevřít editor ${icon('arrow')}</button>
         </header>
         <div class="landing-main">
           <section class="landing-copy">
             <h2 id="start-title">Slož si <em>vlastní zin</em>.</h2>
             <p>Vytiskni arch A4, přelož ho, udělej jeden střih – a máš osmistránkový sešit do kapsy. Fotky, texty a nálepky poskládáš tady, v prohlížeči.</p>
             <div class="landing-actions">
+              <button type="button" class="button primary landing-cta" id="resume-zine">Vytvořit zin ${icon('arrow')}</button>
               <button class="button subtle landing-cta" id="start-year">Novoroční zin 2026</button>
               <button type="button" class="button subtle landing-cta" id="open-fold-guide">Jak se skládá ${icon('down')}</button>
             </div>
