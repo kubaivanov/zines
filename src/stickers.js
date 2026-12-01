@@ -39,21 +39,26 @@ export async function prepareStickers(pages) {
   })));
 }
 
+const sizes = { small: 0.19, medium: 0.27, large: 0.38 };
+
+export function stickerBox(sticker, image, width, height, margin) {
+  const scale = width * sizes[sticker.size] / Math.max(image.naturalWidth, image.naturalHeight);
+  const w = image.naturalWidth * scale;
+  const h = image.naturalHeight * scale;
+  const x = sticker.x === undefined
+    ? (sticker.position.endsWith('right') ? width - margin - w : margin)
+    : sticker.x * (width - w);
+  const y = sticker.y === undefined
+    ? (sticker.position.startsWith('bottom') ? height - margin - h : margin)
+    : sticker.y * (height - h);
+  return { x, y, w, h };
+}
+
 export function drawStickers(ctx, page, width, height, margin, images) {
-  const sizes = { small: 0.19, medium: 0.27, large: 0.38 };
-  const space = { top: 0, bottom: 0 };
-  for (const sticker of page.stickers ?? []) {
+  for (const sticker of page.stickers) {
     const image = images.get(sticker.asset);
     if (!image) continue;
-    const limit = width * sizes[sticker.size];
-    const scale = limit / Math.max(image.naturalWidth, image.naturalHeight);
-    const w = image.naturalWidth * scale;
-    const h = image.naturalHeight * scale;
-    const x = sticker.position.endsWith('right') ? width - margin - w : margin;
-    const edge = sticker.position.startsWith('bottom') ? 'bottom' : 'top';
-    const y = edge === 'bottom' ? height - margin - h : margin;
+    const { x, y, w, h } = stickerBox(sticker, image, width, height, margin);
     ctx.drawImage(image, x, y, w, h);
-    space[edge] = Math.max(space[edge], h);
   }
-  return space;
 }

@@ -1,6 +1,6 @@
 import { PAPERS } from './geometry.js';
 import { icon } from './icons.js';
-import { DEFAULT_PHOTO_BORDER, LAYOUTS, pageBackground, THEMES } from './project.js';
+import { DEFAULT_PHOTO_BORDER, DEFAULT_TITLE_GAP, LAYOUTS, pageBackground, THEMES } from './project.js';
 
 export function escape(text) {
   return String(text).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -70,7 +70,13 @@ export function studioMarkup() {
           <div class="section-kicker">02 / VZHLED</div>
           <h2>Vzhled celého zinu</h2>
           <div id="project-text-style"></div>
-          <ui-field class="field border-setting">
+          <ui-field class="field project-slider">
+            <ui-slider id="title-gap" min="0" max="12" step="1" default-value="${DEFAULT_TITLE_GAP}">
+              <div class="range-caption"><ui-field-label>Mezera mezi nadpisem a popiskem</ui-field-label><ui-slider-value></ui-slider-value></div>
+              <ui-slider-control><ui-slider-track><ui-slider-indicator></ui-slider-indicator><ui-slider-thumb></ui-slider-thumb></ui-slider-track></ui-slider-control>
+            </ui-slider>
+          </ui-field>
+          <ui-field class="field project-slider">
             <ui-slider id="photo-border" min="0" max="10" step="0.1" default-value="${DEFAULT_PHOTO_BORDER}">
               <div class="range-caption"><ui-field-label>Šířka okraje fotek</ui-field-label><ui-slider-value></ui-slider-value></div>
               <ui-slider-control><ui-slider-track><ui-slider-indicator></ui-slider-indicator><ui-slider-thumb></ui-slider-thumb></ui-slider-track></ui-slider-control>
@@ -121,7 +127,7 @@ export function studioMarkup() {
     </dialog>
     <dialog id="type-dialog" aria-labelledby="type-title">
       <div class="dialog-heading"><div><div class="section-kicker">CELÝ ZIN / 08 STRÁNEK</div><h2 id="type-title">Typografie</h2></div><button class="icon-button" data-close aria-label="Zavřít">${icon('close')}</button></div>
-      <p class="hint">Písma a mezera pod nadpisem platí pro všech osm stránek.</p>
+       <p class="hint">Písma platí pro všech osm stránek.</p>
       <div id="project-type"></div>
     </dialog>
     <dialog id="sticker-dialog" aria-labelledby="sticker-title">

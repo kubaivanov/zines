@@ -57,13 +57,17 @@ function imageRect(image, crop, box) {
   };
 }
 
-function picture(ctx, image, crop, { x, y, w, h }) {
+function picture(ctx, image, crop, { x, y, w, h }, shade = false) {
   const rect = imageRect(image, crop, { x, y, w, h });
   ctx.save();
   ctx.beginPath();
   ctx.rect(x, y, w, h);
   ctx.clip();
   ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height);
+  if (shade) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+    ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+  }
   ctx.restore();
 }
 
@@ -298,11 +302,11 @@ export function drawPage(ctx, project, index, width, height, paper, assets, show
   if (box) {
     for (const tile of tiles) {
       const image = assets.photos.get(tile.crop.photo);
-      if (image) picture(ctx, image, tile.crop, tile.box);
+      if (image) picture(ctx, image, tile.crop, tile.box, index === 7 && Boolean(spread));
     }
     if (!tiles.length && showPlaceholder) photoPlaceholder(ctx, box.x, box.y, box.w, box.h, luminance(background) > 145 ? '#242424' : '#ffffff');
   }
-  const stickerSpace = drawStickers(ctx, page, width, height, margin, assets.stickers);
+  drawStickers(ctx, page, width, height, margin, assets.stickers);
   if (!page.title.trim() && !page.body.trim()) return false;
   const typography = pageTypography(page, project.typography);
   const overlay = box && (effectiveTextMode(project, page) === 'overlay' || spread || page.layout === 'full');
@@ -315,12 +319,10 @@ export function drawPage(ctx, project, index, width, height, paper, assets, show
   const singleTile = hasPhoto && tiles.length === 1 ? tiles[0] : null;
   const frame = textFrame(width, height, textMargin, photoTextGap, singleTile, singleTile && assets.photos.get(singleTile.crop.photo));
   const textWidth = frame.right - frame.left;
-  const padding = margin * 0.40;
-  const textTop = Math.max(frame.top, overlay && stickerSpace.top ? margin + stickerSpace.top + 2 * padding : 0);
-  const textStart = box && !overlay && page.layout !== 'editorial' ? box.y + box.h + photoTextGap : textTop;
+  const textStart = box && !overlay && page.layout !== 'editorial' ? box.y + box.h + photoTextGap : frame.top;
   const textEnd = page.layout === 'editorial' && !overlay
     ? box.y - photoTextGap
-    : Math.min(frame.bottom, overlay && stickerSpace.bottom ? height - margin - stickerSpace.bottom - 2 * padding : height);
+    : frame.bottom;
   const available = Math.max(0, textEnd - textStart);
   const titleScale = { poster: 0.22, editorial: 0.15, photo: 0.12, text: 0.17, full: 0.18 }[page.layout];
   const gap = page.title.trim() && page.body.trim() ? typography.titleGap * height / (paper.height / 2) : 0;

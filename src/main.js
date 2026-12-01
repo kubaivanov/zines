@@ -1,13 +1,14 @@
 import './style.css';
 import './editor-ui.js';
+import { bindDrag } from '@ui-sdk/core';
 import { canvasFont, FONT_BY_FAMILY, FONTS, loadFont, loadProjectFonts, PICKS } from './fonts.js';
-import { PAPERS, SPREADS } from './geometry.js';
+import { PAPERS, SAFE_MM, SPREADS } from './geometry.js';
 import { icon } from './icons.js';
 import { appearanceMarkup, escape, iconChoices, options, studioMarkup } from './interface.js';
 import { onboardingMarkup, setupOnboarding } from './onboarding.js';
 import { createTemplate, DEFAULT_TEXT_STYLE, imageWithCrop, MAX_PAGE_PHOTOS, newProject, normalizeProject, PAGE_NAMES, pagePhotos, placeYearPhotos, setTextMode, setTypography, THEMES } from './project.js';
 import { decodePhoto, drawPage, drawPhotoThumbnail, drawSheet, photoDragAreas, preparePhotos, spreadFor, spreadPair, spreadPhotoPage, textStyle } from './render.js';
-import { prepareStickers, STICKER_SETS, STICKERS, stickerUrl } from './stickers.js';
+import { prepareStickers, stickerBox, STICKER_SETS, STICKERS, stickerUrl } from './stickers.js';
 import { restore, save } from './storage.js';
 
 const $ = selector => document.querySelector(selector);
@@ -37,6 +38,8 @@ let fontSampleTimer;
 let fontSampleRevision = 0;
 let exportInProgress = false;
 let photoDrag;
+let stickerDrag;
+let stopStickerDrag;
 let draggedCard;
 const book = [[0], ...SPREADS, [7]];
 const spreadLabels = ['Obálka', 'Strany 2–3', 'Strany 4–5', 'Strany 6–7', 'Zadní obálka'];
@@ -91,6 +94,7 @@ function syncProjectFields() {
   $('#paper').value = project.paper;
   $('#guides').checked = project.guides;
   $('#photo-border').value = project.photoBorderMm;
+  $('#title-gap').value = project.typography.titleGap;
   renderProjectTextStyle();
 }
 
@@ -115,32 +119,40 @@ function pagesOnDesk() {
   return spread?.includes(0) ? spread : book.find(pages => pages.includes(selected));
 }
 
+function textSizeChoices(key, label, size) {
+  const activeSize = size < 86 ? 75 : size > 109 ? 115 : 100;
+  return `<div class="field text-size">${label}<div class="icon-group" role="group" aria-label="${label}">
+    ${[[75, 'S'], [100, 'M'], [115, 'L']].map(([value, letter]) => `<ui-button><button type="button" class="icon-button" data-choice="${key}" data-value="${value}" aria-pressed="${activeSize === value}" aria-label="${label}: ${letter}">${letter}</button></ui-button>`).join('')}
+  </div></div>`;
+}
+
 function renderTextEditor() {
   const panel = $('#text-editor');
   const page = project.pages[selected];
   if (textEditorPage?.page === page && textEditorPage.index === selected) return;
   textEditorPage = { page, index: selected };
   const name = PAGE_NAMES[selected];
-  const titleSize = page.titleSize < 86 ? 75 : page.titleSize > 109 ? 115 : 100;
   panel.innerHTML = `<h2>Texty</h2>
       <section class="text-page" data-text-page="${selected}" aria-labelledby="text-page-title">
         <h3 id="text-page-title">${name}</h3>
         <ui-field class="field"><ui-field-label>Nadpis<span class="sr-only"> — ${name}</span></ui-field-label><ui-textarea data-text-prop="title" default-value="${escape(page.title)}"><textarea rows="2" maxlength="160" placeholder="Nadpis"></textarea></ui-textarea></ui-field>
+        ${textSizeChoices('titleSize', 'Velikost nadpisu', page.titleSize)}
         <ui-field class="field"><ui-field-label>Popisek<span class="sr-only"> — ${name}</span></ui-field-label><ui-textarea data-text-prop="body" default-value="${escape(page.body)}"><textarea rows="3" maxlength="1600" placeholder="Přidej popisek…"></textarea></ui-textarea></ui-field>
+        ${textSizeChoices('bodySize', 'Velikost popisku', page.bodySize)}
         <p class="hint warning" data-overflow hidden>Část textu se nevejde. Zkrať ho nebo změň rozložení.</p>
         <div class="type-tools">
           ${iconChoices('Zarovnání', 'alignment', { left: ['Vlevo', 'leftAlign'], center: ['Na střed', 'centerAlign'], right: ['Vpravo', 'rightAlign'] }, page.alignment)}
           ${iconChoices('Umístění', 'titlePosition', {
             top: ['Nahoře', 'top'], middle: ['Na výšku uprostřed', 'middle'], bottom: ['Dole', 'bottom'],
           }, page.titlePosition)}
-          <div class="field">Velikost<div class="icon-group" role="group" aria-label="Velikost textu">
-            ${[[75, 'S', 'Malý'], [100, 'M', 'Střední'], [115, 'L', 'Velký']].map(([value, letter, label]) => `<ui-button><button class="icon-button" data-choice="titleSize" data-value="${value}" aria-pressed="${titleSize === value}" aria-label="${label} text" title="${label} text">${letter}</button></ui-button>`).join('')}
-          </div></div>
         </div>
       </section>`;
 }
 
 function renderPreview() {
+  stopStickerDrag?.();
+  stopStickerDrag = undefined;
+  stickerDrag = undefined;
   const paper = PAPERS[project.paper];
   const element = $('#preview');
   $('.studio').style.setProperty('--page-ratio', `${paper.width / 4} / ${paper.height / 2}`);
@@ -195,6 +207,16 @@ function paint() {
   const paper = PAPERS[project.paper];
   const maxWidth = 900;
   const assets = { photos, stickers };
+  let previewProject = project;
+  if (stickerDrag) {
+    const { source, target, original, draft } = stickerDrag;
+    previewProject = { ...project, pages: project.pages.map((page, index) => {
+      if (index !== source && index !== target) return page;
+      const placed = page.stickers.filter(sticker => sticker !== original);
+      if (index === target) placed.push(draft);
+      return { ...page, stickers: placed };
+    }) };
+  }
   for (const canvas of document.querySelectorAll('canvas[data-page]')) {
     const thumbnail = canvas.closest('.rail-art');
     const width = Math.min(thumbnail ? 200 : maxWidth, Math.max(thumbnail ? 75 : 280, Math.round(canvas.clientWidth * devicePixelRatio)));
@@ -209,7 +231,8 @@ function paint() {
       const label = pageCardLabel(index);
       if (card.getAttribute('aria-label') !== label) card.setAttribute('aria-label', label);
     }
-    const overflow = drawPage(canvas.getContext('2d'), project, index, width, height, paper, assets, view === 'grid' || view === 'edit');
+    const overflow = drawPage(canvas.getContext('2d'), previewProject, index, width, height, paper, assets, view === 'grid' || view === 'edit');
+    canvas.classList.toggle('has-stickers', Boolean(card && project.pages[index].stickers.length));
     if (canvas.closest('.stage-pages')) {
       const areas = photoDragAreas(project, index, width, height, paper, photos);
       canvas.classList.toggle('can-pan', areas.some(area => Math.max(Math.abs(area.travelX), Math.abs(area.travelY)) > 0.5));
@@ -259,11 +282,9 @@ function fontMarkup(key, label) {
 }
 
 function renderTypography() {
-  const gap = project.typography.titleGap;
   $('#project-type').innerHTML = `
     ${fontMarkup('headlineFont', 'Písmo nadpisů')}
-    ${fontMarkup('bodyFont', 'Písmo popisků a textů')}
-    <label class="field"><span class="range-caption">Mezera pod nadpisem <output id="title-gap-output">${gap} mm</output></span><input type="range" min="0" max="12" value="${gap}" id="title-gap" aria-valuetext="${gap} mm"></label>`;
+    ${fontMarkup('bodyFont', 'Písmo popisků a textů')}`;
 }
 
 function renderStickerControls(page) {
@@ -271,13 +292,15 @@ function renderStickerControls(page) {
     const name = STICKERS[sticker.asset];
     return `<li class="sticker-row" data-sticker-index="${index}">
       <img src="${stickerUrl(sticker.asset)}" alt="${name}" title="${name}">
-      <select aria-label="${name}: pozice" data-sticker-prop="position">${options(stickerPositions, sticker.position)}</select>
+      <select aria-label="${name}: pozice" data-sticker-prop="position">${sticker.x === undefined
+        ? options(stickerPositions, sticker.position)
+        : `<option selected disabled>Vlastní</option>${options(stickerPositions)}`}</select>
       <select aria-label="${name}: velikost" data-sticker-prop="size">${options(stickerSizes, sticker.size)}</select>
       <button class="icon-button" data-remove-sticker aria-label="Odebrat nálepku: ${name}">${icon('close', 13)}</button></li>`;
   });
   return `<div class="inspector-block">
     <ui-button><button class="button subtle" id="open-stickers">${icon('sticker')} Přidat nálepku</button></ui-button>
-    ${rows.length ? `<ul class="sticker-list" aria-label="Nálepky na stránce">${rows.join('')}</ul>` : ''}
+    ${rows.length ? `<p class="hint">Nálepky můžeš táhnout přímo v náhledu.</p><ul class="sticker-list" aria-label="Nálepky na stránce">${rows.join('')}</ul>` : ''}
   </div>`;
 }
 
@@ -312,7 +335,6 @@ function renderProjectTextStyle() {
 
 function renderInspector() {
   const dockMain = $('#dock-main');
-  const finePanOpen = dockMain.querySelector('.crop-details')?.open;
   const page = project.pages[selected];
   const spread = spreadFor(project, selected);
   const spreadOwner = spread && spreadPhotoPage(spread);
@@ -337,26 +359,21 @@ function renderInspector() {
     ${!spread && sourcePhotos.length < MAX_PAGE_PHOTOS ? `<ui-button><button class="upload ${page.photo ? 'add-more-photos' : ''}" id="add-page-photos" title="Přidat fotky na tuto stránku">${icon('plus')} <span class="${page.photo ? 'sr-only' : ''}">Přidat fotky na stránku</span></button></ui-button>` : ''}
     </div>
     ${page.photo ? `<div class="photo-tools">
-      <label class="icon-button upload-icon" title="Vyměnit vybranou fotku">${icon('upload')} <span class="sr-only">Vyměnit vybranou fotku</span><input type="file" id="replace-photo" accept="image/*"></label>
-      <button class="icon-button" data-remove-photo aria-label="Odebrat vybranou fotku" title="Odebrat vybranou fotku">${icon('close')}</button>
-      <button class="icon-button" data-reset-photo aria-label="Obnovit výřez" title="Obnovit výřez">${icon('reset')}</button>
-      ${canSpread ? `<button class="icon-button" data-choice="spread" data-value="${!page.spread}" aria-pressed="${page.spread}" aria-label="${selected === 0 ? 'Fotka přes obě obálky' : 'Fotka přes celou dvoustranu'}" title="${selected === 0 ? 'Fotka přes obě obálky' : 'Fotka přes celou dvoustranu'}">${icon('split')}</button>` : ''}
+      <label class="icon-button choice-labeled upload-icon">${icon('upload')} Vyměnit fotku<input type="file" id="replace-photo" accept="image/*"></label>
+      <ui-button><button class="icon-button choice-labeled" data-remove-photo>${icon('close')} Odebrat fotku</button></ui-button>
+      <ui-button><button class="icon-button choice-labeled" data-reset-photo>${icon('reset')} Obnovit výřez</button></ui-button>
+      ${canSpread ? `<ui-button><button class="icon-button choice-labeled" data-choice="spread" data-value="${!page.spread}" aria-pressed="${page.spread}">${icon('split')} ${selected === 0 ? 'Přes obě obálky' : 'Přes dvoustranu'}</button></ui-button>` : ''}
     </div>` : ''}
     </div>
     ${page.photo ? `<div class="photo-controls">
       ${spread && sourcePhotos.length > 1 ? '<p class="hint">Dvoustrana používá první fotku. Ostatní se zobrazí po vypnutí.</p>' : ''}
-      ${iconChoices('Vybraná fotka', 'fit', { cover: ['Vyplnit výřez', 'crop'], contain: ['Zobrazit celou fotku', 'contain'] }, crop.fit)}
+      ${iconChoices('Vybraná fotka', 'fit', { cover: ['Vyplnit výřez', 'crop'], contain: ['Celá fotka', 'contain'] }, crop.fit, true)}
       <div class="field">Okraje<div class="icon-group" role="group" aria-label="Okraje fotek">
-        <button class="icon-button" data-choice="photoEdge" data-value="${!edge}" aria-pressed="${edge}" aria-label="Okraj kolem fotek" title="Okraj kolem fotek">${icon('contain')}</button>
-        ${sourcePhotos.length > 1 && !spread ? `<button class="icon-button" data-choice="photoGap" data-value="${!page.photoGap}" aria-pressed="${page.photoGap}" aria-label="Mezery mezi fotkami" title="Mezery mezi fotkami">${icon('split')}</button>` : ''}
-        <button class="icon-button" data-fill-paper aria-pressed="${Boolean(fillsPaper)}" aria-label="Vyplnit celý papír" title="Vyplnit celý papír">${icon('layoutFull')}</button>
+        <ui-button><button class="icon-button choice-labeled" data-choice="photoEdge" data-value="${!edge}" aria-pressed="${edge}">${icon('contain')} Okraj kolem fotek</button></ui-button>
+        ${sourcePhotos.length > 1 && !spread ? `<ui-button><button class="icon-button choice-labeled" data-choice="photoGap" data-value="${!page.photoGap}" aria-pressed="${page.photoGap}">${icon('split')} Mezery mezi fotkami</button></ui-button>` : ''}
+        <ui-button><button class="icon-button choice-labeled" data-fill-paper aria-pressed="${Boolean(fillsPaper)}">${icon('layoutFull')} Vyplnit celý papír</button></ui-button>
       </div></div>
       <label class="field">Přiblížení <input type="range" min="100" max="250" value="${crop.zoom}" data-crop="zoom"></label>
-      <details class="inspector-details crop-details" ${finePanOpen ? 'open' : ''}>
-        <summary>Jemný posun</summary>
-        <label class="field">Posun vodorovně <input type="range" min="-100" max="100" value="${crop.panX}" data-crop="panX"></label>
-        <label class="field">Posun svisle <input type="range" min="-100" max="100" value="${crop.panY}" data-crop="panY"></label>
-      </details>
     </div>` : '<p class="hint">Fotky můžeš přetáhnout přímo do náhledu.</p>'}
   </div>`;
   const pages = pagesOnDesk();
@@ -528,10 +545,11 @@ function renderFontList() {
   $('#font-next').disabled = start + limit >= entries.length;
 }
 
-function startPhotoDrag(event) {
+function startCanvasDrag(event) {
   draggedCard = undefined;
-  const canvas = event.target.closest('.stage-pages canvas.can-pan');
+  const canvas = event.target.closest('[data-select-page] canvas');
   if (!canvas || !event.isPrimary || event.button !== 0) return;
+  if (startStickerDrag(event, canvas) || !canvas.classList.contains('can-pan')) return;
   const bounds = canvas.getBoundingClientRect();
   const x = event.clientX - bounds.left;
   const y = event.clientY - bounds.top;
@@ -544,6 +562,62 @@ function startPhotoDrag(event) {
     panX: area.crop.panX, panY: area.crop.panY, pointer: event.pointerId, moved: false,
   };
   canvas.setPointerCapture(event.pointerId);
+}
+
+function startStickerDrag(event, canvas) {
+  const source = Number(canvas.dataset.page);
+  const page = project.pages[source];
+  if (!page.stickers.length) return false;
+  const paper = PAPERS[project.paper];
+  const bounds = canvas.getBoundingClientRect();
+  const x = (event.clientX - bounds.left) * canvas.width / bounds.width;
+  const y = (event.clientY - bounds.top) * canvas.height / bounds.height;
+  const margin = SAFE_MM * canvas.width / (paper.width / 4);
+  for (const original of page.stickers.toReversed()) {
+    const image = stickers.get(original.asset);
+    if (!image) continue;
+    const box = stickerBox(original, image, canvas.width, canvas.height, margin);
+    if (x < box.x || x > box.x + box.w || y < box.y || y > box.y + box.h) continue;
+    const grabX = (x - box.x) / box.w;
+    const grabY = (y - box.y) / box.h;
+    let destination = canvas;
+    const clamp = value => Math.max(0, Math.min(1, value));
+    stopStickerDrag?.();
+    stopStickerDrag = bindDrag(canvas, event, {
+      threshold: 4,
+      cancelOnEscape: true,
+      onStart: () => { canvas.classList.add('panning'); },
+      onMove: ({ x, y }) => {
+        destination = document.elementFromPoint(x, y)?.closest('#preview [data-select-page] canvas') ?? destination;
+        const bounds = destination.getBoundingClientRect();
+        const { width, height } = destination;
+        const { w, h } = stickerBox(original, image, width, height, 0);
+        const left = (x - bounds.left) * width / bounds.width - grabX * w;
+        const top = (y - bounds.top) * height / bounds.height - grabY * h;
+        stickerDrag = {
+          source, target: Number(destination.dataset.page), original,
+          draft: { ...original, x: clamp(left / (width - w)), y: clamp(top / (height - h)) },
+        };
+        schedulePaint();
+      },
+      onEnd: (_event, canceled) => {
+        const placement = stickerDrag;
+        stickerDrag = undefined;
+        stopStickerDrag = undefined;
+        canvas.classList.remove('panning');
+        if (!placement) return;
+        schedulePaint();
+        const index = page.stickers.indexOf(original);
+        if (canceled || project.pages[source] !== page || index < 0) return;
+        page.stickers.splice(index, 1);
+        project.pages[placement.target].stickers.push(placement.draft);
+        markChanged();
+        selectPage(placement.target);
+      },
+    });
+    return true;
+  }
+  return false;
 }
 
 function movePhotoDrag(event) {
@@ -571,11 +645,6 @@ function finishPhotoDrag(event) {
   if (index >= 0 && index !== activePhoto) {
     activePhoto = index;
     renderInspector();
-  } else if (index >= 0) {
-    for (const axis of ['panX', 'panY']) {
-      const input = $(`input[data-crop="${axis}"]`);
-      if (input) input.value = Math.round(crop[axis]);
-    }
   }
   markChanged();
 }
@@ -723,6 +792,13 @@ function wireEvents() {
     markChanged();
     schedulePaint();
   });
+  const gap = $('#title-gap');
+  gap.format = { style: 'unit', unit: 'millimeter' };
+  gap.addEventListener('valuechange', ({ detail }) => {
+    setTypography(project, 'titleGap', detail.value);
+    markChanged();
+    schedulePaint();
+  });
   const textSettings = $('#project-text-style');
   textSettings.addEventListener('click', event => {
     const button = event.target.closest('button');
@@ -796,7 +872,7 @@ function wireEvents() {
     }
   });
   const preview = $('#preview');
-  preview.addEventListener('pointerdown', startPhotoDrag);
+  preview.addEventListener('pointerdown', startCanvasDrag);
   preview.addEventListener('pointermove', movePhotoDrag);
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) preview.addEventListener(type, finishPhotoDrag);
   bindFileDrop(preview, '[data-select-page]');
@@ -842,10 +918,7 @@ function wireEvents() {
     const button = event.target.closest('button[data-choice]');
     if (!button) return;
     const { choice, value } = button.dataset;
-    if (choice === 'titleSize') {
-      project.pages[selected].bodySize = Number(value);
-      changePage(choice, Number(value));
-    } else changePage(choice, value);
+    changePage(choice, choice.endsWith('Size') ? Number(value) : value);
     for (const option of button.closest('.icon-group').querySelectorAll('[data-choice]')) {
       option.setAttribute('aria-pressed', String(option === button));
     }
@@ -888,7 +961,14 @@ function wireEvents() {
       renderInspector();
       $(`[data-prop="${target.dataset.prop}"]`)?.focus({ preventScroll: true });
     } else if (target.dataset.stickerProp) {
-      project.pages[selected].stickers[Number(target.closest('[data-sticker-index]').dataset.stickerIndex)][target.dataset.stickerProp] = target.value;
+      const sticker = project.pages[selected].stickers[Number(target.closest('[data-sticker-index]').dataset.stickerIndex)];
+      const prop = target.dataset.stickerProp;
+      sticker[prop] = target.value;
+      if (prop === 'position') {
+        delete sticker.x;
+        delete sticker.y;
+        target.querySelector('option:disabled')?.remove();
+      }
       markChanged();
       schedulePaint();
     } else if (target.id === 'replace-photo' && target.files[0]) {
@@ -1020,15 +1100,6 @@ function wireEvents() {
     setTypography(project, key, { ...project.typography[key], variant: target.value });
     markChanged();
     void updateAssets();
-  });
-  $('#project-type').addEventListener('input', ({ target }) => {
-    if (target.id !== 'title-gap') return;
-    setTypography(project, 'titleGap', Number(target.value));
-    const label = `${target.value} mm`;
-    $('#title-gap-output').value = label;
-    target.setAttribute('aria-valuetext', label);
-    markChanged();
-    schedulePaint();
   });
   function resetFontList() {
     fontPage = 0;
