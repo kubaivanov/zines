@@ -1,7 +1,7 @@
 import './style.css';
 import './editor-ui.js';
 import { bindDrag } from '@ui-sdk/core';
-import { canvasFont, FONT_BY_FAMILY, FONTS, loadFont, loadProjectFonts, PICKS } from './fonts.js';
+import { canvasFont, FONT_BY_FAMILY, FONTS, FONT_PRESETS, loadFont, loadProjectFonts, PICKS } from './fonts.js';
 import { PAPERS, SAFE_MM, SPREADS } from './geometry.js';
 import { icon } from './icons.js';
 import { appearanceMarkup, escape, iconChoices, options, studioMarkup } from './interface.js';
@@ -327,9 +327,23 @@ function fontMarkup(key, label) {
 }
 
 function renderTypography() {
+  const matches = preset => preset.headline.family === project.typography.headlineFont.family &&
+    preset.body.family === project.typography.bodyFont.family;
   $('#project-type').innerHTML = `
-    ${fontMarkup('headlineFont', 'Písmo nadpisů')}
-    ${fontMarkup('bodyFont', 'Písmo popisků a textů')}`;
+    <div class="font-presets">
+      <div class="section-kicker">PŘIPRAVENÉ DVOJICE</div>
+      <div class="font-preset-grid" role="group" aria-label="Připravené dvojice písem">
+        ${FONT_PRESETS.map(preset => `<button type="button" class="font-preset" data-preset="${preset.id}" aria-pressed="${matches(preset)}" title="${escape(preset.description)}">
+          <strong>${escape(preset.headline.family)}</strong><span>+ ${escape(preset.body.family)}</span>
+          <small>${escape(preset.description)}</small>
+        </button>`).join('')}
+      </div>
+    </div>
+    <div class="font-manual">
+      <div class="section-kicker">VLASTNÍ VOLBA</div>
+      ${fontMarkup('headlineFont', 'Písmo nadpisů')}
+      ${fontMarkup('bodyFont', 'Písmo popisků a textů')}
+    </div>`;
 }
 
 function renderStickerControls(page) {
@@ -1152,6 +1166,18 @@ function wireEvents() {
     $('#type-dialog').showModal();
   });
   $('#project-type').addEventListener('click', event => {
+    const presetButton = event.target.closest('[data-preset]');
+    if (presetButton) {
+      const preset = FONT_PRESETS.find(item => item.id === presetButton.dataset.preset);
+      if (!preset) return;
+      setTypography(project, 'headlineFont', { ...preset.headline });
+      setTypography(project, 'bodyFont', { ...preset.body });
+      markChanged();
+      renderTypography();
+      $(`[data-preset="${preset.id}"]`)?.focus();
+      void updateAssets();
+      return;
+    }
     const button = event.target.closest('[data-font-target]');
     if (!button) return;
     fontTarget = button.dataset.fontTarget;

@@ -248,16 +248,20 @@ function photoBox(project, index, width, height, paper, reserve = 0) {
   const { layout, title, body, photoEdge } = page;
   if (layout === 'text') return null;
   const inset = (photoEdge ?? layout !== 'full') ? border : 0;
+  // With photo gutters on, the block breathes more above and below than at
+  // the sides, which keeps the grid from looking square.
+  const gutter = pagePhotos(page).length > 1 && hasPhotoGap(page);
+  const insetY = gutter ? inset * 1.5 : inset;
   const horizontal = { x: inset, w: width - 2 * inset };
   const hasText = title.trim() || (pagePhotos(page).length < 2 && body.trim());
   let box;
-  if (layout === 'full' || effectiveTextMode(project, page) === 'overlay' || !hasText) box = { ...horizontal, y: inset, h: height - 2 * inset };
+  if (layout === 'full' || effectiveTextMode(project, page) === 'overlay' || !hasText) box = { ...horizontal, y: insetY, h: height - 2 * insetY };
   else if (layout === 'editorial') {
-    const y = margin + innerHeight * 0.53;
-    box = { ...horizontal, y, h: height - inset - y };
+    const y = Math.max(insetY, margin + innerHeight * 0.53);
+    box = { ...horizontal, y, h: height - insetY - y };
   } else {
     const ratio = layout === 'poster' ? 0.49 : 0.67;
-    box = { ...horizontal, y: inset, h: margin + innerHeight * ratio - inset };
+    box = { ...horizontal, y: insetY, h: margin + innerHeight * ratio - insetY };
   }
   if (!reserve) return box;
   return page.titlePosition === 'bottom'

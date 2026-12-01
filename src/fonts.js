@@ -5,6 +5,45 @@ export const FONTS = catalog.map(([family, category, czech, variants]) => ({ fam
 export const FONT_BY_FAMILY = new Map(FONTS.map(font => [font.family, font]));
 export const PICKS = ['Fraunces', 'Special Elite', 'IBM Plex Mono', 'Space Grotesk', 'Bebas Neue', 'Abril Fatface', 'Playfair Display', 'Caveat', 'Courier Prime', 'Syne'];
 
+export const FONT_PRESETS = [
+  {
+    id: 'archivo-jost', description: 'Plakátový titulek a čistý geometrický text',
+    headline: { family: 'Archivo Black', variant: '400' }, body: { family: 'Jost', variant: '400' },
+  },
+  {
+    id: 'oswald-courier', description: 'Úzký titulek, psací stroj na popisky',
+    headline: { family: 'Oswald', variant: '500' }, body: { family: 'Courier Prime', variant: '400' },
+  },
+  {
+    id: 'playfair-barlow', description: 'Elegantní patky nad úzkým bezpatkovým textem',
+    headline: { family: 'Playfair Display', variant: '800' }, body: { family: 'Barlow Condensed', variant: '400' },
+  },
+  {
+    id: 'barlow-jost', description: 'Úzký titulek, neutrální tělo stránky',
+    headline: { family: 'Barlow Condensed', variant: '700' }, body: { family: 'Jost', variant: '400' },
+  },
+  {
+    id: 'coda-cutive', description: 'Tlustý geometrický titulek a psací stroj',
+    headline: { family: 'Coda', variant: '800' }, body: { family: 'Cutive', variant: '400' },
+  },
+  {
+    id: 'elite-courier', description: 'Dvě psací stroje, zinová klasika',
+    headline: { family: 'Special Elite', variant: '400' }, body: { family: 'Courier Prime', variant: '400' },
+  },
+  {
+    id: 'syncopate-barlow', description: 'Široká techno kapitálka nad úzkým textem',
+    headline: { family: 'Syncopate', variant: '700' }, body: { family: 'Barlow Condensed', variant: '500' },
+  },
+  {
+    id: 'pressstart-cutive', description: 'Pixelový titulek a psací stroj',
+    headline: { family: 'Press Start 2P', variant: '400' }, body: { family: 'Cutive Mono', variant: '400' },
+  },
+  {
+    id: 'fraunces-plex', description: 'Výchozí dvojice dílny',
+    headline: { family: 'Fraunces', variant: '800' }, body: { family: 'IBM Plex Mono', variant: '400' },
+  },
+];
+
 const stylesheets = new Map();
 
 export function canvasFont({ family, variant }, size, fallback = 'serif') {
