@@ -42,6 +42,7 @@ export function onboardingMarkup() {
         <header class="landing-bar">
           <span class="brand"><span>zines</span></span>
           <span class="landing-tag">ziny z jednoho archu</span>
+          <button type="button" class="button subtle" id="landing-open-editor">Otevřít editor ${icon('arrow')}</button>
         </header>
         <div class="landing-main">
           <section class="landing-copy">
@@ -76,6 +77,7 @@ export function setupOnboarding(onStart) {
   const start = document.querySelector('#start-dialog');
   const year = document.querySelector('#year-dialog');
   const resume = document.querySelector('#resume-zine');
+  const openEditor = document.querySelector('#landing-open-editor');
   const resetFold = setupFoldDemo(start);
   const gallery = start.querySelector('#zine-grid');
   const previous = start.querySelector('[data-grid-scroll="-1"]');
@@ -124,7 +126,7 @@ export function setupOnboarding(onStart) {
     }).join('');
   }
 
-  resume.addEventListener('click', () => start.close());
+  for (const button of [resume, openEditor]) button.addEventListener('click', () => start.close());
   start.addEventListener('cancel', event => { if (!canCloseStart) event.preventDefault(); });
   openYear.addEventListener('click', () => { render(); year.showModal(); });
   year.addEventListener('close', () => {
