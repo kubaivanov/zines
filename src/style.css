@@ -269,10 +269,14 @@ button.page-card:hover { border-color: var(--ink); }
 .photo-thumb span { position: absolute; right: 2px; bottom: 2px; border-radius: 2px; background: #171716d9; color: white; font: 9px/1.1 var(--mono); padding: 1px 3px; }
 .photo-tools .upload { width: 100%; margin: 0; min-height: 34px; }
 .upload-icon:focus-within { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
-.type-tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
-.text-page .type-tools { justify-content: flex-start; column-gap: 12px; }
+.text-group { padding: 9px 0 2px; border-top: 1px dashed var(--line); }
+.text-group:first-of-type { border-top: 0; padding-top: 2px; }
+.text-group h4 { margin: 0 0 7px; font: 10px/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.text-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2px 12px; }
+.text-row > .field { margin: 0 0 8px; }
+.text-row > .text-colors { margin: 0 0 8px; }
 .text-page .text-size { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; }
-.text-page > .color-chip, .text-page > .text-colors { margin-bottom: 12px; }
+.text-page .text-size .field-label { font-size: 11px; }
 .text-page .text-colors .button, .caption-photo { min-height: 28px; padding: 3px 6px; font-size: 11px; }
 .text-page .button[aria-pressed=true] { color: #fff; background: var(--ink); }
 .text-styles { margin-bottom: 12px; }

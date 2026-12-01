@@ -4,7 +4,8 @@ import { DEFAULT_TEXT_STYLE, effectiveTextMode, hasPhotoGap, pageBackground, pag
 import { drawStickers } from './stickers.js';
 
 const pictures = new WeakMap();
-const PHOTO_TEXT_GAP_MM = 4;
+const TEXT_INSET_MM = 3;
+const CAPTION_INSET_MM = 1.2;
 
 export function decodePhoto(blob) {
   if (!pictures.has(blob)) {
@@ -220,7 +221,7 @@ function photoBox(project, index, width, height, paper) {
   if (layout === 'text') return null;
   const inset = (photoEdge ?? layout !== 'full') ? border : 0;
   const horizontal = { x: inset, w: width - 2 * inset };
-  const hasText = title.trim() || (!page.photo && body.trim());
+  const hasText = title.trim() || (pagePhotos(page).length < 2 && body.trim());
   if (layout === 'full' || effectiveTextMode(project, page) === 'overlay' || !hasText) return { ...horizontal, y: inset, h: height - 2 * inset };
   if (layout === 'editorial') {
     const y = margin + innerHeight * 0.53;
@@ -251,38 +252,41 @@ function photoTiles(project, index, box, scale, snapX = x => x, snapY = y => y) 
   return [...row(0, top, box.y, seam - box.y), ...row(top, images.length - top, seam + gap, box.y + box.h - seam - gap)];
 }
 
-function captionLayout(ctx, project, page, source, tile, image, width, scale, bordered, sharedBand) {
+function captionLayout(ctx, project, page, source, tile, image, width, scale, bordered) {
   const { crop, box } = tile;
   const caption = source.body?.trim();
   if (!caption) return null;
   const position = source.captionPosition ?? 'auto';
   const below = bordered && position === 'auto';
-  const pad = 1.5 * scale;
   const size = width * 0.068 * page.bodySize / 100;
+  // The border setting is the gutter around type too: the caption sits inside
+  // the photo's border, on the canvas edge when the photo fills the paper.
+  const edgePad = Math.max(project.photoBorderMm, CAPTION_INSET_MM) * scale;
+  const gapPad = Math.min(edgePad, size * 0.9);
   const background = pageBackground(page);
   const color = page.captionColor ?? (below && luminance(background) > 145 ? '#171717' : '#ffffff');
   const style = textStyle({ ...project.textStyle, color }, !below, background);
   const face = pageTypography(page, project.typography).bodyFont;
-  const room = Math.max(0, box.h - 2 * pad);
-  let photoFrame = sharedBand ? { ...box, h: box.h - sharedBand } : box;
-  if (below && !sharedBand) {
+  const room = Math.max(0, box.h - gapPad - edgePad);
+  let photoFrame = box;
+  if (below) {
     const visibleWidth = Math.min(box.w, width, imageRect(image, crop, box).width);
-    const band = measureTextBlock(ctx, caption, face, Math.max(1, visibleWidth - 2 * pad),
+    const band = measureTextBlock(ctx, caption, face, Math.max(1, visibleWidth - 2 * edgePad),
       Math.min(room, box.h * 0.38), size, false, style.effect);
-    photoFrame = { ...box, h: box.h - band.height - 2 * pad };
+    photoFrame = { ...box, h: box.h - band.height - gapPad - edgePad };
   }
   const imageArea = imageRect(image, crop, photoFrame);
   const left = Math.max(photoFrame.x, imageArea.x, 0);
   const right = Math.min(photoFrame.x + photoFrame.w, imageArea.x + imageArea.width, width);
   const top = Math.max(photoFrame.y, imageArea.y);
   const bottom = Math.min(photoFrame.y + photoFrame.h, imageArea.y + imageArea.height);
-  const textWidth = Math.max(1, right - left - 2 * pad);
-  const textHeight = below ? box.y + box.h - bottom - 2 * pad : bottom - top - 2 * pad;
+  const textWidth = Math.max(1, right - left - 2 * edgePad);
+  const textHeight = below ? box.y + box.h - bottom - gapPad - edgePad : bottom - top - 2 * edgePad;
   const block = measureTextBlock(ctx, caption, face, textWidth, Math.max(0, textHeight), size, false, style.effect);
   const offset = Math.max(0, textHeight - block.height);
-  const y = below ? bottom + pad : top + pad +
+  const y = below ? bottom + gapPad : top + edgePad +
     (position === 'top' ? 0 : position === 'middle' ? offset / 2 : offset);
-  return { photoFrame, block, style, textBox: { x: left + pad, y, w: textWidth } };
+  return { photoFrame, block, style, textBox: { x: left + edgePad, y, w: textWidth } };
 }
 
 function visiblePhotoTiles(ctx, project, index, width, height, paper, photos, box) {
@@ -293,19 +297,16 @@ function visiblePhotoTiles(ctx, project, index, width, height, paper, photos, bo
   const scale = width / (paper.width / 4);
   const transform = ctx.getTransform();
   const snap = (value, factor, offset) => (Math.round(value * factor + offset) - offset) / factor;
-  // Both halves of a spread must keep the same crop even when only one has a caption.
-  const sharedBand = spread && bordered && spread.some(side => {
-    const page = project.pages[side];
-    return page.body.trim() && (page.captionPosition ?? 'auto') === 'auto';
-  }) ? Math.min(box.h * 0.26, 8 * scale) : 0;
-  return photoTiles(project, index, box, scale, x => snap(x, transform.a, transform.e), y => snap(y, transform.d, transform.f))
-    .map(tile => {
-      const image = photos.get(tile.crop.photo);
-      const caption = image && captionLayout(ctx, project, page, spread ? page : tile.crop,
-        tile, image, width, scale, bordered, sharedBand);
-      const photoFrame = caption?.photoFrame ?? (sharedBand ? { ...tile.box, h: tile.box.h - sharedBand } : tile.box);
-      return { ...tile, image, photoFrame, caption };
-    });
+  const list = photoTiles(project, index, box, scale, x => snap(x, transform.a, transform.e), y => snap(y, transform.d, transform.f));
+  // A single photo keeps its caption with the page text; only a grid of photos
+  // puts a caption under each one.
+  const perPhoto = list.length > 1;
+  return list.map(tile => {
+    const image = photos.get(tile.crop.photo);
+    const caption = perPhoto && image && captionLayout(ctx, project, page, spread ? page : tile.crop,
+      tile, image, width, scale, bordered);
+    return { ...tile, image, photoFrame: caption?.photoFrame ?? tile.box, caption };
+  });
 }
 
 export function photoDragAreas(ctx, project, index, width, height, paper, photos) {
@@ -357,18 +358,22 @@ export function drawPage(ctx, project, index, width, height, paper, assets, show
   drawStickers(ctx, page, width, height, margin, assets.stickers);
   for (const { block, style, textBox } of captions) drawTextBlock(ctx, block, page.alignment, textBox, style);
   const captionOverflow = captions.some(({ block }) => block.overflow);
-  const pageBody = tiles.length ? '' : page.body;
+  const pageBody = tiles.length > 1 ? '' : page.body;
   if (!page.title.trim() && !pageBody.trim()) return captionOverflow;
   const typography = pageTypography(page, project.typography);
   const overlay = box && (effectiveTextMode(project, page) === 'overlay' || spread || page.layout === 'full');
   const hasPhoto = overlay && assets.photos.has(project.pages[spread ? spreadPhotoPage(spread) : index].photo);
   const style = textStyle({ ...project.textStyle, color: page.titleColor ?? DEFAULT_TEXT_STYLE.color }, hasPhoto, background);
-  const photoTextGap = PHOTO_TEXT_GAP_MM * scale;
-  const textWidth = width - 2 * margin;
-  const textStart = box && !overlay && page.layout !== 'editorial' ? box.y + box.h + photoTextGap : margin;
+  // Text keeps the same gutter as the photo border, so the border setting
+  // controls the margin around type too, both on and off the photo.
+  const textInset = Math.max(project.photoBorderMm, TEXT_INSET_MM) * scale;
+  const photoTextGap = textInset;
+  const textMargin = Math.max(margin, textInset);
+  const textWidth = width - 2 * textMargin;
+  const textStart = box && !overlay && page.layout !== 'editorial' ? box.y + box.h + photoTextGap : textMargin;
   const textEnd = box && page.layout === 'editorial' && !overlay
     ? box.y - photoTextGap
-    : height - margin;
+    : height - textMargin;
   const available = Math.max(0, textEnd - textStart);
   const titleScale = { poster: 0.25, editorial: 0.19, photo: 0.19, text: 0.20, full: 0.22 }[page.layout];
   const gap = page.title.trim() && pageBody.trim() ? typography.titleGap * scale : 0;
@@ -381,8 +386,8 @@ export function drawPage(ctx, project, index, width, height, paper, assets, show
   const leftOver = Math.max(0, available - title.height - gap - body.height);
   const offset = page.titlePosition === 'bottom' ? leftOver : page.titlePosition === 'middle' ? leftOver / 2 : 0;
   const y = textStart + offset;
-  drawTextBlock(ctx, title, page.alignment, { x: margin, y, w: textWidth }, style);
-  drawTextBlock(ctx, body, page.alignment, { x: margin, y: y + title.height + gap, w: textWidth }, bodyStyle);
+  drawTextBlock(ctx, title, page.alignment, { x: textMargin, y, w: textWidth }, style);
+  drawTextBlock(ctx, body, page.alignment, { x: textMargin, y: y + title.height + gap, w: textWidth }, bodyStyle);
   return title.overflow || body.overflow || captionOverflow;
 }
 

@@ -119,11 +119,19 @@ function pagesOnDesk() {
   return spread?.includes(0) ? spread : book.find(pages => pages.includes(selected));
 }
 
-function textSizeChoices(key, label, size) {
+function textSizeChoices(key, label, size, context) {
   const activeSize = size < 86 ? 75 : size > 109 ? 115 : 100;
-  return `<div class="field text-size">${label}<div class="icon-group" role="group" aria-label="${label}">
-    ${[[75, 'S'], [100, 'M'], [115, 'L']].map(([value, letter]) => `<ui-button><button type="button" class="icon-button" data-choice="${key}" data-value="${value}" aria-pressed="${activeSize === value}" aria-label="${label}: ${letter}">${letter}</button></ui-button>`).join('')}
+  const name = `Velikost ${context}`;
+  return `<div class="field text-size"><span class="field-label">${label}</span><div class="icon-group" role="group" aria-label="${name}">
+    ${[[75, 'S'], [100, 'M'], [115, 'L']].map(([value, letter]) => `<ui-button><button type="button" class="icon-button" data-choice="${key}" data-value="${value}" aria-pressed="${activeSize === value}" aria-label="${name}: ${letter}" title="${name}: ${letter}">${letter}</button></ui-button>`).join('')}
   </div></div>`;
+}
+
+function colorChoices(key, label, value, autoKey) {
+  return `<div class="text-colors">
+    <label class="color-chip"><input type="color" data-page-color="${key}" value="${escape(value)}"> ${label}</label>
+    ${autoKey ? `<ui-button><button type="button" class="button subtle" data-auto-color="${autoKey}" aria-pressed="${value === null}" aria-label="Automatická barva: ${label}">Auto</button></ui-button>` : ''}
+  </div>`;
 }
 
 function renderTextEditor() {
@@ -131,37 +139,45 @@ function renderTextEditor() {
   const page = project.pages[selected];
   const spread = spreadFor(project, selected);
   const images = page.layout === 'text' ? [] : pagePhotos(page);
-  const caption = spread ? page : images[activePhoto] ?? page;
   const count = spread ? 1 : images.length;
+  const perPhoto = count > 1;
+  const caption = perPhoto ? images[activePhoto] ?? page : page;
   if (textEditorPage?.page === page && textEditorPage.index === selected && textEditorPage.caption === caption && textEditorPage.count === count) return;
   textEditorPage = { page, index: selected, caption, count };
   const name = PAGE_NAMES[selected];
-  const captionLabel = count > 1 ? `Popisek fotky ${activePhoto + 1}` : count ? 'Popisek fotky' : 'Popisek';
+  const captionPlaceholder = perPhoto ? 'Popisek fotky…' : 'Přidej popisek…';
   panel.innerHTML = `<h2>Texty</h2>
       <section class="text-page" data-text-page="${selected}" aria-labelledby="text-page-title">
         <h3 id="text-page-title">${name}</h3>
-        <ui-field class="field"><ui-field-label>Nadpis<span class="sr-only"> — ${name}</span></ui-field-label><ui-textarea data-text-prop="title" default-value="${escape(page.title)}"><textarea rows="2" maxlength="160" placeholder="Nadpis"></textarea></ui-textarea></ui-field>
-        ${textSizeChoices('titleSize', 'Velikost nadpisu', page.titleSize)}
-        <label class="color-chip"><input type="color" data-page-color="titleColor" value="${escape(page.titleColor)}"> Barva nadpisu</label>
-        ${count > 1 ? `<div class="field">Popisky fotek<div class="icon-group" role="group" aria-label="Fotka pro popisek">
-          ${images.map((_, index) => `<ui-button><button type="button" class="button subtle caption-photo" data-caption-photo="${index}" aria-pressed="${index === activePhoto}">Fotka ${index + 1}</button></ui-button>`).join('')}
-        </div></div>` : ''}
-        <ui-field class="field"><ui-field-label>${captionLabel}<span class="sr-only"> — ${name}</span></ui-field-label><ui-textarea data-text-prop="body" default-value="${escape(caption.body ?? '')}"><textarea rows="2" maxlength="1600" placeholder="Přidej popisek…"></textarea></ui-textarea></ui-field>
-        ${textSizeChoices('bodySize', 'Velikost popisku', page.bodySize)}
-        <div class="text-colors">
-          <label class="color-chip"><input type="color" data-page-color="captionColor" value="${escape(page.captionColor ?? '#ffffff')}"> Barva popisků</label>
-          <ui-button><button type="button" class="button subtle" data-auto-caption-color aria-pressed="${page.captionColor === null}" aria-label="Automatická barva popisků">Auto</button></ui-button>
+        <div class="text-group">
+          <h4>Nadpis</h4>
+          <ui-field class="field"><ui-field-label>Nadpis<span class="sr-only"> — ${name}</span></ui-field-label><ui-textarea data-text-prop="title" default-value="${escape(page.title)}"><textarea rows="2" maxlength="160" placeholder="Nadpis"></textarea></ui-textarea></ui-field>
+          <div class="text-row">
+            ${textSizeChoices('titleSize', 'Velikost', page.titleSize, 'nadpisu')}
+            ${colorChoices('titleColor', 'Barva', page.titleColor)}
+          </div>
+          <div class="text-row">
+            ${iconChoices('Zarovnání', 'alignment', { left: ['Vlevo', 'leftAlign'], center: ['Na střed', 'centerAlign'], right: ['Vpravo', 'rightAlign'] }, page.alignment)}
+            ${iconChoices('Umístění nadpisu', 'titlePosition', {
+              top: ['Nahoře', 'top'], middle: ['Uprostřed', 'middle'], bottom: ['Dole', 'bottom'],
+            }, page.titlePosition)}
+          </div>
         </div>
-        ${count ? iconChoices('Umístění popisku', 'captionPosition', {
-          auto: ['Auto', 'typeAuto'], top: ['Nahoře', 'top'], middle: ['Uprostřed', 'middle'], bottom: ['Dole', 'bottom'],
-        }, caption.captionPosition ?? 'auto', true) : ''}
+        <div class="text-group">
+          <h4>${perPhoto ? 'Popisky fotek' : 'Popisek'}</h4>
+          ${perPhoto ? `<div class="field">Fotka<div class="icon-group" role="group" aria-label="Fotka pro popisek">
+            ${images.map((_, index) => `<ui-button><button type="button" class="button subtle caption-photo" data-caption-photo="${index}" aria-pressed="${index === activePhoto}">Fotka ${index + 1}</button></ui-button>`).join('')}
+          </div></div>` : ''}
+          <ui-field class="field"><ui-field-label>${perPhoto ? `Popisek fotky ${activePhoto + 1}` : 'Popisek'}<span class="sr-only"> — ${name}</span></ui-field-label><ui-textarea data-text-prop="body" default-value="${escape(caption.body ?? '')}"><textarea rows="2" maxlength="1600" placeholder="${captionPlaceholder}"></textarea></ui-textarea></ui-field>
+          <div class="text-row">
+            ${textSizeChoices('bodySize', 'Velikost', page.bodySize, `popisk${perPhoto ? 'ů' : 'u'}`)}
+            ${colorChoices('captionColor', 'Barva', page.captionColor, 'caption')}
+          </div>
+          ${perPhoto ? iconChoices('Umístění popisku', 'captionPosition', {
+            auto: ['Auto', 'typeAuto'], top: ['Nahoře', 'top'], middle: ['Uprostřed', 'middle'], bottom: ['Dole', 'bottom'],
+          }, caption.captionPosition ?? 'auto', true) : '<p class="hint">Popisek jde s nadpisem. Mezeru mezi nimi nastavíš v Projektu.</p>'}
+        </div>
         <p class="hint warning" data-overflow hidden>Část textu se nevejde. Zkrať ho nebo změň rozložení.</p>
-        <div class="type-tools">
-          ${iconChoices('Zarovnání', 'alignment', { left: ['Vlevo', 'leftAlign'], center: ['Na střed', 'centerAlign'], right: ['Vpravo', 'rightAlign'] }, page.alignment)}
-          ${iconChoices(count ? 'Umístění nadpisu' : 'Umístění', 'titlePosition', {
-            top: ['Nahoře', 'top'], middle: ['Na výšku uprostřed', 'middle'], bottom: ['Dole', 'bottom'],
-          }, page.titlePosition)}
-        </div>
       </section>`;
 }
 
@@ -932,8 +948,9 @@ function wireEvents() {
       $(`[data-caption-photo="${captionPhoto}"]`)?.focus({ preventScroll: true });
       return;
     }
-    if (button.hasAttribute('data-auto-caption-color')) {
-      changePage('captionColor', null);
+    if (button.dataset.autoColor) {
+      const key = button.dataset.autoColor === 'caption' ? 'captionColor' : 'titleColor';
+      changePage(key, null);
       button.setAttribute('aria-pressed', 'true');
       return;
     }
@@ -951,7 +968,7 @@ function wireEvents() {
     const key = target.dataset.pageColor;
     if (!key) return;
     changePage(key, target.value);
-    if (key === 'captionColor') $('[data-auto-caption-color]').setAttribute('aria-pressed', 'false');
+    if (key === 'captionColor') $(`[data-auto-color="caption"]`)?.setAttribute('aria-pressed', 'false');
   });
   $('#text-editor').addEventListener('valuechange', ({ target, detail }) => {
     if (!target.matches('ui-textarea[data-text-prop]')) return;
