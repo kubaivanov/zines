@@ -29,6 +29,7 @@ export function studioMarkup() {
       <div class="mast-actions">
         <label class="paper-control"><span class="sr-only">Formát papíru</span><select id="paper">${options(Object.fromEntries(Object.entries(PAPERS).map(([key, item]) => [key, item.label])))}</select></label>
         <label class="button bulk-upload" title="Přidat více fotek">${icon('upload')} <span>Přidat fotky</span><input type="file" id="bulk-photos" accept="image/*" multiple></label>
+        <button class="button subtle top-icon" id="open-type" aria-label="Typografie celého zinu" title="Typografie celého zinu">${icon('headline')} <span>Typografie</span></button>
         <button class="button subtle top-icon" id="open-project" aria-label="Projekt a šablony" title="Projekt a šablony">${icon('settings')} <span>Projekt</span></button>
         <button class="button subtle top-icon" id="open-guide" aria-label="Jak složit" title="Jak složit">${icon('help')} <span>Jak složit</span></button>
         <button class="button primary" id="export">${icon('download')} <span>Stáhnout PDF</span></button>
@@ -41,10 +42,11 @@ export function studioMarkup() {
           <h2>Projekt</h2>
           <label class="field">Název zinu <input id="project-name" maxlength="100" placeholder="Můj zin"></label>
           <label class="checkbox"><input type="checkbox" id="guides"> Značky řezu a ohybu</label>
+          <button class="button subtle" id="new-project">${icon('plus')} Nový zin</button>
         </section>
         <section class="library">
           <div class="section-kicker">02 / INSPIRACE</div>
-          <h2>Šablony</h2>
+          <h2>Vlastní šablony</h2>
           <div id="templates" class="templates"></div>
           <button class="button save-template" id="save-template">${icon('plus')} Uložit jako šablonu</button>
         </section>
@@ -61,6 +63,15 @@ export function studioMarkup() {
     <p id="toast" class="toast" role="status" hidden></p>
     <dialog id="project-dialog" aria-labelledby="project-title">
       <div class="dialog-heading"><div><div class="section-kicker">DÍLNA / NASTAVENÍ</div><h2 id="project-title">Projekt a šablony</h2></div><button class="icon-button" data-close aria-label="Zavřít">${icon('close')}</button></div>
+    </dialog>
+    <dialog id="type-dialog" aria-labelledby="type-title">
+      <div class="dialog-heading"><div><div class="section-kicker">CELÝ ZIN / 08 STRÁNEK</div><h2 id="type-title">Typografie</h2></div><button class="icon-button" data-close aria-label="Zavřít">${icon('close')}</button></div>
+      <p class="hint">Písma a mezera pod nadpisem platí pro všech osm stránek.</p>
+      <div id="project-type"></div>
+    </dialog>
+    <dialog id="sticker-dialog" aria-labelledby="sticker-title">
+      <div class="dialog-heading"><div><div class="section-kicker">PAPÍROVÉ NÁLEPKY</div><h2 id="sticker-title">Vyber nálepku</h2></div><button class="icon-button" data-close aria-label="Zavřít">${icon('close')}</button></div>
+      <div class="sticker-grid" id="sticker-grid"></div>
     </dialog>
     <dialog id="guide" aria-labelledby="guide-title">
       <div class="dialog-heading"><div><div class="section-kicker">DÍLNA / 01</div><h2 id="guide-title">Jak složit zin</h2></div><button class="icon-button" data-close aria-label="Zavřít">${icon('close')}</button></div>
@@ -86,9 +97,9 @@ export function studioMarkup() {
     </dialog>
     <dialog id="replace-dialog" aria-labelledby="replace-title">
       <form method="dialog">
-        <div class="dialog-heading"><h2 id="replace-title">Použít šablonu?</h2><button class="icon-button" value="cancel" aria-label="Zavřít">${icon('close')}</button></div>
-        <p>Nová šablona nahradí obsah tohoto zinu. Pokud si chceš současnou verzi nechat pro tisk, nejdřív si stáhni PDF.</p>
-        <div class="dialog-actions"><button class="button subtle" value="cancel" autofocus>Zrušit</button><button class="button primary" value="apply">Použít šablonu</button></div>
+        <div class="dialog-heading"><h2 id="replace-title">Nahradit rozepsaný zin?</h2><button class="icon-button" value="cancel" aria-label="Zavřít">${icon('close')}</button></div>
+        <p>Nový zin nahradí rozepsaný projekt. Pokud si ho chceš nechat pro tisk, nejdřív si stáhni PDF.</p>
+        <div class="dialog-actions"><button class="button subtle" value="cancel" autofocus>Zrušit</button><button class="button primary" value="apply">Nahradit zin</button></div>
       </form>
     </dialog>
     <dialog id="font-dialog" class="font-dialog" aria-labelledby="font-title">

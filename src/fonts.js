@@ -1,4 +1,5 @@
 import catalog from './font-catalog.json';
+import { pageTypography } from './project.js';
 
 export const FONTS = catalog.map(([family, category, czech, variants]) => ({ family, category, czech, variants }));
 export const FONT_BY_FAMILY = new Map(FONTS.map(font => [font.family, font]));
@@ -50,11 +51,11 @@ export async function loadFont(font, text) {
   }
 }
 
-export async function loadProjectFonts(pages) {
+export async function loadProjectFonts(pages, typography) {
   const fonts = new Map();
   for (const page of pages) {
-    if (page.layout === 'full') continue;
-    for (const [font, text] of [[page.headlineFont, page.title], [page.bodyFont, page.body]]) {
+    const { headlineFont, bodyFont } = pageTypography(page, typography);
+    for (const [font, text] of [[headlineFont, page.title], [bodyFont, page.body]]) {
       const key = `${font.family}/${font.variant}`;
       fonts.set(key, [font, (fonts.get(key)?.[1] ?? '') + text]);
     }

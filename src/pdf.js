@@ -1,7 +1,9 @@
 import { jsPDF } from 'jspdf';
 import { DPI, foldMarks, sheetLayout, toPixels } from './geometry.js';
 import { loadProjectFonts } from './fonts.js';
-import { drawPanel, preparePhotos, spreadFor } from './render.js';
+import { hasPageText } from './project.js';
+import { drawPanel, preparePhotos } from './render.js';
+import { prepareStickers } from './stickers.js';
 
 function panelImage(canvas) {
   return new Promise((resolve, reject) => {
@@ -47,9 +49,10 @@ function drawTestPanel(ctx, panel, width, height) {
 }
 
 export async function makePdf(project, paper, test = false) {
-  const [photos] = test ? [new Map()] : await Promise.all([
+  const [photos, stickers] = test ? [] : await Promise.all([
     preparePhotos(project.pages),
-    loadProjectFonts(project.pages.filter((_, index) => !spreadFor(project, index))),
+    prepareStickers(project.pages),
+    loadProjectFonts(project.pages.filter(hasPageText), project.typography),
   ]);
   const pdf = new jsPDF({
     orientation: 'landscape', unit: 'mm', format: [paper.width, paper.height], compress: true, precision: 12,
@@ -65,7 +68,7 @@ export async function makePdf(project, paper, test = false) {
     canvas.height = toPixels(panel.height);
     const ctx = canvas.getContext('2d', { alpha: false });
     if (test) drawTestPanel(ctx, panel, canvas.width, canvas.height);
-    else if (drawPanel(ctx, project, panel, canvas.width, canvas.height, paper, photos)) {
+    else if (drawPanel(ctx, project, panel, canvas.width, canvas.height, paper, { photos, stickers })) {
       throw new Error(`Text na straně ${panel.page + 1} se nevejde. Zkrať ho nebo zvol jiné rozložení.`);
     }
     const image = await panelImage(canvas);

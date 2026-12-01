@@ -28,6 +28,11 @@ const paths = {
   layoutFull: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 17l5-6 4 4 3-5 4 5"/>',
   settings: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>',
   reset: '<path d="M5 10a7 7 0 1 1 1 7M5 4v6h6"/>',
+  sticker: '<path d="M21 13V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8l8-8Zm0 0h-6a2 2 0 0 0-2 2v6"/><path d="m8 7 .8 2.2L11 10l-2.2.8L8 13l-.8-2.2L5 10l2.2-.8Z"/>',
+  overlay: '<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M7 16h10m-10-3h10M7 8h4"/>',
+  top: '<path d="M4 5h16M8 9h8v4H8z"/>',
+  middle: '<path d="M4 12h4m8 0h4m-12-2h8v4H8z"/>',
+  bottom: '<path d="M4 19h16m-12-8h8v4H8z"/>',
 };
 
 export function icon(name, size = 16) {

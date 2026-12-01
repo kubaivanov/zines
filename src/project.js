@@ -8,6 +8,7 @@ export const LAYOUTS = {
 
 export const PAGE_NAMES = ['Obálka', 'Strana 2', 'Strana 3', 'Strana 4', 'Strana 5', 'Strana 6', 'Strana 7', 'Zadní obálka'];
 export const DEFAULT_TITLE_GAP = 3;
+export const MAX_PAGE_PHOTOS = 4;
 
 export const THEMES = {
   paper: { label: 'Krémová', paper: '#f1e7cf', ink: '#282519', accent: '#a73825' },
@@ -20,53 +21,91 @@ export const THEMES = {
   mono: { label: 'Černobílá', paper: '#161616', ink: '#ffffff', accent: '#cccccc' },
 };
 
-const headlineFont = { family: 'Fraunces', variant: '800' };
-const bodyFont = { family: 'IBM Plex Mono', variant: '400' };
+const defaultTypography = {
+  headlineFont: { family: 'Fraunces', variant: '800' },
+  bodyFont: { family: 'IBM Plex Mono', variant: '400' },
+  titleGap: DEFAULT_TITLE_GAP,
+};
 
 function page(layout, theme, title = '', body = '', extra = {}) {
   return {
-    layout, theme, title, body, headlineFont, bodyFont,
-    alignment: 'left', titleSize: 100, bodySize: 100, titleGap: DEFAULT_TITLE_GAP,
-    photo: null, fit: 'cover', zoom: 100, panX: 0, panY: 0, spread: false,
+    layout, theme, title, body, alignment: 'left', titleMode: 'auto', titlePosition: 'top',
+    titleSize: 100, bodySize: 100, stickers: [],
+    photo: null, extraPhotos: [], photoGap: true, photoEdge: null,
+    fit: 'cover', zoom: 100, panX: 0, panY: 0, spread: false,
     ...extra,
   };
 }
 
-function photoPages(theme, interiorTheme, style = {}) {
-  return [
-    page('poster', theme, 'Můj\nfotazin', 'Vydání č. 01', { ...style, titleSize: 112 }),
-    ...Array.from({ length: 6 }, (_, index) => page(index % 3 === 1 ? 'full' : 'photo', interiorTheme, '', '', style)),
-    page('photo', theme, '', '', style),
-  ];
+const sticker = (asset, position) => ({ asset, position, size: 'small' });
+export const YEAR_TEMPLATE = {
+  id: 'year-2026', name: '2026', title: 'Můj rok 2026', theme: 'mono',
+  typography: { ...defaultTypography },
+  pages: [
+    page('full', 'mono', 'Rok\n2026', '', { titleMode: 'overlay', titlePosition: 'bottom', titleSize: 112, stickers: [sticker('sparkle', 'top-right')] }),
+    page('photo', 'paper', 'Začátek roku', '', { stickers: [sticker('star', 'top-right')] }),
+    page('full', 'mono', 'Na cestách', '', { titleMode: 'overlay', titlePosition: 'bottom', stickers: [sticker('bolt', 'top-left')] }),
+    page('editorial', 'paper', 'Lidi kolem mě', '', { stickers: [sticker('heart', 'bottom-right')] }),
+    page('full', 'mono', 'Dlouhé léto', '', { titleMode: 'overlay', titlePosition: 'top', stickers: [sticker('moon', 'bottom-right')] }),
+    page('photo', 'paper', 'Malé radosti', '', { stickers: [sticker('film', 'top-right')] }),
+    page('full', 'mono', 'Co si beru dál', '', { titleMode: 'overlay', titlePosition: 'bottom', stickers: [sticker('camera', 'top-right')] }),
+    page('poster', 'mono', 'A zase dál.', '', { stickers: [sticker('planet', 'top-right')] }),
+  ],
+};
+
+const blank = { title: 'Můj zin', pages: Array.from({ length: 8 }, () => page('photo', 'white')) };
+
+export function newProject(template = blank, paper = 'a4') {
+  return normalizeProject({
+    name: template.title, paper, guides: true,
+    typography: template.typography,
+    pages: structuredClone(template.pages),
+  });
 }
 
-export const TEMPLATES = [
-  {
-    id: 'xerox', name: 'Xerox', tag: '01 / ČERNOBÍLÁ', theme: 'mono', glyph: '▦', title: 'Můj fotazin',
-    pages: photoPages('mono', 'gray', { headlineFont: { family: 'Space Grotesk', variant: '700' } }),
-  },
-  {
-    id: 'contact-sheet', name: 'Kontaktní arch', tag: '02 / TEPLÝ PAPÍR', theme: 'orange', glyph: '▤', title: 'Můj fotazin',
-    pages: photoPages('orange', 'paper'),
-  },
-  {
-    id: 'color-film', name: 'Barevný film', tag: '03 / PASTELOVÝ', theme: 'green', glyph: 'Aa', title: 'Můj fotazin',
-    pages: photoPages('green', 'blue', { headlineFont: { family: 'Playfair Display', variant: '700i' }, bodyFont: { family: 'Space Grotesk', variant: '400' } }),
-  },
-  {
-    id: 'blank', name: 'Čistý list', tag: '04 / PRÁZDNÁ', theme: 'white', glyph: '+', title: 'Můj zin',
-    pages: Array.from({ length: 8 }, () => page('photo', 'white')),
-  },
-];
+export function normalizeProject(project) {
+  const first = project.pages[0];
+  return {
+    ...project,
+    typography: structuredClone(project.typography ?? pageTypography(first, defaultTypography)),
+    pages: project.pages.map(page => ({
+      titleMode: 'auto', titlePosition: 'top', stickers: [], extraPhotos: [], photoGap: true, photoEdge: null, ...page,
+    })),
+  };
+}
 
-export function newProject(template = TEMPLATES[0], paper = 'a4') {
-  return { name: template.title, paper, guides: true, pages: structuredClone(template.pages) };
+export function pageTypography(page, typography) {
+  // Keep the typography of old saved pages until the user next sets each
+  // corresponding project-wide control.
+  return {
+    headlineFont: page.headlineFont ?? typography.headlineFont,
+    bodyFont: page.bodyFont ?? typography.bodyFont,
+    titleGap: page.titleGap ?? typography.titleGap,
+  };
+}
+
+export function setTypography(project, key, value) {
+  project.typography[key] = value;
+  for (const page of project.pages) delete page[key];
+}
+
+export function hasPageText(page) {
+  return page.titleMode !== 'hidden';
+}
+
+export function pagePhotos(page) {
+  return page.photo ? [page, ...page.extraPhotos] : [];
+}
+
+export function imageWithCrop(photo) {
+  return { photo, fit: 'cover', zoom: 100, panX: 0, panY: 0 };
 }
 
 export function createTemplate(name, project) {
   return {
     id: crypto.randomUUID(), name, title: name, tag: 'VLASTNÍ', glyph: '✦',
     theme: project.pages[0].theme,
-    pages: project.pages.map(({ photo, title, body, ...style }) => ({ ...style, photo: null, title: '', body: '' })),
+    typography: structuredClone(project.typography),
+    pages: project.pages.map(({ photo, extraPhotos, title, body, ...style }) => ({ ...style, photo: null, extraPhotos: [], title: '', body: '' })),
   };
 }
