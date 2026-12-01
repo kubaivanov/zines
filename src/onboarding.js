@@ -1,17 +1,17 @@
 import { icon } from './icons.js';
-import { foldGuideMarkup } from './fold-guide.js';
+import { foldGuideMarkup, setupFoldGuide } from './fold-guide.js';
 import { escape } from './interface.js';
 import { PAGE_NAMES, templatePhotoSlots, YEAR_TEMPLATE } from './project.js';
 import { decodePhoto } from './render.js';
 
 const photoExamples = [
-  ['kyoto', 'Afterglow', 'Postava s červeným deštníkem v tiché ulici v Kjótu po dešti'],
-  ['quiet', 'Circles', 'Keramická miska a stín větvičky na stěně'],
-  ['concrete', 'Soul', 'Chodec v černobílé kompozici betonu a ostrých stínů'],
-  ['glass', 'Echo', 'Modré a jantarové odlesky v rýhovaném skle'],
-  ['coast', 'Drift', 'Drobná silueta na molu proti rozbouřenému moři'],
-  ['ridge', 'Hush', 'Horský svah s několika stromy v nízké oblačnosti'],
-  ['city', 'Life', 'Chodec s novinami míjí červené dveře v nízkém slunci'],
+  { key: 'afterglow', title: 'Afterglow', alt: 'Otevřený zin: postava s červeným deštníkem v mokré kjótské ulici a prázdná strana s nápisem afterglow' },
+  { key: 'circles', title: 'Circles', alt: 'Zavřený zin s kruhovou fotkou keramické misky a nápisem Circles na obálce' },
+  { key: 'soul', title: 'Soul', alt: 'Otevřený zin: černobílé ruce s fotografií a tři řádky textu na protější straně' },
+  { key: 'echo', title: 'Echo', alt: 'Otevřený zin s abstraktní fotkou modrého a jantarového světla přes celou dvoustranu' },
+  { key: 'drift', title: 'Drift', alt: 'Otevřený zin s panoramatickou fotkou moře a mola přes obě strany' },
+  { key: 'hush', title: 'Hush', alt: 'Zin otevřený do tvaru V: horská fotka v mlze a tichá strana s krátkým textem' },
+  { key: 'life', title: 'Life', alt: 'Zavřený zin postavený na hranu, na obálce velký nápis Life a malá fotka muže s novinami' },
 ];
 
 function photoGridMarkup() {
@@ -25,13 +25,14 @@ function photoGridMarkup() {
       </div>
     </header>
     <div class="zine-examples" id="zine-grid" role="region" aria-label="Ukázky zinů" tabindex="0">
-      ${photoExamples.map(([key, title, alt], index) => `<figure>
-        <img class="zine-example" src="/demo/photo-zines/editorial-${key}.webp" alt="${alt}" decoding="async"${index >= 4 ? ' loading="lazy"' : ''}>
-        <figcaption><span>${String(index + 1).padStart(2, '0')}</span> <strong lang="en">${title}</strong></figcaption>
+      ${photoExamples.map((example, index) => `<figure>
+        <img class="zine-example" src="/demo/zines/${example.key}.webp" alt="${example.alt}" decoding="async"${index >= 3 ? ' loading="lazy"' : ''}>
+        <figcaption><span>${String(index + 1).padStart(2, '0')}</span> <strong lang="en">${example.title}</strong></figcaption>
       </figure>`).join('')}
     </div>
   </section>`;
 }
+
 export function onboardingMarkup() {
   return `
     <dialog id="start-dialog" class="landing" aria-labelledby="start-title">
@@ -51,8 +52,7 @@ export function onboardingMarkup() {
             <p class="landing-note">Všechno zůstává v tomhle prohlížeči.</p>
           </div>
           <figure class="landing-hero-photo">
-            <img src="/demo/zines-hero.jpg" alt="Hotový zin, tiskový arch s fotkami, nůžky a červená tužka na světlém stole" width="1200" height="1500">
-            <figcaption>Zin složený z jednoho archu A4.</figcaption>
+            <img src="/demo/zines-open.webp" alt="Otevřený fotozin s černobílou dvoustranou" width="1440" height="960">
           </figure>
         </section>
         ${photoGridMarkup()}
@@ -84,6 +84,7 @@ export function onboardingMarkup() {
 export function setupOnboarding(onStart) {
   const start = document.querySelector('#start-dialog');
   const year = document.querySelector('#year-dialog');
+  setupFoldGuide(start);
   const resume = document.querySelector('#resume-zine');
   const openEditor = document.querySelector('#landing-open-editor');
   const gallery = start.querySelector('#zine-grid');
