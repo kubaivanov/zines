@@ -350,7 +350,7 @@ function renderInspector() {
   const canMove = direction => selected + direction >= 1 && selected + direction <= 6 &&
     !spread && !spreadFor(project, selected + direction);
   const photoControls = `<div class="dock-photo">
-    <div class="dock-sources">
+    <div class="dock-photo-actions">
     <div class="dock-photos-row">
     ${sourcePhotos.length ? `<div class="photo-tabs" role="group" aria-label="Náhledy fotek">
       ${(spread ? sourcePhotos.slice(0, 1) : sourcePhotos).map(({ photo }, index) => `<button class="photo-thumb" data-active-photo="${index}" title="${escape(photo.name ?? `Fotka ${index + 1}`)}" aria-label="Fotka ${index + 1}" aria-pressed="${activePhoto === index}">

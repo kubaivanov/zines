@@ -100,7 +100,7 @@ function wrap(ctx, text, width) {
 function measureTextBlock(ctx, text, font, w, h, size, isTitle, effect) {
   if (!text.trim()) return { lines: [], height: 0, overflow: false };
   const leading = isTitle ? 1.12 : 1.42;
-  const minimum = w * (isTitle ? 0.07 : 0.043);
+  const minimum = Math.min(size, w * (isTitle ? 0.07 : 0.043));
   const words = isTitle ? text.match(/\S+/gu) : [];
   for (;;) {
     const descriptor = canvasFont(font, size, isTitle ? 'serif' : 'monospace');
@@ -213,13 +213,13 @@ function photoBox(project, index, width, height, paper) {
   const border = width * project.photoBorderMm / (paper.width / 4);
   if (spread) {
     const inset = project.pages[spreadPhotoPage(spread)].photoEdge ? border : 0;
-    return { x: (index === spread[0] ? 0 : -width) + inset, y: inset, w: 2 * (width - inset), h: height - 2 * inset, inset };
+    return { x: (index === spread[0] ? 0 : -width) + inset, y: inset, w: 2 * (width - inset), h: height - 2 * inset };
   }
   const page = project.pages[index];
   const { layout, title, body, photoEdge } = page;
   if (layout === 'text') return null;
   const inset = (photoEdge ?? layout !== 'full') ? border : 0;
-  const horizontal = { x: inset, w: width - 2 * inset, inset };
+  const horizontal = { x: inset, w: width - 2 * inset };
   const hasText = title.trim() || body.trim();
   if (layout === 'full' || effectiveTextMode(project, page) === 'overlay' || !hasText) return { ...horizontal, y: inset, h: height - 2 * inset };
   if (layout === 'editorial') {
@@ -272,22 +272,6 @@ export function drawPhotoThumbnail(canvas, project, index, photoIndex, paper, ph
   picture(ctx, image, tile.crop, { x: (canvas.width - w) / 2, y: (canvas.height - h) / 2, w, h });
 }
 
-function textFrame(width, height, margin, gap, tile, photo) {
-  const page = { left: margin, right: width - margin, top: margin, bottom: height - margin };
-  if (!photo || tile.crop.fit !== 'contain') return page;
-  const { box, crop } = tile;
-  const rect = imageRect(photo, crop, box);
-  const inside = {
-    left: Math.max(page.left, box.x + gap, rect.x + gap),
-    right: Math.min(page.right, box.x + box.w - gap, rect.x + rect.width - gap),
-    top: Math.max(page.top, box.y + gap, rect.y + gap),
-    bottom: Math.min(page.bottom, box.y + box.h - gap, rect.y + rect.height - gap),
-  };
-  // Don't squeeze a title into a thin strip when a contained image is very
-  // wide or a panorama spans only a small portion of this particular page.
-  return inside.right - inside.left >= width * 0.53 && inside.bottom - inside.top >= height * 0.32 ? inside : page;
-}
-
 export function drawPage(ctx, project, index, width, height, paper, assets, showPlaceholder = false) {
   const page = project.pages[index];
   const background = pageBackground(page);
@@ -313,28 +297,24 @@ export function drawPage(ctx, project, index, width, height, paper, assets, show
   const hasPhoto = overlay && assets.photos.has(project.pages[spread ? spreadPhotoPage(spread) : index].photo);
   const style = textStyle(project.textStyle, hasPhoto, background);
   const photoTextGap = PHOTO_TEXT_GAP_MM * scale;
-  // Keep the text inset from the trim, frame and, for a single contained
-  // photo, the actual image edge inside that frame.
-  const textMargin = Math.max(margin, (box?.inset ?? 0) + photoTextGap);
-  const singleTile = hasPhoto && tiles.length === 1 ? tiles[0] : null;
-  const frame = textFrame(width, height, textMargin, photoTextGap, singleTile, singleTile && assets.photos.get(singleTile.crop.photo));
-  const textWidth = frame.right - frame.left;
-  const textStart = box && !overlay && page.layout !== 'editorial' ? box.y + box.h + photoTextGap : frame.top;
-  const textEnd = page.layout === 'editorial' && !overlay
+  const textWidth = width - 2 * margin;
+  const textStart = box && !overlay && page.layout !== 'editorial' ? box.y + box.h + photoTextGap : margin;
+  const textEnd = box && page.layout === 'editorial' && !overlay
     ? box.y - photoTextGap
-    : frame.bottom;
+    : height - margin;
   const available = Math.max(0, textEnd - textStart);
-  const titleScale = { poster: 0.22, editorial: 0.15, photo: 0.12, text: 0.17, full: 0.18 }[page.layout];
+  const titleScale = { poster: 0.25, editorial: 0.19, photo: 0.19, text: 0.20, full: 0.22 }[page.layout];
   const gap = page.title.trim() && page.body.trim() ? typography.titleGap * height / (paper.height / 2) : 0;
   const titleSpace = page.body.trim() ? Math.max(0, Math.min(available * 0.68, available - gap - innerHeight * 0.09)) : available;
   const title = measureTextBlock(ctx, page.title, typography.headlineFont, textWidth, titleSpace, width * titleScale * page.titleSize / 100, true, style.effect);
+  const bodySize = width * 0.068 * page.bodySize / 100;
   const body = measureTextBlock(ctx, page.body, typography.bodyFont, textWidth,
-    Math.max(0, available - title.height - gap), width * 0.068 * page.bodySize / 100, false, style.effect);
+    Math.max(0, available - title.height - gap), title.lines.length ? Math.min(bodySize, title.size * 0.72) : bodySize, false, style.effect);
   const leftOver = Math.max(0, available - title.height - gap - body.height);
   const offset = page.titlePosition === 'bottom' ? leftOver : page.titlePosition === 'middle' ? leftOver / 2 : 0;
   const y = textStart + offset;
-  drawTextBlock(ctx, title, page.alignment, { x: frame.left, y, w: textWidth }, style);
-  drawTextBlock(ctx, body, page.alignment, { x: frame.left, y: y + title.height + gap, w: textWidth }, style);
+  drawTextBlock(ctx, title, page.alignment, { x: margin, y, w: textWidth }, style);
+  drawTextBlock(ctx, body, page.alignment, { x: margin, y: y + title.height + gap, w: textWidth }, style);
   return title.overflow || body.overflow;
 }
 
