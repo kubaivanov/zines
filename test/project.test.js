@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PAPERS } from '../src/geometry.js';
-import { createTemplate, imageWithCrop, newProject, normalizeProject, pagePhotos, pageTypography, placeYearPhotos, setTypography, YEAR_TEMPLATE } from '../src/project.js';
+import { createTemplate, effectiveTextMode, imageWithCrop, newProject, normalizeProject, pageBackground, pagePhotos, pageTypography, placeYearPhotos, setTextMode, setTypography, YEAR_TEMPLATE } from '../src/project.js';
 
 test('změna projektu přepíše starší samostatné nastavení na všech osmi stranách', () => {
   const legacy = newProject();
@@ -48,4 +48,34 @@ test('šablona 2026 zachová pořadí a přizpůsobí výřez fotkám na výšku
   assert.equal(project.pages[1].fit, 'cover');
   assert.equal(project.pages[3].fit, 'contain');
   assert.equal(project.pages[5].layout, YEAR_TEMPLATE.pages[5].layout);
+});
+
+test('nové stránky i starší skrytý text používají výchozí zarovnání na střed', () => {
+  const project = newProject();
+  for (const page of project.pages) {
+    assert.equal(page.alignment, 'center');
+    assert.equal(page.titlePosition, 'middle');
+    assert.equal(page.titleSize, 100);
+    assert.equal(effectiveTextMode(project, page), 'overlay');
+  }
+  assert.equal(project.textStyle.color, '#ffffff');
+  delete project.textStyle;
+  Object.assign(project.pages[0], { title: 'Starší nadpis', titleMode: 'hidden', alignment: 'left', titlePosition: 'top' });
+  const restored = normalizeProject(project);
+  assert.equal(restored.pages[0].title, 'Starší nadpis');
+  assert.equal(restored.pages[0].titlePosition, 'middle');
+  assert.equal(effectiveTextMode(restored, restored.pages[0]), 'overlay');
+});
+
+test('vlastní šablona zachová společný styl, okraje a vlastní barvu stránky', () => {
+  const project = newProject(YEAR_TEMPLATE);
+  setTextMode(project, 'overlay');
+  project.textStyle.color = '#8f35c9';
+  project.photoBorderMm = 4;
+  project.pages[0].backgroundColor = '#a4f061';
+  const restored = newProject(createTemplate('Moje', project));
+  assert.deepEqual(restored.textStyle, project.textStyle);
+  assert.ok(restored.pages.every(page => effectiveTextMode(restored, page) === 'overlay'));
+  assert.equal(restored.photoBorderMm, 4);
+  assert.equal(pageBackground(restored.pages[0]), '#a4f061');
 });

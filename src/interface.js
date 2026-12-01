@@ -1,6 +1,6 @@
 import { PAPERS } from './geometry.js';
 import { icon } from './icons.js';
-import { LAYOUTS, THEMES } from './project.js';
+import { DEFAULT_PHOTO_BORDER, LAYOUTS, pageBackground, THEMES } from './project.js';
 
 export function escape(text) {
   return String(text).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -33,9 +33,9 @@ function dockPopover(name, label, glyph) {
   </ui-popover>`;
 }
 
-export function iconChoices(label, prop, choices, current) {
+export function iconChoices(label, prop, choices, current, showLabels = false) {
   return `<div class="field">${label}<div class="icon-group" role="group" aria-label="${label}">
-    ${Object.entries(choices).map(([key, [name, glyph]]) => `<ui-button><button type="button" class="icon-button" data-choice="${prop}" data-value="${key}" aria-label="${name}" title="${name}" aria-pressed="${key === String(current)}">${icon(glyph)}</button></ui-button>`).join('')}
+    ${Object.entries(choices).map(([key, [name, glyph]]) => `<ui-button><button type="button" class="icon-button${showLabels ? ' choice-labeled' : ''}" data-choice="${prop}" data-value="${key}" aria-label="${name}" title="${name}" aria-pressed="${key === String(current)}">${icon(glyph)}${showLabels ? ` ${escape(name)}` : ''}</button></ui-button>`).join('')}
   </div></div>`;
 }
 
@@ -66,8 +66,20 @@ export function studioMarkup() {
             <button class="button subtle" id="new-project">${icon('plus')} Nový zin</button>
           </div>
         </section>
+        <section class="library project-appearance">
+          <div class="section-kicker">02 / VZHLED</div>
+          <h2>Vzhled celého zinu</h2>
+          <div id="project-text-style"></div>
+          <ui-field class="field border-setting">
+            <ui-slider id="photo-border" min="0" max="10" step="0.1" default-value="${DEFAULT_PHOTO_BORDER}">
+              <div class="range-caption"><ui-field-label>Šířka okraje fotek</ui-field-label><ui-slider-value></ui-slider-value></div>
+              <ui-slider-control><ui-slider-track><ui-slider-indicator></ui-slider-indicator><ui-slider-thumb></ui-slider-thumb></ui-slider-track></ui-slider-control>
+            </ui-slider>
+            <p class="hint">Platí pro zapnuté okraje a mezery mezi fotkami. Fotky na spad zůstanou bez okraje.</p>
+          </ui-field>
+        </section>
         <section class="library">
-          <div class="section-kicker">02 / INSPIRACE</div>
+          <div class="section-kicker">03 / INSPIRACE</div>
           <h2>Vlastní šablony</h2>
           <div id="templates" class="templates"></div>
           <button class="button save-template" id="save-template">${icon('plus')} Uložit jako šablonu</button>
@@ -98,7 +110,6 @@ export function studioMarkup() {
         <ui-file-input id="page-photo-picker" multiple accept="image/*" data-agent-hidden></ui-file-input>
         <div class="dock-advanced">
           ${dockPopover('layout', 'Rozložení a barvy', 'layoutPhoto')}
-          ${dockPopover('text', 'Vzhled textu', 'headline')}
           ${dockPopover('stickers', 'Nálepky', 'sticker')}
         </div>
         <div id="dock-main"></div>
@@ -163,13 +174,15 @@ export function studioMarkup() {
     </dialog>`;
 }
 
-export function appearanceMarkup(page) {
-  const layoutIcons = { poster: 'layoutCover', editorial: 'layoutEditorial', photo: 'layoutPhoto', text: 'layoutText', full: 'layoutFull' };
+export function appearanceMarkup(page, sharedPhoto) {
+  const layoutIcons = { photo: 'layoutPhoto', text: 'layoutText' };
+  const background = pageBackground(page);
   return `
-    ${iconChoices('Rozložení', 'layout', Object.fromEntries(Object.entries(LAYOUTS).map(([key, name]) => [key, [name, layoutIcons[key]]])), page.layout)}
+    ${sharedPhoto ? '' : iconChoices('Obsah stránky', 'layout', Object.fromEntries(Object.entries(LAYOUTS).map(([key, name]) => [key, [name, layoutIcons[key]]])), page.layout === 'text' ? 'text' : 'photo', true)}
     <div class="field">Barva stránky
       <div class="swatches" role="group" aria-label="Barva stránky">
-        ${Object.entries(THEMES).map(([key, theme]) => `<ui-button><button type="button" class="swatch" data-theme="${key}" style="--swatch:${theme.paper}" aria-pressed="${page.theme === key}" aria-label="${theme.label}" title="${theme.label}"></button></ui-button>`).join('')}
+        ${Object.entries(THEMES).map(([key, theme]) => `<ui-button><button type="button" class="swatch" data-theme="${key}" style="--swatch:${theme.paper}" aria-pressed="${background === theme.paper}" aria-label="${theme.label}" title="${theme.label}"></button></ui-button>`).join('')}
       </div>
+      <label class="color-chip custom-page-color"><input type="color" value="${background}" data-prop="backgroundColor"> Vlastní barva stránky</label>
     </div>`;
 }

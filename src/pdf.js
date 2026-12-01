@@ -1,7 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { DPI, foldMarks, sheetLayout, toPixels } from './geometry.js';
 import { loadProjectFonts } from './fonts.js';
-import { hasPageText } from './project.js';
 import { drawPanel, preparePhotos } from './render.js';
 import { prepareStickers } from './stickers.js';
 
@@ -52,7 +51,7 @@ export async function makePdf(project, paper, test = false) {
   const [photos, stickers] = test ? [] : await Promise.all([
     preparePhotos(project.pages),
     prepareStickers(project.pages),
-    loadProjectFonts(project.pages.filter(hasPageText), project.typography),
+    loadProjectFonts(project.pages, project.typography),
   ]);
   const pdf = new jsPDF({
     orientation: 'landscape', unit: 'mm', format: [paper.width, paper.height], compress: true, precision: 12,

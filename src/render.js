@@ -1,10 +1,9 @@
 import { canvasFont } from './fonts.js';
 import { foldMarks, SAFE_MM, sheetLayout, SPREADS } from './geometry.js';
-import { hasPageText, pagePhotos, pageTypography, THEMES } from './project.js';
+import { effectiveTextMode, pageBackground, pagePhotos, pageTypography } from './project.js';
 import { drawStickers } from './stickers.js';
 
 const pictures = new WeakMap();
-const PHOTO_MARGIN_MM = 1.6;
 const PHOTO_TEXT_GAP_MM = 4;
 
 export function decodePhoto(blob) {
@@ -26,16 +25,16 @@ export async function preparePhotos(pages) {
   return new Map(await Promise.all(sources.map(async blob => [blob, await decodePhoto(blob)])));
 }
 
-function photoPlaceholder(ctx, x, y, w, h, theme) {
+function photoPlaceholder(ctx, x, y, w, h, ink) {
   const inset = Math.min(w, h) * 0.045;
   const labelSize = Math.min(w, h) * 0.11;
   ctx.save();
-  ctx.strokeStyle = theme.ink;
+  ctx.strokeStyle = ink;
   ctx.globalAlpha = 0.35;
   ctx.lineWidth = w * 0.007;
   ctx.setLineDash([labelSize / 3, labelSize / 4]);
   ctx.strokeRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
-  ctx.fillStyle = theme.ink;
+  ctx.fillStyle = ink;
   ctx.globalAlpha = 0.72;
   ctx.font = `${labelSize}px monospace`;
   ctx.textAlign = 'center';
@@ -165,17 +164,20 @@ function drawTextBlock(ctx, block, align, box, { effect, color, accent }) {
   ctx.restore();
 }
 
-export function textStyle(page, overPhoto) {
-  const theme = THEMES[page.theme];
-  const color = page.textColor ?? (overPhoto ? '#ffffff' : theme.ink);
+function luminance(color) {
   const r = parseInt(color.slice(1, 3), 16);
   const g = parseInt(color.slice(3, 5), 16);
   const b = parseInt(color.slice(5, 7), 16);
-  const light = (299 * r + 587 * g + 114 * b) / 1000 > 145;
+  return (299 * r + 587 * g + 114 * b) / 1000;
+}
+
+export function textStyle({ color, accent, effect }, overPhoto, background) {
+  const brightness = luminance(color);
+  const contrastNeeded = overPhoto || Math.abs(brightness - luminance(background)) < 125;
   return {
     color,
-    accent: page.textAccent ?? (light ? '#171717' : '#ffffff'),
-    effect: page.textEffect === 'auto' ? (overPhoto ? 'outline' : 'plain') : page.textEffect,
+    accent: accent ?? (brightness > 145 ? '#171717' : '#ffffff'),
+    effect: effect === 'auto' ? (contrastNeeded ? 'outline' : 'plain') : effect,
   };
 }
 
@@ -204,17 +206,18 @@ function pageMetrics(width, height, paper) {
 function photoBox(project, index, width, height, paper) {
   const spread = spreadFor(project, index);
   const { margin, innerHeight } = pageMetrics(width, height, paper);
-  const border = width * PHOTO_MARGIN_MM / (paper.width / 4);
+  const border = width * project.photoBorderMm / (paper.width / 4);
   if (spread) {
     const inset = project.pages[spreadPhotoPage(spread)].photoEdge ? border : 0;
     return { x: (index === spread[0] ? 0 : -width) + inset, y: inset, w: 2 * (width - inset), h: height - 2 * inset, inset };
   }
-  const { layout, title, body, titleMode, photoEdge } = project.pages[index];
+  const page = project.pages[index];
+  const { layout, title, body, photoEdge } = page;
   if (layout === 'text') return null;
   const inset = (photoEdge ?? layout !== 'full') ? border : 0;
   const horizontal = { x: inset, w: width - 2 * inset, inset };
-  const hasText = titleMode !== 'hidden' && (title.trim() || body.trim());
-  if (layout === 'full' || titleMode === 'overlay' || !hasText) return { ...horizontal, y: inset, h: height - 2 * inset };
+  const hasText = title.trim() || body.trim();
+  if (layout === 'full' || effectiveTextMode(project, page) === 'overlay' || !hasText) return { ...horizontal, y: inset, h: height - 2 * inset };
   if (layout === 'editorial') {
     const y = margin + innerHeight * 0.53;
     return { ...horizontal, y, h: height - inset - y };
@@ -228,7 +231,7 @@ function photoTiles(project, index, box, scale) {
   const page = project.pages[spread ? spreadPhotoPage(spread) : index];
   const images = spread ? [page] : pagePhotos(page);
   if (images.length < 2) return images.map(crop => ({ crop, box }));
-  const gap = page.photoGap ? PHOTO_MARGIN_MM * scale : 0;
+  const gap = page.photoGap ? project.photoBorderMm * scale : 0;
   const row = (start, count, y, h) => {
     const w = (box.w - (count - 1) * gap) / count;
     return images.slice(start, start + count).map((crop, col) => ({ crop, box: { x: box.x + col * (w + gap), y, w, h } }));
@@ -283,9 +286,9 @@ function textFrame(width, height, margin, gap, tile, photo) {
 
 export function drawPage(ctx, project, index, width, height, paper, assets, showPlaceholder = false) {
   const page = project.pages[index];
-  const theme = THEMES[page.theme];
+  const background = pageBackground(page);
   const { margin, innerHeight } = pageMetrics(width, height, paper);
-  ctx.fillStyle = theme.paper;
+  ctx.fillStyle = background;
   ctx.fillRect(0, 0, width, height);
 
   const spread = spreadFor(project, index);
@@ -297,14 +300,14 @@ export function drawPage(ctx, project, index, width, height, paper, assets, show
       const image = assets.photos.get(tile.crop.photo);
       if (image) picture(ctx, image, tile.crop, tile.box);
     }
-    if (!tiles.length && showPlaceholder) photoPlaceholder(ctx, box.x, box.y, box.w, box.h, theme);
+    if (!tiles.length && showPlaceholder) photoPlaceholder(ctx, box.x, box.y, box.w, box.h, luminance(background) > 145 ? '#242424' : '#ffffff');
   }
   const stickerSpace = drawStickers(ctx, page, width, height, margin, assets.stickers);
-  if (!hasPageText(page) || (!page.title.trim() && !page.body.trim())) return false;
+  if (!page.title.trim() && !page.body.trim()) return false;
   const typography = pageTypography(page, project.typography);
-  const overlay = box && (page.titleMode === 'overlay' || spread || page.layout === 'full');
+  const overlay = box && (effectiveTextMode(project, page) === 'overlay' || spread || page.layout === 'full');
   const hasPhoto = overlay && assets.photos.has(project.pages[spread ? spreadPhotoPage(spread) : index].photo);
-  const style = textStyle(page, hasPhoto);
+  const style = textStyle(project.textStyle, hasPhoto, background);
   const photoTextGap = PHOTO_TEXT_GAP_MM * scale;
   // Keep the text inset from the trim, frame and, for a single contained
   // photo, the actual image edge inside that frame.

@@ -1,14 +1,13 @@
 export const LAYOUTS = {
-  poster: 'Fotografie s výrazným nadpisem',
-  editorial: 'Text nad fotografií',
-  photo: 'Fotografie s popiskem',
-  text: 'Textová stránka',
-  full: 'Fotografie přes celou stránku',
+  photo: 'Fotky a text',
+  text: 'Jen text',
 };
 
 export const PAGE_NAMES = ['Obálka', 'Strana 2', 'Strana 3', 'Strana 4', 'Strana 5', 'Strana 6', 'Strana 7', 'Zadní obálka'];
 export const DEFAULT_TITLE_GAP = 3;
+export const DEFAULT_PHOTO_BORDER = 1.6;
 export const MAX_PAGE_PHOTOS = 4;
+export const DEFAULT_TEXT_STYLE = { effect: 'auto', color: '#ffffff', accent: null, mode: 'overlay' };
 
 export const THEMES = {
   paper: { label: 'Krémová', paper: '#f1e7cf', ink: '#282519', accent: '#a73825' },
@@ -29,8 +28,7 @@ const defaultTypography = {
 
 function page(layout, theme, title = '', body = '', extra = {}) {
   return {
-    layout, theme, title, body, alignment: 'left', titleMode: 'auto', titlePosition: 'top',
-    textEffect: 'auto', textColor: null, textAccent: null,
+    layout, theme, title, body, alignment: 'center', titlePosition: 'middle', backgroundColor: null,
     titleSize: 100, bodySize: 100, stickers: [],
     photo: null, extraPhotos: [], photoGap: true, photoEdge: null,
     fit: 'cover', zoom: 100, panX: 0, panY: 0, spread: false,
@@ -42,11 +40,12 @@ const sticker = (asset, position) => ({ asset, position, size: 'small' });
 export const YEAR_TEMPLATE = {
   id: 'year-2026', name: '2026', title: 'Můj rok 2026', theme: 'mono',
   typography: { ...defaultTypography },
+  textStyle: { ...DEFAULT_TEXT_STYLE, mode: 'caption' },
   pages: [
     page('full', 'mono', 'Rok\n2026', '', { titleMode: 'overlay', titlePosition: 'bottom', titleSize: 112, stickers: [sticker('sparkle', 'top-right')] }),
     page('photo', 'paper', 'Začátek roku', '', { stickers: [sticker('star', 'top-right')] }),
     page('full', 'mono', 'Na cestách', '', { titleMode: 'overlay', titlePosition: 'bottom', stickers: [sticker('bolt', 'top-left')] }),
-    page('editorial', 'paper', 'Lidi kolem mě', '', { stickers: [sticker('heart', 'bottom-right')] }),
+    page('editorial', 'paper', 'Lidi kolem mě', '', { titlePosition: 'top', stickers: [sticker('heart', 'bottom-right')] }),
     page('full', 'mono', 'Dlouhé léto', '', { titleMode: 'overlay', titlePosition: 'top', stickers: [sticker('moon', 'bottom-right')] }),
     page('photo', 'paper', 'Malé radosti', '', { stickers: [sticker('film', 'top-right')] }),
     page('full', 'mono', 'Co si beru dál', '', { titleMode: 'overlay', titlePosition: 'bottom', stickers: [sticker('camera', 'top-right')] }),
@@ -60,19 +59,38 @@ export function newProject(template = blank, paper = 'a4') {
   return normalizeProject({
     name: template.title, paper, guides: true,
     typography: template.typography,
+    textStyle: template.textStyle, photoBorderMm: template.photoBorderMm,
     pages: structuredClone(template.pages),
   });
 }
 
 export function normalizeProject(project) {
   const first = project.pages[0];
+  const legacy = !project.textStyle;
+  const previousStyle = project.pages.find(page => page.textColor || page.textAccent || (page.textEffect && page.textEffect !== 'auto'));
   return {
     ...project,
     typography: structuredClone(project.typography ?? pageTypography(first, defaultTypography)),
-    pages: project.pages.map(page => ({
-      titleMode: 'auto', titlePosition: 'top', textEffect: 'auto', textColor: null, textAccent: null,
-      stickers: [], extraPhotos: [], photoGap: true, photoEdge: null, ...page,
-    })),
+    textStyle: project.textStyle ? { ...DEFAULT_TEXT_STYLE, ...project.textStyle } : {
+      ...DEFAULT_TEXT_STYLE,
+      effect: previousStyle?.textEffect ?? DEFAULT_TEXT_STYLE.effect,
+      color: previousStyle?.textColor ?? DEFAULT_TEXT_STYLE.color,
+      accent: previousStyle?.textAccent ?? DEFAULT_TEXT_STYLE.accent,
+    },
+    photoBorderMm: project.photoBorderMm ?? DEFAULT_PHOTO_BORDER,
+    pages: project.pages.map(({ textEffect, textColor, textAccent, ...page }) => {
+      const empty = !page.title.trim() && !page.body.trim();
+      const revive = page.titleMode === 'hidden' || (legacy && empty);
+      return {
+        stickers: [], extraPhotos: [], photoGap: true, photoEdge: null, backgroundColor: null, ...page,
+        alignment: revive ? 'center' : page.alignment ?? 'center',
+        titlePosition: revive ? 'middle' : page.titlePosition ?? 'middle',
+        titleSize: revive ? 100 : page.titleSize ?? 100,
+        bodySize: revive ? 100 : page.bodySize ?? 100,
+        titleMode: page.titleMode === 'overlay' || page.titleMode === 'caption' ? page.titleMode
+          : legacy && !revive && ['poster', 'editorial', 'photo'].includes(page.layout) ? 'caption' : undefined,
+      };
+    }),
   };
 }
 
@@ -88,7 +106,7 @@ export function placeYearPhotos(project, files, dimensions, paper) {
     // when it is appreciably narrower (e.g. a phone's 9:16 frame).
     page.photoEdge = page.layout !== 'full';
     page.layout = 'full';
-    if (page.titleMode !== 'overlay') page.titlePosition = 'bottom';
+    if (effectiveTextMode(project, page) !== 'overlay') page.titlePosition = 'bottom';
     page.titleMode = 'overlay';
     page.fit = ratio < pageRatio * 0.88 ? 'contain' : 'cover';
   });
@@ -109,8 +127,17 @@ export function setTypography(project, key, value) {
   for (const page of project.pages) delete page[key];
 }
 
-export function hasPageText(page) {
-  return page.titleMode !== 'hidden';
+export function effectiveTextMode(project, page) {
+  return page.titleMode ?? project.textStyle.mode;
+}
+
+export function setTextMode(project, mode) {
+  project.textStyle.mode = mode;
+  for (const page of project.pages) delete page.titleMode;
+}
+
+export function pageBackground(page) {
+  return page.backgroundColor ?? THEMES[page.theme].paper;
 }
 
 export function pagePhotos(page) {
@@ -126,6 +153,8 @@ export function createTemplate(name, project) {
     id: crypto.randomUUID(), name, title: name, tag: 'VLASTNÍ', glyph: '✦',
     theme: project.pages[0].theme,
     typography: structuredClone(project.typography),
+    textStyle: { ...project.textStyle },
+    photoBorderMm: project.photoBorderMm,
     pages: project.pages.map(({ photo, extraPhotos, title, body, ...style }) => ({ ...style, photo: null, extraPhotos: [], title: '', body: '' })),
   };
 }

@@ -5,7 +5,7 @@ import { PAPERS, SPREADS } from './geometry.js';
 import { icon } from './icons.js';
 import { appearanceMarkup, escape, iconChoices, options, studioMarkup } from './interface.js';
 import { onboardingMarkup, setupOnboarding } from './onboarding.js';
-import { createTemplate, hasPageText, imageWithCrop, MAX_PAGE_PHOTOS, newProject, normalizeProject, PAGE_NAMES, pagePhotos, placeYearPhotos, setTypography, THEMES } from './project.js';
+import { createTemplate, DEFAULT_TEXT_STYLE, imageWithCrop, MAX_PAGE_PHOTOS, newProject, normalizeProject, PAGE_NAMES, pagePhotos, placeYearPhotos, setTextMode, setTypography, THEMES } from './project.js';
 import { decodePhoto, drawPage, drawPhotoThumbnail, drawSheet, photoDragAreas, preparePhotos, spreadFor, spreadPair, spreadPhotoPage, textStyle } from './render.js';
 import { prepareStickers, STICKER_SETS, STICKERS, stickerUrl } from './stickers.js';
 import { restore, save } from './storage.js';
@@ -19,7 +19,7 @@ let customTemplates = [];
 let selected = 0;
 let activePhoto = 0;
 let pickerTarget;
-let textEditorPages = [];
+let textEditorPage;
 let view = 'edit';
 let bookIndex = 0;
 let showSafe = false;
@@ -90,6 +90,8 @@ function syncProjectFields() {
   $('#project-name').value = project.name;
   $('#paper').value = project.paper;
   $('#guides').checked = project.guides;
+  $('#photo-border').value = project.photoBorderMm;
+  renderProjectTextStyle();
 }
 
 function pageCard(index, selectable = true) {
@@ -115,26 +117,27 @@ function pagesOnDesk() {
 
 function renderTextEditor() {
   const panel = $('#text-editor');
-  const pages = pagesOnDesk().map(index => ({ index, page: project.pages[index] }));
-  const groupChanged = pages.length !== textEditorPages.length ||
-    pages.some(({ index, page }, i) => page !== textEditorPages[i].page || index !== textEditorPages[i].index);
-  if (groupChanged) {
-    textEditorPages = pages;
-    panel.innerHTML = `<h2>Texty</h2>${pages.map(({ page, index }) => `
-      <section class="text-page" data-text-page="${index}" aria-labelledby="text-page-${index}">
-        <h3 id="text-page-${index}">${PAGE_NAMES[index]}</h3>
-        <ui-field class="field"><ui-field-label>Nadpis<span class="sr-only"> — ${PAGE_NAMES[index]}</span></ui-field-label><ui-textarea data-text-prop="title"><textarea rows="2" maxlength="160" placeholder="Nadpis">${escape(page.title)}</textarea></ui-textarea></ui-field>
-        <ui-field class="field"><ui-field-label>Popisek<span class="sr-only"> — ${PAGE_NAMES[index]}</span></ui-field-label><ui-textarea data-text-prop="body"><textarea rows="3" maxlength="1600" placeholder="Přidej popisek…">${escape(page.body)}</textarea></ui-textarea></ui-field>
-        <p class="hint" data-text-hidden hidden>Text je v náhledu skrytý.</p>
+  const page = project.pages[selected];
+  if (textEditorPage?.page === page && textEditorPage.index === selected) return;
+  textEditorPage = { page, index: selected };
+  const name = PAGE_NAMES[selected];
+  const titleSize = page.titleSize < 86 ? 75 : page.titleSize > 109 ? 115 : 100;
+  panel.innerHTML = `<h2>Texty</h2>
+      <section class="text-page" data-text-page="${selected}" aria-labelledby="text-page-title">
+        <h3 id="text-page-title">${name}</h3>
+        <ui-field class="field"><ui-field-label>Nadpis<span class="sr-only"> — ${name}</span></ui-field-label><ui-textarea data-text-prop="title" default-value="${escape(page.title)}"><textarea rows="2" maxlength="160" placeholder="Nadpis"></textarea></ui-textarea></ui-field>
+        <ui-field class="field"><ui-field-label>Popisek<span class="sr-only"> — ${name}</span></ui-field-label><ui-textarea data-text-prop="body" default-value="${escape(page.body)}"><textarea rows="3" maxlength="1600" placeholder="Přidej popisek…"></textarea></ui-textarea></ui-field>
         <p class="hint warning" data-overflow hidden>Část textu se nevejde. Zkrať ho nebo změň rozložení.</p>
-      </section>`).join('')}`;
-  }
-  for (const { page, index } of pages) {
-    const section = panel.querySelector(`[data-text-page="${index}"]`);
-    section.classList.toggle('is-selected', index === selected);
-    section.querySelector('[data-text-hidden]').hidden = hasPageText(page);
-    if (!hasPageText(page)) section.querySelector('[data-overflow]').hidden = true;
-  }
+        <div class="type-tools">
+          ${iconChoices('Zarovnání', 'alignment', { left: ['Vlevo', 'leftAlign'], center: ['Na střed', 'centerAlign'], right: ['Vpravo', 'rightAlign'] }, page.alignment)}
+          ${iconChoices('Umístění', 'titlePosition', {
+            top: ['Nahoře', 'top'], middle: ['Na výšku uprostřed', 'middle'], bottom: ['Dole', 'bottom'],
+          }, page.titlePosition)}
+          <div class="field">Velikost<div class="icon-group" role="group" aria-label="Velikost textu">
+            ${[[75, 'S', 'Malý'], [100, 'M', 'Střední'], [115, 'L', 'Velký']].map(([value, letter, label]) => `<ui-button><button class="icon-button" data-choice="titleSize" data-value="${value}" aria-pressed="${titleSize === value}" aria-label="${label} text" title="${label} text">${letter}</button></ui-button>`).join('')}
+          </div></div>
+        </div>
+      </section>`;
 }
 
 function renderPreview() {
@@ -233,8 +236,7 @@ function schedulePaint() {
 async function updateAssets() {
   const version = ++paintVersion;
   const pages = project.pages.map(page => ({ ...page }));
-  const visibleText = pages.filter(hasPageText);
-  const assets = await Promise.allSettled([loadProjectFonts(visibleText, project.typography), preparePhotos(pages), prepareStickers(pages)]);
+  const assets = await Promise.allSettled([loadProjectFonts(pages, project.typography), preparePhotos(pages), prepareStickers(pages)]);
   if (version !== paintVersion) return;
   if (assets[1].status === 'fulfilled') photos = assets[1].value;
   if (assets[2].status === 'fulfilled') stickers = assets[2].value;
@@ -286,19 +288,24 @@ function showStickerSet(index) {
     `<button class="sticker-choice" data-sticker="${id}"><img src="${stickerUrl(id)}" alt=""><span>${name}</span></button>`).join('');
 }
 
-function textStyleMarkup(page, overPhoto) {
-  const style = textStyle(page, overPhoto);
-  return `<div class="text-styles">
-    ${iconChoices('Styl textu', 'textEffect', {
+function renderProjectTextStyle() {
+  const current = project.textStyle;
+  const style = textStyle(current, true, '#ffffff');
+  $('#project-text-style').innerHTML = `<div class="text-styles">
+    ${iconChoices('Text vůči fotce', 'mode', {
+      overlay: ['Přes fotku', 'overlay'], caption: ['Oddělený popisek', 'layoutText'],
+    }, current.mode, true)}
+    <p class="hint">Na fotce přes celý papír nebo dvoustranu zůstane text přes fotku.</p>
+    ${iconChoices('Styl textu', 'effect', {
       auto: ['Automaticky', 'typeAuto'], plain: ['Bez efektu', 'typePlain'],
       outline: ['Obrys písma', 'typeOutline'], label: ['Podklad pod řádky', 'typeLabel'],
-    }, page.textEffect)}
+    }, current.effect)}
     <div class="text-colors">
-      <button class="icon-button text-preset light-text" data-text-preset="light" aria-label="Bílý text, tmavý efekt" title="Bílý text, tmavý efekt" aria-pressed="${style.color === '#ffffff' && style.accent === '#171717'}">A</button>
-      <button class="icon-button text-preset dark-text" data-text-preset="dark" aria-label="Tmavý text, bílý efekt" title="Tmavý text, bílý efekt" aria-pressed="${style.color === '#171717' && style.accent === '#ffffff'}">A</button>
-      <label class="color-chip"><input type="color" value="${style.color}" data-prop="textColor"> Barva textu</label>
-      ${style.effect !== 'plain' ? `<label class="color-chip"><input type="color" value="${style.accent}" data-prop="textAccent"> ${style.effect === 'outline' ? 'Barva obrysu' : 'Barva podkladu'}</label>` : ''}
-      ${page.textColor || page.textAccent ? '<button class="icon-button" data-reset-colors aria-label="Výchozí barvy textu" title="Výchozí barvy textu">' + icon('reset', 14) + '</button>' : ''}
+      <ui-button><button class="icon-button text-preset light-text" data-text-preset="light" aria-label="Bílý text, tmavý efekt" title="Bílý text, tmavý efekt" aria-pressed="${style.color === '#ffffff' && style.accent === '#171717'}">A</button></ui-button>
+      <ui-button><button class="icon-button text-preset dark-text" data-text-preset="dark" aria-label="Tmavý text, bílý efekt" title="Tmavý text, bílý efekt" aria-pressed="${style.color === '#171717' && style.accent === '#ffffff'}">A</button></ui-button>
+      <label class="color-chip"><input type="color" value="${style.color}" data-project-color="color"> Barva textu</label>
+      ${style.effect !== 'plain' ? `<label class="color-chip"><input type="color" value="${style.accent}" data-project-color="accent"> ${style.effect === 'outline' ? 'Barva obrysu' : 'Barva podkladu'}</label>` : ''}
+      ${current.color !== DEFAULT_TEXT_STYLE.color || current.accent ? `<ui-button><button class="icon-button" data-reset-colors aria-label="Výchozí barvy textu" title="Výchozí barvy textu">${icon('reset', 14)}</button></ui-button>` : ''}
     </div>
   </div>`;
 }
@@ -310,20 +317,16 @@ function renderInspector() {
   const spread = spreadFor(project, selected);
   const spreadOwner = spread && spreadPhotoPage(spread);
   const covered = Boolean(spread && spreadOwner !== selected);
-  const textVisible = hasPageText(page);
   const artVisible = page.layout !== 'text' || Boolean(spread);
   const pair = spreadPair(selected);
   const canSpread = pair && spreadPhotoPage(pair) === selected;
   const sourcePhotos = pagePhotos(page);
   const crop = sourcePhotos[activePhoto] ?? page;
   const edge = page.photoEdge ?? (!spread && page.layout !== 'full');
-  const overPhoto = Boolean((spread ? project.pages[spreadOwner].photo : page.photo) &&
-    (spread || page.layout === 'full' || (page.layout !== 'text' && page.titleMode === 'overlay')));
   const fillsPaper = (spread || page.layout === 'full') && !edge && (spread || sourcePhotos.length < 2 || !page.photoGap) &&
     (spread ? page.fit === 'cover' : sourcePhotos.every(image => image.fit === 'cover'));
   const canMove = direction => selected + direction >= 1 && selected + direction <= 6 &&
     !spread && !spreadFor(project, selected + direction);
-  const titleSize = page.titleSize < 86 ? 75 : page.titleSize > 109 ? 115 : 100;
   const photoControls = `<div class="dock-photo">
     <div class="dock-sources">
     <div class="dock-photos-row">
@@ -370,30 +373,7 @@ function renderInspector() {
     ${covered
       ? `<div class="dock-photo shared-photo"><p class="hint">Obě stránky mají společnou fotku.</p><button class="button subtle" data-edit-source>Upravit společnou fotku ${icon('arrow')}</button></div>`
       : artVisible ? photoControls : ''}`;
-  const layout = $('#dock-layout');
-  if (covered && layout.open) layout.open = false;
-  layout.hidden = covered;
-  $('#dock-layout-panel').innerHTML = covered ? '' : `
-    ${appearanceMarkup(page)}
-    ${!artVisible && page.photo && canSpread ? `<label class="checkbox"><input data-prop="spread" type="checkbox"> Přes celou dvoustranu</label>` : ''}`;
-  $('#dock-text-panel').innerHTML = `
-        ${iconChoices('Text', 'titleMode', {
-          ...(spread || page.layout === 'full' ? {} : { auto: [page.layout === 'text' ? 'Zobrazit text' : 'Mimo fotku', 'layoutText'] }),
-          ...(page.layout === 'text' && !spread ? {} : { overlay: ['Přes fotku', 'overlay'] }),
-          hidden: ['Skrýt text', 'close'],
-        }, (spread || page.layout === 'full') && page.titleMode === 'auto' ? 'overlay' : page.layout === 'text' && page.titleMode === 'overlay' ? 'auto' : page.titleMode)}
-        ${textVisible ? `
-          ${textStyleMarkup(page, overPhoto)}
-          <div class="type-tools">
-            ${iconChoices('Zarovnání', 'alignment', { left: ['Vlevo', 'leftAlign'], center: ['Na střed', 'centerAlign'], right: ['Vpravo', 'rightAlign'] }, page.alignment)}
-            ${iconChoices('Umístění', 'titlePosition', {
-              top: ['Nahoře', 'top'], middle: ['Na výšku uprostřed', 'middle'], bottom: ['Dole', 'bottom'],
-            }, page.titlePosition)}
-            <div class="field">Velikost nadpisu<div class="icon-group" role="group" aria-label="Velikost nadpisu">
-              ${[[75, 'S', 'Malý'], [100, 'M', 'Střední'], [115, 'L', 'Velký']].map(([value, letter, label]) => `<button class="icon-button" data-choice="titleSize" data-value="${value}" aria-pressed="${titleSize === value}" aria-label="${label} nadpis" title="${label} nadpis">${letter}</button>`).join('')}
-            </div></div>
-          </div>
-        ` : ''}`;
+  $('#dock-layout-panel').innerHTML = appearanceMarkup(page, covered);
   $('#dock-stickers-panel').innerHTML = renderStickerControls(page);
   renderTextEditor();
   schedulePaint();
@@ -421,7 +401,7 @@ function changePage(prop, value, redrawInspector = false) {
   }
   if (prop === 'spread' || prop === 'layout') renderPreview();
   schedulePaint();
-  if (['title', 'body', 'titleMode', 'layout', 'spread'].includes(prop)) void updateAssets();
+  if (prop === 'layout' || prop === 'spread') void updateAssets();
 }
 
 async function addPhoto(file, index, replaceIndex) {
@@ -736,6 +716,50 @@ function wireEvents() {
     schedulePaint();
     markChanged();
   });
+  const border = $('#photo-border');
+  border.format = { style: 'unit', unit: 'millimeter', maximumFractionDigits: 1 };
+  border.addEventListener('valuechange', ({ detail }) => {
+    project.photoBorderMm = detail.value;
+    markChanged();
+    schedulePaint();
+  });
+  const textSettings = $('#project-text-style');
+  textSettings.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const { choice, value, textPreset } = button.dataset;
+    let refocus;
+    if (choice === 'mode' || choice === 'effect') {
+      if (choice === 'mode') setTextMode(project, value);
+      else project.textStyle.effect = value;
+      refocus = `[data-choice="${choice}"][data-value="${value}"]`;
+    } else if (textPreset) {
+      const light = textPreset === 'light';
+      project.textStyle.color = light ? '#ffffff' : '#171717';
+      project.textStyle.accent = light ? '#171717' : '#ffffff';
+      refocus = `[data-text-preset="${textPreset}"]`;
+    } else if (button.hasAttribute('data-reset-colors')) {
+      project.textStyle.color = DEFAULT_TEXT_STYLE.color;
+      project.textStyle.accent = DEFAULT_TEXT_STYLE.accent;
+      refocus = '[data-project-color=color]';
+    } else return;
+    markChanged();
+    renderProjectTextStyle();
+    textSettings.querySelector(refocus)?.focus({ preventScroll: true });
+    schedulePaint();
+  });
+  textSettings.addEventListener('input', ({ target }) => {
+    if (!target.dataset.projectColor) return;
+    project.textStyle[target.dataset.projectColor] = target.value;
+    markChanged();
+    schedulePaint();
+  });
+  textSettings.addEventListener('change', ({ target }) => {
+    const key = target.dataset.projectColor;
+    if (!key) return;
+    renderProjectTextStyle();
+    textSettings.querySelector(`[data-project-color="${key}"]`)?.focus({ preventScroll: true });
+  });
   $('#view-mode').addEventListener('valuechange', ({ detail }) => {
     if (!detail.value || detail.value === view) return;
     view = detail.value;
@@ -814,11 +838,17 @@ function wireEvents() {
     markChanged();
     toast(`Šablona „${name}“ uložena.`);
   });
-  $('#text-editor').addEventListener('focusin', ({ target }) => {
-    const section = target.closest('[data-text-page]');
-    if (!section) return;
-    const index = Number(section.dataset.textPage);
-    if (index !== selected) selectPage(index);
+  $('#text-editor').addEventListener('click', event => {
+    const button = event.target.closest('button[data-choice]');
+    if (!button) return;
+    const { choice, value } = button.dataset;
+    if (choice === 'titleSize') {
+      project.pages[selected].bodySize = Number(value);
+      changePage(choice, Number(value));
+    } else changePage(choice, value);
+    for (const option of button.closest('.icon-group').querySelectorAll('[data-choice]')) {
+      option.setAttribute('aria-pressed', String(option === button));
+    }
   });
   $('#text-editor').addEventListener('valuechange', ({ target, detail }) => {
     if (!target.matches('ui-textarea[data-text-prop]')) return;
@@ -827,7 +857,7 @@ function wireEvents() {
     markChanged();
     schedulePaint();
     void updateAssets();
-  });
+  }, { capture: true });
   const dock = $('#page-controls');
   const picker = $('#page-photo-picker');
   picker.addEventListener('valuechange', ({ detail }) => {
@@ -840,7 +870,7 @@ function wireEvents() {
   picker.addEventListener('reject', () => toast('Vyber soubor s fotografií.'));
   dock.addEventListener('action', ({ target }) => {
     if (target.querySelector('#add-page-photos')) openPagePicker(selected);
-  });
+  }, { capture: true });
   dock.addEventListener('input', event => {
     const { target } = event;
     if (target.matches('input[type=color][data-prop]')) {
@@ -856,10 +886,7 @@ function wireEvents() {
   dock.addEventListener('change', ({ target }) => {
     if (target.matches('input[type=color][data-prop]')) {
       renderInspector();
-      $(`[data-prop="${target.dataset.prop}"]`)?.focus();
-    } else if (target.matches('select[data-prop], input[type=checkbox][data-prop]')) {
-      const prop = target.dataset.prop;
-      changePage(prop, target.type === 'checkbox' ? target.checked : target.value, prop === 'layout' || prop === 'spread');
+      $(`[data-prop="${target.dataset.prop}"]`)?.focus({ preventScroll: true });
     } else if (target.dataset.stickerProp) {
       project.pages[selected].stickers[Number(target.closest('[data-sticker-index]').dataset.stickerIndex)][target.dataset.stickerProp] = target.value;
       markChanged();
@@ -887,7 +914,6 @@ function wireEvents() {
     if (button.dataset.choice) {
       const { choice, value } = button.dataset;
       const toggle = ['spread', 'photoEdge', 'photoGap'].includes(choice);
-      const redraw = toggle || ['layout', 'titleMode', 'textEffect'].includes(choice);
       if (choice === 'fit') {
         pagePhotos(page)[activePhoto].fit = value;
         markChanged();
@@ -897,28 +923,11 @@ function wireEvents() {
         return;
       } else {
         if (choice === 'spread') activePhoto = 0;
-        changePage(choice, toggle ? value === 'true' : choice === 'titleSize' ? Number(value) : value, redraw);
-      }
-      if (redraw) {
+        if (choice === 'layout' && value === 'photo' && page.layout !== 'text') return;
+        changePage(choice, toggle ? value === 'true' : value, true);
         const selector = toggle ? `[data-choice="${choice}"]` : `[data-choice="${choice}"][data-value="${value}"]`;
         $(selector)?.focus({ preventScroll: true });
-      } else {
-        button.closest('.icon-group').querySelectorAll('[data-choice]').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
       }
-    }
-    if (button.hasAttribute('data-reset-colors')) {
-      Object.assign(page, { textColor: null, textAccent: null });
-      markChanged();
-      renderInspector();
-      $('[data-prop="textColor"]')?.focus();
-    }
-    if (button.dataset.textPreset) {
-      const light = button.dataset.textPreset === 'light';
-      page.textColor = light ? '#ffffff' : '#171717';
-      page.textAccent = light ? '#171717' : '#ffffff';
-      markChanged();
-      renderInspector();
-      $(`[data-text-preset="${button.dataset.textPreset}"]`)?.focus();
     }
     if (button.hasAttribute('data-fill-paper')) {
       if (!spreadFor(project, selected)) page.layout = 'full';
@@ -931,10 +940,9 @@ function wireEvents() {
       schedulePaint();
     }
     if (button.dataset.theme) {
-      changePage('theme', button.dataset.theme);
-      for (const swatch of document.querySelectorAll('[data-theme]')) {
-        swatch.setAttribute('aria-pressed', String(swatch === button));
-      }
+      page.backgroundColor = null;
+      changePage('theme', button.dataset.theme, true);
+      $(`[data-theme="${button.dataset.theme}"]`)?.focus({ preventScroll: true });
     }
     if (button.id === 'open-stickers') $('#sticker-dialog').showModal();
     if (button.hasAttribute('data-remove-sticker')) {
