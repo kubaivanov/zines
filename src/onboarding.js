@@ -5,13 +5,13 @@ import { PAGE_NAMES, YEAR_TEMPLATE } from './project.js';
 import { decodePhoto } from './render.js';
 
 const photoExamples = [
-  ['kyoto', 'Po dešti', 'Postava s červeným deštníkem v tiché ulici v Kjótu po dešti'],
-  ['quiet', 'Mezi chvílemi', 'Keramická miska a stín větvičky na stěně'],
-  ['concrete', 'Beton a stín', 'Chodec v černobílé kompozici betonu a ostrých stínů'],
-  ['glass', 'Lom světla', 'Modré a jantarové odlesky v rýhovaném skle'],
-  ['coast', 'Příboj', 'Drobná silueta na molu proti rozbouřenému moři'],
-  ['ridge', 'Po hřebeni', 'Horský svah s několika stromy v nízké oblačnosti'],
-  ['city', 'Dlouhý stín', 'Chodec s novinami míjí červené dveře v nízkém slunci'],
+  ['kyoto', 'Afterglow', 'Postava s červeným deštníkem v tiché ulici v Kjótu po dešti'],
+  ['quiet', 'Circles', 'Keramická miska a stín větvičky na stěně'],
+  ['concrete', 'Soul', 'Chodec v černobílé kompozici betonu a ostrých stínů'],
+  ['glass', 'Echo', 'Modré a jantarové odlesky v rýhovaném skle'],
+  ['coast', 'Drift', 'Drobná silueta na molu proti rozbouřenému moři'],
+  ['ridge', 'Hush', 'Horský svah s několika stromy v nízké oblačnosti'],
+  ['city', 'Life', 'Chodec s novinami míjí červené dveře v nízkém slunci'],
 ];
 
 function photoGridMarkup() {
@@ -29,7 +29,7 @@ function photoGridMarkup() {
           <img src="/demo/photo-zines/editorial-${key}.webp" alt="${alt}" decoding="async"${index >= 4 ? ' loading="lazy"' : ''}>
           <span class="zine-example-title" aria-hidden="true">${title}</span>
         </div>
-        <figcaption><span>0${index + 1}</span> <strong>${title}</strong></figcaption>
+        <figcaption><span>0${index + 1}</span> <strong lang="en">${title}</strong></figcaption>
       </figure>`).join('')}
     </div>
   </section>`;
