@@ -15,62 +15,59 @@ const photoExamples = [
 ];
 
 function photoGridMarkup() {
-  return `<section class="landing-examples" aria-labelledby="examples-title">
-    <header class="examples-bar">
-      <h2 id="examples-title">Fotografické ziny</h2>
-      <div class="fold-controls">
+  return `<section class="landing-sheet" aria-labelledby="examples-title">
+    <header class="sheet-head">
+      <h2 id="examples-title">Ziny z dílny</h2>
+      <p class="sheet-count">${photoExamples.length} ukázek</p>
+      <div class="sheet-nav">
         <button type="button" class="icon-button" data-grid-scroll="-1" aria-label="Předchozí ukázky" aria-controls="zine-grid" disabled>${icon('left')}</button>
         <button type="button" class="icon-button" data-grid-scroll="1" aria-label="Další ukázky" aria-controls="zine-grid">${icon('chevron')}</button>
       </div>
     </header>
-    <div class="zine-examples" id="zine-grid" role="region" aria-label="Posuvná galerie fotografických zinů" tabindex="0">
+    <div class="zine-examples" id="zine-grid" role="region" aria-label="Ukázky zinů" tabindex="0">
       ${photoExamples.map(([key, title, alt], index) => `<figure>
-        <div class="zine-example zine-example-${key}">
-          <img src="/demo/photo-zines/editorial-${key}.webp" alt="${alt}" decoding="async"${index >= 4 ? ' loading="lazy"' : ''}>
-          <span class="zine-example-title" aria-hidden="true">${title}</span>
-        </div>
-        <figcaption><span>0${index + 1}</span> <strong lang="en">${title}</strong></figcaption>
+        <img class="zine-example" src="/demo/photo-zines/editorial-${key}.webp" alt="${alt}" decoding="async"${index >= 4 ? ' loading="lazy"' : ''}>
+        <figcaption><span>${String(index + 1).padStart(2, '0')}</span> <strong lang="en">${title}</strong></figcaption>
       </figure>`).join('')}
     </div>
   </section>`;
 }
-
 export function onboardingMarkup() {
   return `
     <dialog id="start-dialog" class="landing" aria-labelledby="start-title">
       <div class="landing-inner">
         <header class="landing-bar">
           <span class="brand"><span>zines</span></span>
-          <span class="landing-tag">ziny z jednoho archu</span>
-          <button type="button" class="button subtle" id="landing-open-editor">Otevřít editor ${icon('arrow')}</button>
+          <button type="button" class="landing-open" id="landing-open-editor">Otevřít editor</button>
         </header>
-        <div class="landing-main">
-          <section class="landing-copy">
-            <h2 id="start-title">Slož si <em>vlastní zin</em>.</h2>
-            <p>Vytiskni arch A4, přelož ho, udělej jeden střih – a máš osmistránkový sešit do kapsy. Fotky, texty a nálepky poskládáš tady, v prohlížeči.</p>
+        <section class="landing-hero" aria-labelledby="start-title">
+          <div class="landing-hero-copy">
+            <h2 id="start-title" tabindex="-1">Osm stran<br>z jednoho archu.</h2>
+            <p>Vyber fotky, poskládej osm stran a stáhni tiskové PDF. Doma ho vytiskneš na A4, přeložíš a jednou střihneš.</p>
             <div class="landing-actions">
-              <button type="button" class="button primary landing-cta" id="resume-zine">Vytvořit zin ${icon('arrow')}</button>
-              <button class="button subtle landing-cta" id="start-year">Novoroční zin 2026</button>
-              <button type="button" class="button subtle landing-cta" id="open-fold-guide">Jak se skládá ${icon('down')}</button>
+              <button type="button" class="button primary landing-cta" id="resume-zine">Vytvořit zin</button>
+              <button type="button" class="landing-link" id="start-year">Novoroční zin 2026</button>
             </div>
-            <p class="landing-note">Nic se neposílá na server. Rozepsaný zin zůstává v tomhle prohlížeči.</p>
-          </section>
-          ${photoGridMarkup()}
-        </div>
-        <section class="landing-about" aria-label="Co je to zin">
-          <div class="landing-about-copy">
-            <p><strong>Zin je malá brožurka, kterou si vydáš sám.</strong> V Zines si z fotek připravíš PDF a z jednoho archu A4 si doma složíš osmistránkový sešit do kapsy.</p>
-            <p>Na fotopříběh z výletu, vlastní minisérii nebo dárek, který můžeš vytisknout a rozdat.</p>
+            <p class="landing-note">Všechno zůstává v tomhle prohlížeči.</p>
           </div>
-          <div class="landing-about-diagram" aria-hidden="true">
-            <div>${icon('sheet', 48)}<span>1 arch A4</span></div>
-            ${icon('arrow', 24)}
-            <div>${icon('book', 48)}<span>8 stránek</span></div>
+          <figure class="landing-hero-photo">
+            <img src="/demo/zines-hero.jpg" alt="Hotový zin, tiskový arch s fotkami, nůžky a červená tužka na světlém stole" width="1200" height="1500">
+            <figcaption>Zin složený z jednoho archu A4.</figcaption>
+          </figure>
+        </section>
+        ${photoGridMarkup()}
+        <section class="landing-about" aria-labelledby="about-title">
+          <h2 id="about-title">Co je to zin?</h2>
+          <div class="about-copy">
+            <p>Zin je malá brožurka, kterou si vydáš sám. V Zines z fotek připravíš tiskové PDF a z jednoho archu A4 si doma složíš osmistránkový sešit do kapsy.</p>
+            <p>Hodí se na fotopříběh z výletu, malou sérii nebo dárek, který můžeš vytisknout víckrát a rozdat.</p>
+            <p class="about-facts"><span>1 arch A4</span><span>8 stran</span><span>1 střih</span></p>
           </div>
         </section>
         ${foldGuideMarkup()}
         <footer class="landing-footer">
-          Vytvořil <a href="https://jakubivanov.cz/">Jakub Ivanov</a>
+          <span class="footer-mark">zines</span>
+          <span>Vytvořil <a href="https://jakubivanov.cz/">Jakub Ivanov</a></span>
         </footer>
       </div>
     </dialog>
@@ -122,11 +119,6 @@ export function setupOnboarding(onStart) {
   }
   gallery.addEventListener('scroll', syncGallery, { passive: true });
   new ResizeObserver(syncGallery).observe(gallery);
-  const guideHeading = start.querySelector('#fold-guide-title');
-  start.querySelector('#open-fold-guide').addEventListener('click', () => {
-    guideHeading.focus({ preventScroll: true });
-    guideHeading.scrollIntoView({ block: 'start', behavior: reduced.matches ? 'instant' : 'smooth' });
-  });
 
   function render(error = '') {
     status.textContent = `${photos.length} / ${yearSlots.length} fotek${error ? ` · ${error}` : ''}`;
@@ -211,6 +203,7 @@ export function setupOnboarding(onStart) {
   return function showStart(allowClose) {
     canCloseStart = allowClose;
     start.showModal();
+    start.querySelector('#start-title').focus({ preventScroll: true });
     start.scrollTop = 0;
     gallery.scrollLeft = 0;
     syncGallery();
