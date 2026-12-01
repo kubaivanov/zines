@@ -39,14 +39,14 @@ function page(layout, theme, title = '', body = '', extra = {}) {
   return {
     layout, theme, title, body, alignment: 'center', titlePosition: 'middle', backgroundColor: null,
     titleSize: 100, bodySize: 100, stickers: [], titleColor: null, captionColor: null, titleCard: false,
-    photo: null, extraPhotos: [], photoGap: null, photoEdge: null,
+    photo: null, extraPhotos: [], photoGap: null, photoEdge: null, photoCapacity: 1,
     fit: 'cover', zoom: 100, panX: 0, panY: 0, spread: false,
     ...extra,
   };
 }
 
 export const YEAR_TEMPLATE = {
-  id: 'year-2026', name: '2026', title: 'Fotky roku 2026', theme: 'paper',
+  id: 'year-2026', name: '2026', title: 'Fotky roku 2026', theme: 'white',
   typography: {
     headlineFont: { family: 'Great Vibes', variant: '400' },
     bodyFont: { family: 'Cormorant Garamond', variant: '500' },
@@ -54,14 +54,14 @@ export const YEAR_TEMPLATE = {
   },
   textStyle: { ...DEFAULT_TEXT_STYLE, mode: 'caption', effect: 'plain' },
   pages: [
-    page('full', 'paper', 'photos of', '2026', { titleCard: true, titleColor: '#a73825', captionColor: '#3f3027', titleSize: 92 }),
-    page('full', 'paper', '', '', { spread: true }),
-    page('full', 'paper'),
-    page('photo', 'paper', '', '', { photoEdge: true }),
-    page('full', 'paper'),
-    page('photo', 'paper', '', '', { photoEdge: true }),
-    page('full', 'paper'),
-    page('photo', 'paper', '', '', { photoEdge: true }),
+    page('full', 'white', 'photos of', '2026', { titleCard: true, cardColor: '#ffffff', titleColor: '#171716', captionColor: '#171716', titleSize: 100, spread: true }),
+    page('full', 'white', '', '', { spread: true }),
+    page('full', 'white'),
+    page('photo', 'white', '', '', { photoEdge: true, photoGap: true, photoCapacity: 2 }),
+    page('full', 'white'),
+    page('full', 'white'),
+    page('full', 'white'),
+    page('full', 'white'),
   ],
 };
 
@@ -120,20 +120,27 @@ export function normalizeProject(project) {
 }
 
 export function templatePhotoPages(template) {
-  return template.pages.flatMap((_, index) => {
-    const pair = SPREADS.find(pages => pages[1] === index);
-    return pair && template.pages[pair[0]].spread ? [] : [index];
-  });
+  const covered = new Set(template.pages[0].spread ? [7] : []);
+  for (const [first, second] of SPREADS) {
+    if (template.pages[first].spread) covered.add(second);
+  }
+  return template.pages.flatMap((_, index) => covered.has(index) ? [] : [index]);
+}
+
+export function templatePhotoSlots(template) {
+  return templatePhotoPages(template).flatMap(index => Array.from(
+    { length: template.pages[index].photoCapacity ?? 1 }, (_, position) => ({ index, position }),
+  ));
 }
 
 export function placeYearPhotos(project, files, dimensions) {
-  templatePhotoPages(project).forEach((index, slot) => {
+  templatePhotoSlots(project).forEach(({ index, position }, slot) => {
     const photo = files[slot];
     if (!photo) return;
     const page = project.pages[index];
-    const { width, height } = dimensions[slot];
-    page.photo = photo;
-    page.fit = page.layout !== 'full' && height > width ? 'contain' : 'cover';
+    const crop = { ...imageWithCrop(photo), name: photo.name };
+    if (position === 0) Object.assign(page, crop);
+    else page.extraPhotos.push(crop);
   });
 }
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PAPERS } from '../src/geometry.js';
-import { CODA_PRESET, createTemplate, effectiveTextMode, hasPhotoGap, imageWithCrop, newProject, normalizeProject, pageBackground, pagePhotos, pageTypography, placeYearPhotos, setTextMode, setTypography, templatePhotoPages, YEAR_TEMPLATE } from '../src/project.js';
+import { CODA_PRESET, createTemplate, effectiveTextMode, hasPhotoGap, imageWithCrop, newProject, normalizeProject, pageBackground, pagePhotos, pageTypography, placeYearPhotos, setTextMode, setTypography, templatePhotoPages, templatePhotoSlots, YEAR_TEMPLATE } from '../src/project.js';
 
 test('prázdný zin používá písma Coda a Cutive a text bez efektů', () => {
   const project = newProject();
@@ -50,8 +50,11 @@ test('šablona 2026 je fotokniha bez textů a nálepek, obálka má kartičku s 
   assert.equal(project.pages[0].titleCard, true);
   assert.ok(project.pages.every(page => page.stickers.length === 0));
   assert.ok(project.pages.slice(1).every(page => !page.title && !page.body));
-  assert.equal(project.pages.findIndex(page => page.spread), 1);
-  assert.deepEqual(templatePhotoPages(project), [0, 1, 3, 4, 5, 6, 7]);
+  assert.deepEqual(project.pages.flatMap((page, index) => page.spread ? [index] : []), [0, 1]);
+  assert.deepEqual(templatePhotoPages(project), [0, 1, 3, 4, 5, 6]);
+  assert.equal(project.pages.filter(page => page.photoEdge).length, 1);
+  assert.equal(project.pages.filter(page => page.photoEdge)[0].photoCapacity, 2);
+  assert.equal(templatePhotoSlots(project).length, 7);
   project.pages[0].photo = new Blob(['cover']);
   project.pages[0].extraPhotos.push(imageWithCrop(new Blob(['detail'])));
   assert.equal(pagePhotos(project.pages[0]).length, 2);
@@ -68,12 +71,13 @@ test('šablona 2026 naplní sedm slotů v pořadí a rámečky přizpůsobí fot
   const dimensions = files.map(() => ({ width: 1200, height: 800 }));
   dimensions[2] = { width: 800, height: 1200 };
   placeYearPhotos(project, files, dimensions, PAPERS.a4);
-  const slots = templatePhotoPages(project);
-  assert.deepEqual(slots.map(index => project.pages[index].photo), files);
+  assert.equal(project.pages[0].photo, files[0]);
+  assert.equal(project.pages[1].photo, files[1]);
+  assert.equal(project.pages[3].photo, files[2]);
+  assert.equal(project.pages[3].extraPhotos[0].photo, files[3]);
+  assert.deepEqual([4, 5, 6].map(index => project.pages[index].photo), files.slice(4));
   assert.equal(project.pages[2].photo, null);
-  assert.equal(project.pages[3].fit, 'contain');
-  assert.equal(project.pages[5].fit, 'cover');
-  assert.equal(project.pages[1].fit, 'cover');
+  assert.equal(project.pages[7].photo, null);
   assert.equal(project.pages[3].layout, YEAR_TEMPLATE.pages[3].layout);
 });
 

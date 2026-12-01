@@ -377,43 +377,42 @@ export function drawPhotoThumbnail(canvas, project, index, photoIndex, paper, ph
   picture(ctx, image, tile.crop, { x: (canvas.width - w) / 2, y: (canvas.height - h) / 2, w, h });
 }
 
-// A small cream card keeps the cover title legible over any photo, like a
-// pasted-in label. The title stays on one line and the card keeps a portrait
-// proportion, so short script titles read like a printed bookmark.
+// A white label over the cover photo, laid out like a bookplate: script line,
+// a short centred rule, then the year. Fixed anchors keep the composition
+// balanced whatever the title lengths are.
 function drawTitleCard(ctx, page, bodyText, width, height, scale, typography) {
-  const cardWidth = width * 0.42;
-  const padding = cardWidth * 0.13;
+  const cardWidth = width * 0.36;
+  const padding = cardWidth * 0.16;
   const inner = cardWidth - 2 * padding;
-  const maxHeight = height * 0.74;
-  const minimum = cardWidth * 0.12;
-  let size = cardWidth * 0.4 * page.titleSize / 100;
-  let title;
-  let body;
-  let gap;
-  for (;;) {
-    title = measureTextBlock(ctx, page.title, typography.headlineFont, inner, Number.MAX_SAFE_INTEGER, size, true, 'plain');
-    body = measureTextBlock(ctx, bodyText, typography.bodyFont, inner, Number.MAX_SAFE_INTEGER, cardWidth * 0.16 * page.bodySize / 100, false, 'plain');
-    gap = title.lines.length && body.lines.length ? typography.titleGap * scale + cardWidth * 0.05 : 0;
-    const oneLine = title.lines.length <= 1 && body.lines.length <= 1;
-    if ((oneLine && title.height + gap + body.height + 2 * padding <= maxHeight) || size <= minimum) break;
-    size *= 0.9;
-  }
-  const textHeight = title.height + gap + body.height;
-  const cardHeight = Math.min(maxHeight, Math.max(cardWidth * 1.2, textHeight + 2 * padding));
+  const cardHeight = Math.min(height * 0.78, cardWidth * 1.52);
   const x = (width - cardWidth) / 2;
-  const y = page.titlePosition === 'top' ? height * 0.12
-    : page.titlePosition === 'bottom' ? height * 0.88 - cardHeight
+  const y = page.titlePosition === 'top' ? height * 0.1
+    : page.titlePosition === 'bottom' ? height * 0.9 - cardHeight
       : (height - cardHeight) / 2;
+  const title = measureTextBlock(ctx, page.title, typography.headlineFont, inner,
+    cardHeight * 0.34, cardWidth * 0.25 * page.titleSize / 100, true, 'plain');
+  const body = measureTextBlock(ctx, bodyText, typography.bodyFont, inner,
+    cardHeight * 0.32, cardWidth * 0.3 * page.bodySize / 100, false, 'plain');
   ctx.save();
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-  ctx.fillRect(x + width * 0.014, y + width * 0.016, cardWidth, cardHeight);
-  ctx.fillStyle = page.cardColor ?? '#f6efe2';
+  ctx.fillStyle = page.cardColor ?? '#ffffff';
   ctx.fillRect(x, y, cardWidth, cardHeight);
+  ctx.strokeStyle = 'rgba(23, 23, 22, 0.16)';
+  ctx.lineWidth = Math.max(1, width * 0.0016);
+  ctx.strokeRect(x + ctx.lineWidth / 2, y + ctx.lineWidth / 2, cardWidth - ctx.lineWidth, cardHeight - ctx.lineWidth);
+  const ink = page.titleColor ?? '#171716';
+  const style = { color: ink, accent: '#ffffff', effect: 'plain' };
+  const spread = cardHeight * 0.1;
+  const groupHeight = title.height + body.height + 2 * spread;
+  const top = y + (cardHeight - groupHeight) / 2;
+  drawTextBlock(ctx, title, 'center', { x: x + padding, y: top, w: inner }, style);
+  ctx.strokeStyle = 'rgba(23, 23, 22, 0.4)';
+  ctx.lineWidth = Math.max(1, width * 0.0012);
+  ctx.beginPath();
+  ctx.moveTo(x + cardWidth * 0.37, top + title.height + spread);
+  ctx.lineTo(x + cardWidth * 0.63, top + title.height + spread);
+  ctx.stroke();
+  drawTextBlock(ctx, body, 'center', { x: x + padding, y: top + title.height + 2 * spread, w: inner }, { ...style, color: page.captionColor ?? '#171716' });
   ctx.restore();
-  const textTop = y + (cardHeight - textHeight) / 2;
-  const style = { color: page.titleColor ?? '#a73825', accent: '#ffffff', effect: 'plain' };
-  drawTextBlock(ctx, title, 'center', { x: x + padding, y: textTop, w: inner }, style);
-  drawTextBlock(ctx, body, 'center', { x: x + padding, y: textTop + title.height + gap, w: inner }, { ...style, color: page.captionColor ?? '#3f3027' });
   return title.overflow || body.overflow;
 }
 
