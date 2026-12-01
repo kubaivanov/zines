@@ -620,12 +620,9 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
   scrollbar-color: var(--hard-line) transparent;
 }
 .zine-examples figure { margin: 0; min-width: 0; scroll-snap-align: start; }
-.zine-example { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); aspect-ratio: 297 / 210; border: 1px solid var(--ink); background: #efeadf; box-shadow: 3px 3px 0 #f7f2e7, 4px 4px 0 #29231d55, 7px 8px 0 #1b17102b; container-type: inline-size; }
-.zine-example::after { content: ''; position: absolute; inset: 0 44%; background: linear-gradient(90deg, transparent, #21190f58 49%, #21190f31 51%, transparent); pointer-events: none; }
-.zine-example-page { position: relative; padding: var(--print-margin, 0); min-height: 0; }
-.zine-example-page img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.zine-example-full .zine-example-page { grid-column: 1 / -1; }
-.zine-example-full::after { background: linear-gradient(90deg, transparent, #15141166 49.5%, #faf6ea1f 50%, #15141144 51%, transparent); }
+.zine-example { position: relative; aspect-ratio: 297 / 210; border: 1px solid var(--ink); background: #efeadf; box-shadow: 3px 3px 0 #f7f2e7, 4px 4px 0 #29231d55, 7px 8px 0 #1b17102b; container-type: inline-size; }
+.zine-example::after { content: ''; position: absolute; inset: 0 44%; background: linear-gradient(90deg, transparent, #15141166 49.5%, #faf6ea1f 50%, #15141144 51%, transparent); pointer-events: none; }
+.zine-example img { display: block; width: 100%; height: 100%; padding: var(--print-margin, 0); object-fit: cover; }
 .zine-example-title {
   position: absolute;
   z-index: 1;
@@ -640,10 +637,9 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .zine-example-concrete .zine-example-title { inset-inline: auto 7%; text-align: right; font: 700 4.4cqw/1.1 var(--sans); }
 .zine-example-coast .zine-example-title { font-size: 4.6cqw; }
 .zine-example-ridge { --print-margin: 2.4cqw; }
-.zine-example-quiet { --print-margin: 5cqw; background: #f2e6d3; }
-.zine-example-coast { --print-margin: 1.6cqw; background: #ded8cb; }
-.zine-example-hands { --print-margin: 3.5cqw; background: #262520; }
-.zine-example-wake .zine-example-page:last-child { padding: 5cqw; }
+.zine-example-quiet { --print-margin: 6cqw; background: #f2e6d3; }
+.zine-example-coast { --print-margin: 1.6cqw; background: #222830; }
+.zine-example-city { --print-margin: 4cqw 7cqw; background: #ded8cb; }
 .zine-examples figcaption { display: flex; gap: 9px; align-items: baseline; margin-top: 16px; }
 .zine-examples figcaption span { color: var(--muted); font: 11px var(--mono); }
 .landing-footer { border-top: 1px solid var(--hard-line); padding: 13px 0 17px; color: var(--muted); font: 11px/1.4 var(--mono); }

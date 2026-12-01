@@ -5,13 +5,13 @@ import { PAGE_NAMES, YEAR_TEMPLATE } from './project.js';
 import { decodePhoto } from './render.js';
 
 const photoExamples = [
-  ['kyoto', 'Kjóto po dešti', [['kyoto', 'Postava s průsvitným deštníkem v noční uličce v Kjótu']], true],
-  ['coast', 'Než se moře probudí', [['coast-01', 'Postava v oranžové pláštěnce na molu'], ['coast-04', 'Člun na klidné hladině']], true],
-  ['concrete', 'Beton a stín', [['concrete', 'Černobílý snímek chodce mezi betonovými schodišti']], true],
-  ['quiet', 'Mezi chvílemi', [['quiet-01', 'Židle u okna s prosvětleným závěsem'], ['quiet-02', 'Meruňky a modrý hrnek na světlém plátně']]],
-  ['ridge', 'Po hřebeni', [['ridge-01', 'Turista na zeleném hřebeni v mracích'], ['ridge-02', 'Lišejník na žule v mlžném lese']]],
-  ['hands', 'Ruce od soli', [['coast-03', 'Ruce vázající lano u červené bóje'], ['coast-05', 'Dva rybáři vytahují síť']]],
-  ['wake', 'Za poslední lodí', [['coast-07', 'Rybář v ranním světle'], ['coast-08', 'Bílé stopy lodí na moři']]],
+  ['kyoto', 'Kjóto po dešti', 'Postava s červeným deštníkem v tiché ulici po dešti', true],
+  ['coast', 'Podél příboje', 'Drobná silueta na molu proti rozbouřenému moři', true],
+  ['concrete', 'Beton a stín', 'Chodec v černobílé kompozici betonu a ostrých stínů', true],
+  ['glass', 'Lom světla', 'Modré a jantarové odlesky v rýhovaném skle'],
+  ['ridge', 'Po hřebeni', 'Horský svah s několika stromy v nízké oblačnosti'],
+  ['city', 'Dlouhý stín', 'Chodec s novinami míjí červené dveře v nízkém slunci'],
+  ['quiet', 'Mezi chvílemi', 'Keramická miska a stín větvičky na stěně'],
 ];
 
 function photoGridMarkup() {
@@ -24,11 +24,9 @@ function photoGridMarkup() {
       </div>
     </header>
     <div class="zine-examples" id="zine-grid" role="region" aria-label="Posuvná galerie fotografických zinů" tabindex="0">
-      ${photoExamples.map(([key, title, pages, coverTitle], index) => `<figure>
-        <div class="zine-example zine-example-${key}${pages.length === 1 ? ' zine-example-full' : ''}">
-          ${pages.map(([file, alt]) => `<div class="zine-example-page">
-            <img src="/demo/photo-zines/${file}.webp" alt="${alt}" decoding="async">
-          </div>`).join('')}
+      ${photoExamples.map(([key, title, alt, coverTitle], index) => `<figure>
+        <div class="zine-example zine-example-${key}">
+          <img src="/demo/photo-zines/editorial-${key}.webp" alt="${alt}" decoding="async"${index >= 4 ? ' loading="lazy"' : ''}>
           ${coverTitle ? `<span class="zine-example-title" aria-hidden="true">${title}</span>` : ''}
         </div>
         <figcaption><span>0${index + 1}</span> <strong>${title}</strong></figcaption>
