@@ -58,38 +58,18 @@ export function studioMarkup() {
     <main class="studio">
       <div id="project-settings" class="sidebar">
         <section>
-          <div class="section-kicker">01 / ŠABLONY</div>
-          <h2>Šablony a nový zin</h2>
-          <div id="templates" class="templates"></div>
-          <button class="button save-template" id="save-template">${icon('plus')} Uložit jako šablonu</button>
-          <div class="template-transfer">
-            <label class="button subtle bulk-upload">${icon('upload')} Import šablony<input type="file" id="import-template" accept="application/json,.json"></label>
-            <button class="button subtle" id="export-template">${icon('download')} Export šablony</button>
-          </div>
-          <button class="button subtle new-project" id="new-project">${icon('plus')} Nový zin</button>
-        </section>
-        <section class="library">
-          <div class="section-kicker">02 / STRÁNKA</div>
-          <h2>Formát a tisk</h2>
-          <div class="field">${uiSelect('paper', 'Formát papíru', Object.fromEntries(Object.entries(PAPERS).map(([key, item]) => [key, item.label])), 'a4')}</div>
-          <label class="checkbox"><input type="checkbox" id="guides"> Značky řezu a ohybu</label>
-          <div class="project-actions">
-            <button class="button subtle" id="open-guide">${icon('help')} Jak složit</button>
-          </div>
-        </section>
-        <section class="library">
-          <div class="section-kicker">03 / PÍSMO</div>
+          <div class="section-kicker">01 / PÍSMO</div>
           <h2>Písmo zinu</h2>
           <div id="project-presets" class="preset-list" role="group" aria-label="Připravené dvojice písem"></div>
           <button class="button save-template" id="open-type">${icon('headline')} Vlastní písma a řezy</button>
         </section>
         <section class="library">
-          <div class="section-kicker">04 / TEXT</div>
+          <div class="section-kicker">02 / TEXT</div>
           <h2>Vzhled textu</h2>
           <div id="project-text-style"></div>
         </section>
         <section class="library">
-          <div class="section-kicker">05 / MEZERY</div>
+          <div class="section-kicker">03 / MEZERY</div>
           <h2>Mezery a okraje</h2>
           <ui-field class="field project-slider">
             <ui-slider id="title-gap" min="0" max="12" step="1" default-value="${DEFAULT_TITLE_GAP}">
@@ -104,6 +84,25 @@ export function studioMarkup() {
             </ui-slider>
             <p class="hint">Platí pro zapnuté okraje a mezery. Fotky na spad zůstanou bez okraje.</p>
           </ui-field>
+        </section>
+        <section class="library">
+          <div class="section-kicker">04 / STRÁNKA</div>
+          <h2>Formát a tisk</h2>
+          <div class="field">${uiSelect('paper', 'Formát papíru', Object.fromEntries(Object.entries(PAPERS).map(([key, item]) => [key, item.label])), 'a4')}</div>
+          <div class="project-actions">
+            <button class="button subtle" id="open-guide">${icon('help')} Jak složit</button>
+          </div>
+        </section>
+        <section class="library">
+          <div class="section-kicker">05 / ŠABLONY</div>
+          <h2>Šablony a nový zin</h2>
+          <div id="templates" class="templates"></div>
+          <button class="button save-template" id="save-template">${icon('plus')} Uložit jako šablonu</button>
+          <div class="template-transfer">
+            <label class="button subtle bulk-upload">${icon('upload')} Import šablony<input type="file" id="import-template" accept="application/json,.json"></label>
+            <button class="button subtle" id="export-template">${icon('download')} Export šablony</button>
+          </div>
+          <button class="button subtle new-project" id="new-project">${icon('plus')} Nový zin</button>
         </section>
         <div class="sidebar-note"><span class="status-dot"></span><span id="save-status" role="status">Uloženo v tomto prohlížeči</span></div>
       </div>

@@ -74,11 +74,9 @@ export async function makePdf(project, paper, test = false) {
     pdf.addImage(image, 'PNG', panel.x, panel.y, panel.width, panel.height, `page-${panel.page}`, 'FAST');
   }
   canvas.width = canvas.height = 1;
-  if (project.guides || test) {
+  if (test) {
     drawMarks(pdf, foldMarks(paper), [0.7, 0.7]);
     drawMarks(pdf, [layout.cut], [2, 1.1]);
-  }
-  if (test) {
     pdf.setDrawColor('#25231e');
     pdf.setTextColor('#25231e');
     pdf.setFontSize(7);

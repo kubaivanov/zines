@@ -9,6 +9,12 @@ const panelHeight = panels[0].height;
 const middle = width / 2;
 const art = ['foto-2', 'foto-3', 'léto', 'foto-1', 'foto-2', 'foto-4', 'foto-3', 'foto-1'];
 const cover = `/demo/${art[0]}.jpg`;
+const photoDetails = [
+  ['foto-2', 'Z obálky', 'Dva lidé si povídají u stánku se zeleninou'],
+  ['foto-3', 'První dvoustrana', 'Dýně, brambory a cibule na pultu'],
+  ['foto-1', 'Prostřední dvoustrana', 'Barevné stánky v kryté tržnici'],
+  ['foto-4', 'Poslední dvoustrana', 'Tramvaje v úzké městské ulici'],
+];
 const steps = [
   ['Arch A4', 'Polož arch na šířku, tiskem nahoru.', 2400],
   ['Podélný přehyb', 'Přelož dlouhé hrany k sobě a arch zase rozevři.', 3100],
@@ -23,7 +29,7 @@ const steps = [
 function panelMarkup(panel) {
   const { page, x, y, width: w, height: h, rotated } = panel;
   const content = art[page];
-  return `<svg${x === 0 || x === 3 * w ? ' class="fold-end"' : ''} x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
     <rect width="${w}" height="${h}" fill="#f1e7cf"/>
     <g${rotated ? ` transform="rotate(180 ${w / 2} ${h / 2})"` : ''}>
       ${content.startsWith('foto-')
@@ -42,6 +48,36 @@ function sheetHalf(start) {
     <g class="fold-top">${panels.slice(start, start + 2).map(panelMarkup).join('')}</g>
     ${panels.slice(start + 4, start + 6).map(panelMarkup).join('')}
   </g>`;
+}
+
+function demoPage(index, flipped = false) {
+  const content = art[index];
+  return `<div class="demo-page${flipped ? ' demo-page-inverted' : ''}">
+    ${content.startsWith('foto-') ? `<img src="/demo/${content}.jpg" alt="">` : `<strong>${content}</strong>`}
+    ${index === 0 ? '<strong class="demo-page-title">deník</strong>' : ''}
+    <span>${index + 1}</span>
+  </div>`;
+}
+
+function spatialSheet() {
+  const pages = items => items.map(({ page, rotated }) => demoPage(page, rotated)).join('');
+  return `<div class="fold-spatial">
+    <div class="fold-spatial-sheet">
+      <div class="fold-spatial-length">
+        <div class="fold-hinge fold-hinge-long">
+          <div class="fold-surface">${pages(panels.slice(0, 4))}</div>
+          <div class="fold-paper-back"></div>
+        </div>
+        <div class="fold-hinge fold-hinge-bottom"><div class="fold-surface">${pages(panels.slice(4))}</div></div>
+      </div>
+      <div class="fold-spatial-quarters">
+        ${[0, 1, 2, 3].map(col => `<div class="fold-hinge fold-hinge-col fold-hinge-col-${col}">
+          <div class="fold-surface">${pages([panels[col], panels[col + 4]])}</div>
+          <div class="fold-paper-back"></div>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
 }
 
 function collapseMarkup() {
@@ -80,13 +116,6 @@ export function foldDemoMarkup() {
       <svg class="fold-illustration" viewBox="-18 -14 ${width + 36} ${height + 28}">
         <g class="fold-paper" style="--quarter-width:${panelWidth}px;--quarter-height:${panelHeight / 2}px">
           ${sheetHalf(0)}${sheetHalf(2)}
-          ${[0, 3].map(col => `<g class="fold-outer fold-outer-${col}">
-            ${panelMarkup(panels[col])}${panelMarkup(panels[col + 4])}
-          </g>`).join('')}
-          <g class="fold-flaps">
-            ${[1, 2].map(col => `<rect class="fold-flap fold-flap-${col}" x="${col * panelWidth}" width="${panelWidth}" height="${height}"/>`).join('')}
-          </g>
-          <path class="fold-center-crease" d="M${middle} 0v${height} M0 ${panelHeight}h${width}"/>
           <path class="fold-cut-guide" d="M${middle} ${cut.y1}H${cut.x2}"/>
           <circle class="fold-cut-stop" cx="${cut.x2}" cy="${cut.y2}" r="2.8"/>
           <path class="fold-cut-progress" pathLength="1" d="M${middle} ${cut.y1}H${cut.x2}"/>
@@ -98,6 +127,7 @@ export function foldDemoMarkup() {
         </g>
         ${collapseMarkup()}
       </svg>
+      ${spatialSheet()}
       <div class="fold-booklet" style="--cover:url('${cover}')"><span>deník</span></div>
     </div>
     <div class="fold-details" aria-live="off">
@@ -110,6 +140,65 @@ export function foldDemoMarkup() {
       <button type="button" class="icon-button" data-fold-move="1" aria-label="Další krok">${icon('chevron')}</button>
     </div>
   </section>`;
+}
+
+export function demoBookMarkup() {
+  return `<section class="landing-sample" id="sample" aria-labelledby="sample-title">
+    <div class="landing-sample-copy">
+      <div class="section-kicker">UKÁZKOVÝ ZIN / 01</div>
+      <h2 id="sample-title">Na listování.</h2>
+      <p>Otevři obálku a prolistuj si všech osm stran fotodeníku.</p>
+    </div>
+    <div class="sample-reader">
+      <div class="sample-book" aria-hidden="true">
+        ${[0, 2, 4, 6].map((page, leaf) => `<div class="sample-leaf" style="--leaf:${leaf}">
+          <div class="sample-face sample-front">${demoPage(page)}</div>
+          <div class="sample-face sample-back">${demoPage(page + 1)}</div>
+        </div>`).join('')}
+      </div>
+      <div class="fold-controls sample-controls">
+        <button type="button" class="icon-button" data-book-turn="-1" aria-label="Předchozí strany" disabled>${icon('left')}</button>
+        <span class="sample-position" aria-live="polite">Obálka</span>
+        <button type="button" class="icon-button" data-book-turn="1" aria-label="Další strany">${icon('chevron')}</button>
+      </div>
+    </div>
+    <section class="sample-gallery" aria-label="Fotografie z ukázkového zinu">
+      ${photoDetails.map(([file, label, alt]) => `<figure>
+        <img src="/demo/${file}.jpg" alt="${alt}" loading="lazy" decoding="async">
+        <figcaption>${label}</figcaption>
+      </figure>`).join('')}
+    </section>
+  </section>`;
+}
+
+export function setupDemoBook(landing) {
+  const leaves = [...landing.querySelectorAll('.sample-leaf')];
+  const previous = landing.querySelector('[data-book-turn="-1"]');
+  const next = landing.querySelector('[data-book-turn="1"]');
+  const position = landing.querySelector('.sample-position');
+  const labels = ['Obálka', 'Strany 2–3', 'Strany 4–5', 'Strany 6–7', 'Zadní obálka'];
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let spread = 0;
+
+  for (const leaf of leaves) {
+    leaf.addEventListener('transitionend', ({ target, propertyName }) => {
+      if (target === leaf && propertyName === 'transform') leaf.removeAttribute('data-turning');
+    });
+  }
+  for (const button of [previous, next]) {
+    button.addEventListener('click', () => {
+      const destination = spread + Number(button.dataset.bookTurn);
+      const leaf = leaves[Math.min(spread, destination)];
+      landing.querySelector('.sample-leaf[data-turning]')?.removeAttribute('data-turning');
+      leaf.toggleAttribute('data-turning', !reduced.matches);
+      leaf.toggleAttribute('data-turned', destination > spread);
+      spread = destination;
+      position.textContent = labels[spread];
+      previous.disabled = spread === 0;
+      next.disabled = spread === leaves.length;
+      if (button.disabled) (button === previous ? next : previous).focus();
+    });
+  }
 }
 
 export function setupFoldDemo(landing) {

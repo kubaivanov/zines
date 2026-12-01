@@ -21,7 +21,7 @@ Obsah `dist/` lze nasadit na statický hosting s HTTPS a připojit k němu domé
 
 ## Tisk a složení
 
-- Jedna stránka PDF na šířku, přesně A4, A3 nebo US Letter. Panely jsou v PDF v bezztrátovém rastru kolem 300 DPI, značky řezu a ohybu jsou vektorové.
+- Jedna stránka PDF na šířku, přesně A4, A3 nebo US Letter. Panely jsou v bezztrátovém rastru kolem 300 DPI. Značky řezu a ohybu obsahuje pouze očíslovaný test skládání.
 - Nahoře jsou stránky `7 6 5 4` otočené o 180°, dole `8 1 2 3` vzpřímeně. Řez je po vodorovném středovém přehybu mezi první a třetí svislou rýhou.
 - Tiskni jednostranně a na 100 % / ve skutečné velikosti. V dialogu **Jak složit** je očíslovaný kontrolní PDF arch s úsečkou o délce 50 mm. Na domácí tiskárně bez bezokrajového režimu se může oříznout barva na okrajích papíru; důležitý text drží editor uvnitř 5mm bezpečné zóny.
 

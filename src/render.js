@@ -1,5 +1,5 @@
 import { canvasFont } from './fonts.js';
-import { foldMarks, SAFE_MM, sheetLayout, SPREADS } from './geometry.js';
+import { SAFE_MM, sheetLayout, SPREADS } from './geometry.js';
 import { effectiveTextMode, hasPhotoGap, pageBackground, pagePhotos, pageTypography } from './project.js';
 import { drawStickers } from './stickers.js';
 
@@ -464,21 +464,6 @@ export function drawSheet(canvas, project, paper, assets, showSafe) {
       ctx.strokeRect(SAFE_MM, SAFE_MM, panel.width - 2 * SAFE_MM, panel.height - 2 * SAFE_MM);
     }
     ctx.restore();
-  }
-  if (project.guides) {
-    for (const [marks, dashes] of [[foldMarks(paper), [0.7, 0.7]], [[layout.cut], [2, 1.1]]]) {
-      for (const [color, width] of [['#fffdf2', 0.85], ['#25231e', 0.35]]) {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.setLineDash(color === '#fffdf2' ? [] : dashes);
-        for (const { x1, y1, x2, y2 } of marks) {
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
-        }
-      }
-    }
   }
   ctx.restore();
 }

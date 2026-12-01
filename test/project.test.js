@@ -8,6 +8,8 @@ test('prázdný zin používá písma Coda a Cutive a text bez efektů', () => {
   assert.deepEqual(project.typography.headlineFont, CODA_PRESET.headline);
   assert.deepEqual(project.typography.bodyFont, CODA_PRESET.body);
   assert.equal(project.textStyle.effect, 'plain');
+  assert.equal(project.photoBorderMm, 3);
+  assert.equal(project.typography.titleGap, 3);
   assert.equal(newProject(YEAR_TEMPLATE).textStyle.effect, 'auto');
 });
 

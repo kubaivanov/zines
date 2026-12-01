@@ -5,7 +5,7 @@ export const LAYOUTS = {
 
 export const PAGE_NAMES = ['Obálka', 'Strana 2', 'Strana 3', 'Strana 4', 'Strana 5', 'Strana 6', 'Strana 7', 'Zadní obálka'];
 export const DEFAULT_TITLE_GAP = 3;
-export const DEFAULT_PHOTO_BORDER = 1.6;
+export const DEFAULT_PHOTO_BORDER = 3;
 const DEFAULT_BACK_COVER_SHADE = 25;
 export const MAX_PAGE_PHOTOS = 4;
 export const DEFAULT_TEXT_STYLE = { effect: 'auto', color: '#ffffff', accent: null, mode: 'overlay' };
@@ -69,7 +69,7 @@ const blank = {
 
 export function newProject(template = blank, paper = 'a4') {
   return normalizeProject({
-    name: template.title, paper, guides: true,
+    name: template.title, paper,
     typography: template.typography,
     textStyle: template.textStyle, photoBorderMm: template.photoBorderMm,
     backCoverShade: template.backCoverShade,

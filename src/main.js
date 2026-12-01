@@ -6,7 +6,7 @@ import { PAPERS, SAFE_MM, SPREADS } from './geometry.js';
 import { icon } from './icons.js';
 import { escape, iconChoices, options, studioMarkup } from './interface.js';
 import { onboardingMarkup, setupOnboarding } from './onboarding.js';
-import { createTemplate, hasPhotoGap, imageWithCrop, MAX_PAGE_PHOTOS, newProject, normalizeProject, PAGE_NAMES, pageBackground, pagePhotos, placeYearPhotos, setTextMode, setTypography, THEMES } from './project.js';
+import { createTemplate, hasPhotoGap, imageWithCrop, MAX_PAGE_PHOTOS, newProject, normalizeProject, PAGE_NAMES, pageBackground, pagePhotos, placeYearPhotos, setTypography, THEMES } from './project.js';
 import { decodePhoto, drawPage, drawPhotoThumbnail, drawSheet, photoDragAreas, preparePhotos, spreadFor, spreadPair, spreadPhotoPage, textStyle } from './render.js';
 import { prepareStickers, stickerBox, STICKER_SETS, STICKERS, stickerUrl } from './stickers.js';
 import { restore, save } from './storage.js';
@@ -127,7 +127,6 @@ function syncProjectFields() {
   renderProjectName();
   renderPresets();
   $('#paper').value = project.paper;
-  $('#guides').checked = project.guides;
   $('#photo-border').value = project.photoBorderMm;
   $('#title-gap').value = project.typography.titleGap;
   renderProjectTextStyle();
@@ -408,9 +407,6 @@ function renderProjectTextStyle() {
   const current = project.textStyle;
   const style = textStyle(current, true, '#ffffff');
   $('#project-text-style').innerHTML = `<div class="text-styles">
-    ${iconChoices('Text vůči fotce', 'mode', {
-      overlay: ['Přes fotku', 'overlay'], caption: ['Oddělený popisek', 'layoutText'],
-    }, current.mode)}
     ${iconChoices('Styl textu', 'effect', {
       auto: ['Automaticky', 'typeAuto'], plain: ['Bez efektu', 'typePlain'],
       outline: ['Obrys písma', 'typeOutline'], label: ['Podklad pod řádky', 'typeLabel'],
@@ -419,7 +415,6 @@ function renderProjectTextStyle() {
       ${style.effect !== 'plain' ? `<label class="color-chip"><input type="color" value="${style.accent}" data-project-color="accent"> Barva efektu</label>` : ''}
       ${current.accent ? `<ui-button><button class="button subtle" data-reset-accent aria-label="Automatická barva efektu">Auto</button></ui-button>` : ''}
     </div>
-    <p class="hint">Přes celý papír nebo dvoustranu zůstane text vždy přes fotku.</p>
   </div>`;
 }
 
@@ -771,7 +766,6 @@ function bindFileDrop(container, selector) {
 
 function applyTemplate(template, files = [], dimensions = []) {
   const next = newProject(template, project.paper);
-  next.guides = project.guides;
   if (files.length) placeYearPhotos(next, files, dimensions, PAPERS[next.paper]);
   replaceProject(next, files.length > 0);
 }
@@ -869,11 +863,6 @@ function wireEvents() {
     renderPreview();
     markChanged();
   });
-  $('#guides').addEventListener('change', ({ target }) => {
-    project.guides = target.checked;
-    schedulePaint();
-    markChanged();
-  });
   const border = $('#photo-border');
   border.format = { style: 'unit', unit: 'millimeter', maximumFractionDigits: 1 };
   border.addEventListener('valuechange', ({ detail }) => {
@@ -894,9 +883,8 @@ function wireEvents() {
     if (!button) return;
     const { choice, value } = button.dataset;
     let refocus;
-    if (choice === 'mode' || choice === 'effect') {
-      if (choice === 'mode') setTextMode(project, value);
-      else project.textStyle.effect = value;
+    if (choice === 'effect') {
+      project.textStyle.effect = value;
       refocus = `[data-choice="${choice}"][data-value="${value}"]`;
     } else if (button.hasAttribute('data-reset-accent')) {
       project.textStyle.accent = null;
