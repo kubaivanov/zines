@@ -43,7 +43,7 @@ export function onboardingMarkup() {
         </header>
         <section class="landing-hero" aria-labelledby="start-title">
           <div class="landing-hero-copy">
-            <h2 id="start-title" tabindex="-1">Osm stran<br>z jednoho archu.</h2>
+            <h2 id="start-title" tabindex="-1">Poskládejte si<br><em>svůj zin</em>.</h2>
             <p>Vyber fotky, poskládej osm stran a stáhni tiskové PDF. Doma ho vytiskneš na A4, přeložíš a jednou střihneš.</p>
             <div class="landing-actions">
               <button type="button" class="button primary landing-cta" id="resume-zine">Vytvořit zin</button>
