@@ -2,61 +2,66 @@ const steps = [
   {
     title: 'Přelož arch',
     text: 'Přelož dlouhé hrany k sobě a papír zase rozevři. Pak ho přelož napříč a oba krátké okraje přehni ke středové rýze. Po rozložení máš osm polí.',
-    drawing: `<svg viewBox="0 0 180 130" class="guide-fold-sheet" aria-hidden="true">
-      <rect class="guide-paper" x="22" y="18" width="136" height="94"/>
-      <g class="guide-panel-numbers">
-        ${['8', '1', '2', '3'].map((number, index) => `<text x="${39 + index * 34}" y="93">${number}</text>`).join('')}
-      </g>
-      <path class="guide-crease" d="M56 18v94M90 18v94M124 18v94M22 65h136"/>
-      <g class="guide-fold-top">
-        <rect class="guide-paper" x="22" y="18" width="136" height="47"/>
-        <path class="guide-crease" d="M56 18v47M90 18v47M124 18v47"/>
-        <g class="guide-panel-numbers">
-          ${['7', '6', '5', '4'].map((number, index) => `<text x="${39 + index * 34}" y="44">${number}</text>`).join('')}
+    drawing: `<svg viewBox="0 0 200 145" class="guide-fold-sheet" aria-hidden="true">
+      <g class="guide-scene">
+        <rect class="guide-paper" x="30" y="72.5" width="140" height="49.5" rx="1"/>
+        <path class="guide-crease" d="M65 72.5v49.5M100 72.5v49.5M135 72.5v49.5"/>
+        <g class="guide-fold-top">
+          <rect class="guide-paper" x="30" y="23" width="140" height="49.5" rx="1"/>
+          <path class="guide-crease" d="M65 23v49.5M100 23v49.5M135 23v49.5"/>
         </g>
+        <path class="guide-crease guide-crease-hot" d="M30 72.5h140"/>
+        <path class="guide-hint" d="M100 7v11m-4.5-4.5L100 18l4.5-4.5"/>
       </g>
-      <path class="guide-crease guide-crease-hot" d="M22 65h136"/>
     </svg>`,
   },
   {
     title: 'Udělej jeden střih',
     text: 'Přelož arch napříč na polovinu. Od ohnuté hrany střihni po vodorovné rýze k první svislé rýze. Po rozevření vede řez jen dvěma prostředními poli.',
-    drawing: `<svg viewBox="0 0 180 130" class="guide-cut" aria-hidden="true">
-      <rect class="guide-paper" x="60" y="18" width="60" height="94"/>
-      <path class="guide-crease" d="M60 65h60M90 18v94"/>
-      <path class="guide-cut-line" d="M60 65h30"/>
-      <circle class="guide-stop" cx="90" cy="65" r="2.6"/>
-      <g class="guide-scissors">
-        <path d="M40 65 52 59M40 65 52 71"/>
-        <circle cx="36" cy="61" r="3.4"/><circle cx="36" cy="69" r="3.4"/>
+    drawing: `<svg viewBox="0 0 200 145" class="guide-cut" aria-hidden="true">
+      <g class="guide-scene">
+        <rect class="guide-paper" x="65" y="23" width="70" height="99" rx="1"/>
+        <path class="guide-crease" d="M65 72.5h70M100 23v99"/>
+        <path class="guide-cut-line" d="M65 72.5h35"/>
+        <circle class="guide-stop" cx="100" cy="72.5" r="2.4"/>
+        <g class="guide-scissors">
+          <path d="M47 64 64 72.5M47 81 64 72.5"/>
+          <circle cx="43" cy="60.5" r="3.2"/>
+          <circle cx="43" cy="84.5" r="3.2"/>
+        </g>
       </g>
     </svg>`,
   },
   {
     title: 'Stlač oba konce',
     text: 'Přelož arch podélně tiskem ven. Zatlač krátké konce k sobě, až se otvor rozevře a papír vytvoří kříž. Drž ho tak a přiklop listy.',
-    drawing: `<svg viewBox="0 0 180 130" class="guide-open" aria-hidden="true">
-      <path class="guide-arm guide-arm-left" d="M34 65h38"/>
-      <path class="guide-arm guide-arm-right" d="M108 65h38"/>
-      <path class="guide-arrow" d="M18 65h12m-5-4 5 4-5 4"/>
-      <path class="guide-arrow" d="M162 65h-12m5-4-5 4 5 4"/>
-      <g class="guide-wings">
-        <path class="guide-paper" d="M72 65 90 43l18 22-18 22z"/>
-        <path class="guide-crease" d="M72 65h36"/>
+    drawing: `<svg viewBox="0 0 200 145" class="guide-open" aria-hidden="true">
+      <defs>
+        <clipPath id="guide-cross-clip"><rect class="guide-reveal" x="44" y="50" width="112" height="40"/></clipPath>
+      </defs>
+      <g class="guide-scene">
+        <g clip-path="url(#guide-cross-clip)">
+          <path class="guide-paper" d="M80 20h40v30h30v40h-30v30h-40v-30h-30v-40h30z"/>
+          <path class="guide-crease" d="M80 50v40M120 50v40M80 50h40M80 90h40"/>
+        </g>
+        <path class="guide-arrow guide-arrow-left" d="M34 43h14m-5-4 5 4-5 4"/>
+        <path class="guide-arrow guide-arrow-right" d="M166 43h-14m5-4-5 4 5 4"/>
       </g>
     </svg>`,
   },
   {
     title: 'Zavři sešit',
     text: 'Přiklop všechny čtyři listy k sobě tak, aby obálka zůstala vpředu. Zin je hotový a vejde se do kapsy.',
-    drawing: `<svg viewBox="0 0 180 130" class="guide-close" aria-hidden="true">
-      <rect class="guide-paper" x="86" y="24" width="56" height="88"/>
-      <path class="guide-crease" d="M92 24v88M98 24v88"/>
-      <rect class="guide-paper" x="78" y="19" width="56" height="89"/>
-      <path class="guide-crease" d="M84 19v89M90 19v89"/>
-      <g class="guide-cover">
-        <rect class="guide-paper" x="65" y="13" width="56" height="92"/>
-        <path class="guide-cut-line" d="M79 77h22M79 84h14"/>
+    drawing: `<svg viewBox="0 0 200 145" class="guide-close" aria-hidden="true">
+      <g class="guide-scene">
+        <g class="guide-book">
+          <rect class="guide-page" x="88" y="30" width="68" height="94" rx="1"/>
+          <rect class="guide-page" x="82" y="25" width="68" height="94" rx="1"/>
+          <g class="guide-cover">
+            <rect class="guide-paper" x="76" y="21" width="68" height="94" rx="1.5"/>
+            <path class="guide-ink" d="M90 88h24M90 95h15"/>
+          </g>
+        </g>
       </g>
     </svg>`,
   },
@@ -79,22 +84,4 @@ export function foldGuideMarkup() {
       </li>`).join('')}
     </ol>
   </section>`;
-}
-
-export function setupFoldGuide(landing) {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const steps = [...landing.querySelectorAll('.fold-step')];
-  if (!steps.length) return;
-  if (reduced.matches) {
-    for (const step of steps) step.dataset.inview = '';
-    return;
-  }
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.dataset.inview = '';
-      observer.unobserve(entry.target);
-    }
-  }, { threshold: 0.45 });
-  for (const step of steps) observer.observe(step);
 }
