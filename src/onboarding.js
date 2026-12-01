@@ -57,14 +57,15 @@ export function onboardingMarkup() {
           </section>
           ${photoGridMarkup()}
         </div>
-        <section class="landing-about" aria-labelledby="about-zin">
-          <div>
-            <div class="section-kicker">MALÝ FORMÁT PRO VLASTNÍ PŘÍBĚHY</div>
-            <h2 id="about-zin">Co je to zin?</h2>
-          </div>
+        <section class="landing-about" aria-label="Co je to zin">
           <div class="landing-about-copy">
-            <p>Zin je malá brožurka, kterou si vydáš sám. V Zines si poskládáš fotky do tiskového PDF a z jednoho archu A4 si doma složíš osmistránkový sešit do kapsy.</p>
-            <p>Může z něj být fotopříběh z výletu, malá výstava oblíbených snímků nebo dárek, který můžeš vytisknout víckrát a rozdat.</p>
+            <p><strong>Zin je malá brožurka, kterou si vydáš sám.</strong> V Zines si z fotek připravíš PDF a z jednoho archu A4 si doma složíš osmistránkový sešit do kapsy.</p>
+            <p>Na fotopříběh z výletu, vlastní minisérii nebo dárek, který můžeš vytisknout a rozdat.</p>
+          </div>
+          <div class="landing-about-diagram" aria-hidden="true">
+            <div>${icon('sheet', 48)}<span>1 arch A4</span></div>
+            ${icon('arrow', 24)}
+            <div>${icon('book', 48)}<span>8 stránek</span></div>
           </div>
         </section>
         ${foldDemoMarkup()}
