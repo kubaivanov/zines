@@ -5,22 +5,41 @@ import { decodePhoto } from './render.js';
 
 export function onboardingMarkup() {
   return `
-    <dialog id="start-dialog" class="start-dialog" aria-labelledby="start-title">
-      <div class="dialog-heading">
-        <div><h2 id="start-title">Jak začneš?</h2></div>
-        <button class="icon-button" id="close-start" aria-label="Pokračovat v rozepsaném zinu" hidden>${icon('close')}</button>
-      </div>
-      <div class="start-choices">
-        <button class="start-choice" id="start-blank">
-          <span class="start-icon">${icon('plus', 29)}</span>
-          <strong>Začít od nuly</strong>
-          <small>Osm prázdných stránek.</small>
-        </button>
-        <button class="start-choice year-choice" id="start-year">
-          <span class="start-icon year-art"><img alt="" src="/stickers/sparkle.png">2026</span>
-          <strong>Šablona 2026</strong>
-          <small>Osm fotek. Jeden rok.</small>
-        </button>
+    <dialog id="start-dialog" class="landing" aria-labelledby="start-title">
+      <div class="landing-inner">
+        <header class="landing-bar">
+          <span class="brand"><span>zajn</span></span>
+          <span class="landing-tag">ziny z jednoho archu</span>
+          <button class="icon-button" id="close-start" aria-label="Pokračovat v rozepsaném zinu" hidden>${icon('close')}</button>
+        </header>
+        <div class="landing-main">
+          <section class="landing-copy">
+            <div class="section-kicker">JEDEN ARCH → OSM STRAN → ZIN</div>
+            <h2 id="start-title">Slož si <em>vlastní zin</em>.</h2>
+            <p>Vytiskni arch A4, přelož ho, jednou seřízni – a máš osmistránkový sešit do kapsy. Fotky, texty a nálepky poskládáš tady, v prohlížeči.</p>
+            <div class="landing-actions">
+              <button class="button primary landing-cta" id="start-blank">Začít od nuly</button>
+              <button class="button subtle landing-cta" id="start-year">Novoroční zin 2026</button>
+            </div>
+            <p class="landing-note">Nic se neposílá na server. Rozepsaný zin zůstává v tomhle prohlížeči.</p>
+          </section>
+          <div class="fold-stage" aria-hidden="true">
+            <div class="fold-sheet">
+              <i class="fold-crease fold-crease-v"></i>
+              <i class="fold-crease fold-crease-h"></i>
+              <i class="fold-sweep"></i>
+            </div>
+            <div class="fold-booklet"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i></div>
+            <div class="fold-captions">
+              <span>Přelož napůl</span><span>Ještě jednou</span><span>Seřízni střed</span><span>Hotový zin</span>
+            </div>
+          </div>
+        </div>
+        <section class="landing-steps">
+          <div><b>01</b> Vyber osm fotek nebo začni prázdným archem.</div>
+          <div><b>02</b> Napiš nadpisy a popisky, přidej nálepky.</div>
+          <div><b>03</b> Stáhni PDF, vytiskni na 100 % a slož.</div>
+        </section>
       </div>
     </dialog>
     <dialog id="year-dialog" class="year-dialog" aria-labelledby="year-title">

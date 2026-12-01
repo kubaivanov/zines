@@ -65,7 +65,7 @@ function picture(ctx, image, crop, { x, y, w, h }, shade = false) {
   ctx.clip();
   ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height);
   if (shade) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
     ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
   }
   ctx.restore();

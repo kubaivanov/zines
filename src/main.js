@@ -400,16 +400,16 @@ function renderProjectTextStyle() {
   $('#project-text-style').innerHTML = `<div class="text-styles">
     ${iconChoices('Text vůči fotce', 'mode', {
       overlay: ['Přes fotku', 'overlay'], caption: ['Oddělený popisek', 'layoutText'],
-    }, current.mode, true)}
-    <p class="hint">Na fotce přes celý papír nebo dvoustranu zůstane text přes fotku.</p>
+    }, current.mode)}
     ${iconChoices('Styl textu', 'effect', {
       auto: ['Automaticky', 'typeAuto'], plain: ['Bez efektu', 'typePlain'],
       outline: ['Obrys písma', 'typeOutline'], label: ['Podklad pod řádky', 'typeLabel'],
     }, current.effect)}
     <div class="text-colors">
-      ${style.effect !== 'plain' ? `<label class="color-chip"><input type="color" value="${style.accent}" data-project-color="accent"> Barva efektu textu</label>` : ''}
-      ${current.accent ? `<ui-button><button class="button subtle" data-reset-accent>Automatická barva efektu</button></ui-button>` : ''}
+      ${style.effect !== 'plain' ? `<label class="color-chip"><input type="color" value="${style.accent}" data-project-color="accent"> Barva efektu</label>` : ''}
+      ${current.accent ? `<ui-button><button class="button subtle" data-reset-accent aria-label="Automatická barva efektu">Auto</button></ui-button>` : ''}
     </div>
+    <p class="hint">Přes celý papír nebo dvoustranu zůstane text vždy přes fotku.</p>
   </div>`;
 }
 
@@ -548,19 +548,6 @@ async function addPhotosToPage(files, index) {
   if (files.length > count) toast(`Na stránku se vejdou nejvýš ${MAX_PAGE_PHOTOS} fotky.`);
 }
 
-async function distributePhotos(files) {
-  const draft = project;
-  const targets = project.pages.map((_, index) => index).filter(index => !project.pages[index].photo && !spreadFor(project, index));
-  let added = 0;
-  for (const [fileIndex, index] of targets.entries()) {
-    if (draft !== project || !files[fileIndex]) break;
-    if (await addPhoto(files[fileIndex], index)) added++;
-    else if (draft !== project) break;
-  }
-  if (!targets.length || files.length > targets.length) {
-    toast(added ? `Přidáno: ${added}. Pro další fotky tu nejsou volné stránky.` : 'Pro další fotky tu nejsou volné stránky.');
-  }
-}
 
 const fontTypes = {
   Serif: ['Patkové', 'serif patkove patkovy'],
@@ -960,13 +947,47 @@ function wireEvents() {
   window.addEventListener('drop', event => {
     if (event.dataTransfer.files.length) event.preventDefault();
   });
-  $('#bulk-photos').addEventListener('change', event => {
-    const files = [...event.target.files];
+  $('#export-template').addEventListener('click', () => {
+    const template = createTemplate(project.name.trim() || 'Můj zin', project);
+    const slug = template.name.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const blob = new Blob([JSON.stringify(template, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `zajn-sablona-${slug || 'zin'}.json`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 20_000);
+    toast('Šablona je stažená.');
+  });
+  $('#import-template').addEventListener('change', async event => {
+    const file = event.target.files[0];
     event.target.value = '';
-    if (!files.length) return;
-    if (view !== 'grid' && view !== 'edit') { view = 'edit'; renderPreview(); }
-    $('#project-dialog').close();
-    void distributePhotos(files);
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || !Array.isArray(data.pages) || !data.pages.length || data.pages.some(page => !page || typeof page.layout !== 'string')) {
+        throw new Error('Soubor neobsahuje šablonu zinu.');
+      }
+      const template = {
+        id: crypto.randomUUID(),
+        name: String(data.name || 'Importovaná šablona').slice(0, 45),
+        title: String(data.title || data.name || 'Importovaná šablona').slice(0, 60),
+        tag: 'VLASTNÍ', glyph: '✦',
+        theme: data.theme ?? 'paper',
+        typography: data.typography,
+        textStyle: data.textStyle,
+        photoBorderMm: data.photoBorderMm,
+        pages: data.pages.slice(0, 8).map(({ photo, extraPhotos, ...page }) => ({ ...page, photo: null, extraPhotos: [] })),
+      };
+      customTemplates.push(template);
+      renderTemplates();
+      persist();
+      toast(`Šablona „${template.name}“ naimportována.`);
+    } catch (error) {
+      toast(error.message || 'Šablonu se nepodařilo načíst.');
+    }
   });
   $('#templates').addEventListener('click', async event => {
     const button = event.target.closest('[data-template]');
