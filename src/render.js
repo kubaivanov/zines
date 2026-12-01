@@ -193,6 +193,8 @@ function pageMetrics(width, height, paper) {
   return { margin, innerWidth: width - 2 * margin, innerHeight: height - 2 * margin };
 }
 
+const HORIZONTAL_GUTTER = 1.6;
+
 const TITLE_SCALE = { poster: 0.25, editorial: 0.19, photo: 0.19, text: 0.20, full: 0.22 };
 
 function titleLayout(ctx, project, page, width, paper) {
@@ -222,19 +224,23 @@ function photoBox(project, index, width, height, paper, reserve = 0) {
   const spread = spreadFor(project, index);
   const { margin, innerHeight } = pageMetrics(width, height, paper);
   const border = width * project.photoBorderMm / (paper.width / 4);
+  // Every horizontal space in the photo block is one wider measure, every
+  // vertical one the base border, so side margins, column gutters and row
+  // gutters never mix two different horizontal sizes.
+  const side = border * HORIZONTAL_GUTTER;
   if (spread) {
-    const inset = project.pages[spreadPhotoPage(spread)].photoEdge ? border : 0;
-    return { x: (index === spread[0] ? 0 : -width) + inset, y: inset, w: 2 * (width - inset), h: height - 2 * inset };
+    const edge = project.pages[spreadPhotoPage(spread)].photoEdge;
+    const insetX = edge ? side : 0;
+    const insetY = edge ? border : 0;
+    return { x: (index === spread[0] ? 0 : -width) + insetX, y: insetY, w: 2 * (width - insetX), h: height - 2 * insetY };
   }
   const page = project.pages[index];
   const { layout, title, body, photoEdge } = page;
   if (layout === 'text') return null;
-  const inset = (photoEdge ?? layout !== 'full') ? border : 0;
-  // With photo gutters on, the block breathes more above and below than at
-  // the sides, which keeps the grid from looking square.
-  const gutter = pagePhotos(page).length > 1 && hasPhotoGap(page);
-  const insetY = gutter ? inset * 1.5 : inset;
-  const horizontal = { x: inset, w: width - 2 * inset };
+  const edge = photoEdge ?? layout !== 'full';
+  const insetX = edge ? side : 0;
+  const insetY = edge ? border : 0;
+  const horizontal = { x: insetX, w: width - 2 * insetX };
   const hasText = title.trim() || (pagePhotos(page).length < 2 && body.trim());
   let box;
   if (layout === 'full' || effectiveTextMode(project, page) === 'overlay' || !hasText) box = { ...horizontal, y: insetY, h: height - 2 * insetY };
@@ -257,9 +263,8 @@ function photoTiles(project, index, box, scale, snapX = x => x, snapY = y => y) 
   const images = spread ? [page] : pagePhotos(page);
   if (images.length < 2) return images.map(crop => ({ crop, box }));
   const gutter = hasPhotoGap(page);
-  // Rows are spaced wider than columns, so the grid reads as a loose collage.
-  const gapX = gutter ? project.photoBorderMm * scale : 0;
-  const gapY = gutter ? project.photoBorderMm * scale * 1.5 : 0;
+  const gapX = gutter ? project.photoBorderMm * scale * HORIZONTAL_GUTTER : 0;
+  const gapY = gutter ? project.photoBorderMm * scale : 0;
   const row = (start, count, y, h) => {
     const split = box.x + (box.w - gapX) / 2;
     const seam = gapX ? split : snapX(split);
