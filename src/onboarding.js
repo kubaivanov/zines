@@ -5,9 +5,9 @@ import { PAGE_NAMES, YEAR_TEMPLATE } from './project.js';
 import { decodePhoto } from './render.js';
 
 const photoExamples = [
-  ['kyoto', 'Kjóto po dešti', 'Postava s červeným deštníkem v tiché ulici po dešti', true],
-  ['coast', 'Podél příboje', 'Drobná silueta na molu proti rozbouřenému moři', true],
-  ['concrete', 'Beton a stín', 'Chodec v černobílé kompozici betonu a ostrých stínů', true],
+  ['kyoto', 'Po dešti', 'Postava s červeným deštníkem v tiché ulici v Kjótu po dešti'],
+  ['coast', 'Příboj', 'Drobná silueta na molu proti rozbouřenému moři'],
+  ['concrete', 'Beton a stín', 'Chodec v černobílé kompozici betonu a ostrých stínů'],
   ['glass', 'Lom světla', 'Modré a jantarové odlesky v rýhovaném skle'],
   ['ridge', 'Po hřebeni', 'Horský svah s několika stromy v nízké oblačnosti'],
   ['city', 'Dlouhý stín', 'Chodec s novinami míjí červené dveře v nízkém slunci'],
@@ -24,10 +24,10 @@ function photoGridMarkup() {
       </div>
     </header>
     <div class="zine-examples" id="zine-grid" role="region" aria-label="Posuvná galerie fotografických zinů" tabindex="0">
-      ${photoExamples.map(([key, title, alt, coverTitle], index) => `<figure>
+      ${photoExamples.map(([key, title, alt], index) => `<figure>
         <div class="zine-example zine-example-${key}">
           <img src="/demo/photo-zines/editorial-${key}.webp" alt="${alt}" decoding="async"${index >= 4 ? ' loading="lazy"' : ''}>
-          ${coverTitle ? `<span class="zine-example-title" aria-hidden="true">${title}</span>` : ''}
+          <span class="zine-example-title" aria-hidden="true">${title}</span>
         </div>
         <figcaption><span>0${index + 1}</span> <strong>${title}</strong></figcaption>
       </figure>`).join('')}

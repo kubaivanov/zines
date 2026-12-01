@@ -622,24 +622,24 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .zine-examples figure { margin: 0; min-width: 0; scroll-snap-align: start; }
 .zine-example { position: relative; aspect-ratio: 297 / 210; border: 1px solid var(--ink); background: #efeadf; box-shadow: 3px 3px 0 #f7f2e7, 4px 4px 0 #29231d55, 7px 8px 0 #1b17102b; container-type: inline-size; }
 .zine-example::after { content: ''; position: absolute; inset: 0 44%; background: linear-gradient(90deg, transparent, #15141166 49.5%, #faf6ea1f 50%, #15141144 51%, transparent); pointer-events: none; }
-.zine-example img { display: block; width: 100%; height: 100%; padding: var(--print-margin, 0); object-fit: cover; }
+.zine-example img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .zine-example-title {
   position: absolute;
   z-index: 1;
   bottom: 8%;
   inset-inline-start: 7%;
-  max-width: 39%;
+  max-width: 44%;
   color: #fffaf0;
   font: 500 4.2cqw/1.1 'Fraunces', var(--sans);
   text-shadow: 0 1px 5px #111, 0 1px 12px #111;
 }
-.zine-example-kyoto .zine-example-title { color: #ffe192; font: 500 3.6cqw/1.25 var(--mono); letter-spacing: .04em; }
-.zine-example-concrete .zine-example-title { inset-inline: auto 7%; text-align: right; font: 700 4.4cqw/1.1 var(--sans); }
-.zine-example-coast .zine-example-title { font-size: 4.6cqw; }
-.zine-example-ridge { --print-margin: 2.4cqw; }
-.zine-example-quiet { --print-margin: 6cqw; background: #f2e6d3; }
-.zine-example-coast { --print-margin: 1.6cqw; background: #222830; }
-.zine-example-city { --print-margin: 4cqw 7cqw; background: #ded8cb; }
+.zine-example-kyoto .zine-example-title { inset-block: auto 12%; color: #ffe192; font: 500 3.6cqw/1.25 var(--mono); letter-spacing: .08em; }
+.zine-example-coast .zine-example-title { inset-block: 10% auto; inset-inline: auto 9%; font: italic 900 9cqw/.94 'Fraunces', var(--sans); }
+.zine-example-concrete .zine-example-title { inset-inline: auto 7%; font: 700 4.5cqw/1.1 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
+.zine-example-glass .zine-example-title { inset-block: 39% auto; color: #181827; font: 700 5.2cqw/1.03 'Fraunces', var(--sans); text-shadow: none; }
+.zine-example-ridge .zine-example-title { inset-block: 11% auto; inset-inline: auto 8%; color: #202a23; font: 700 5.6cqw/1 var(--sans); letter-spacing: -.035em; text-shadow: none; }
+.zine-example-city .zine-example-title { inset-block: auto 11%; inset-inline: auto 8%; font: 500 3.8cqw/1.2 var(--mono); }
+.zine-example-quiet .zine-example-title { inset-block: 18% auto; color: #251b13; font: italic 900 5.7cqw/1.05 'Fraunces', var(--sans); text-shadow: none; }
 .zine-examples figcaption { display: flex; gap: 9px; align-items: baseline; margin-top: 16px; }
 .zine-examples figcaption span { color: var(--muted); font: 11px var(--mono); }
 .landing-footer { border-top: 1px solid var(--hard-line); padding: 13px 0 17px; color: var(--muted); font: 11px/1.4 var(--mono); }
