@@ -42,8 +42,11 @@ export function iconChoices(label, prop, choices, current, showLabels = false) {
 export function studioMarkup() {
   return `
     <header class="masthead">
-      <a class="brand" href="./" aria-label="Zajn, úvod editoru">zajn</a>
-      <button type="button" class="zin-name" id="name-zin" title="Přejmenovat zin"><span id="zin-name">Můj zin</span></button>
+      <div class="mast-left">
+        <a class="brand" href="./" aria-label="Zajn, úvod editoru"><span>zajn</span></a>
+        <button type="button" class="zin-name" id="name-zin" title="Přejmenovat zin"><span id="zin-name">Můj zin</span></button>
+        <input class="zin-name-edit" id="zin-name-edit" hidden maxlength="100" aria-label="Název zinu" placeholder="Můj zin">
+      </div>
       <div class="mast-actions">
         ${uiSelect('view-mode', 'Zobrazení', {
           edit: 'Editor', grid: 'Všechny stránky', sheet: 'Tiskový arch', book: 'Listování',
@@ -55,21 +58,23 @@ export function studioMarkup() {
     <main class="studio">
       <div id="project-settings" class="sidebar">
         <section>
-          <div class="section-kicker">01 / PŘÍPRAVA</div>
-          <h2>Projekt</h2>
-          <ui-field class="field"><ui-field-label>Název zinu</ui-field-label><ui-input id="project-name"><input maxlength="100" placeholder="Můj zin"></ui-input></ui-field>
+          <div class="section-kicker">01 / STRÁNKA</div>
+          <h2>Formát a tisk</h2>
           <div class="field">${uiSelect('paper', 'Formát papíru', Object.fromEntries(Object.entries(PAPERS).map(([key, item]) => [key, item.label])), 'a4')}</div>
           <label class="checkbox"><input type="checkbox" id="guides"> Značky řezu a ohybu</label>
           <div class="project-actions">
-            <button class="button subtle" id="open-type">${icon('headline')} Typografie celého zinu</button>
-            <label class="button bulk-upload">${icon('upload')} Rozdělit fotky na stránky<input type="file" id="bulk-photos" accept="image/*" multiple></label>
             <button class="button subtle" id="open-guide">${icon('help')} Jak složit</button>
-            <button class="button subtle" id="new-project">${icon('plus')} Nový zin</button>
           </div>
         </section>
-        <section class="library project-appearance">
-          <div class="section-kicker">02 / VZHLED</div>
-          <h2>Vzhled celého zinu</h2>
+        <section class="library">
+          <div class="section-kicker">02 / PÍSMO</div>
+          <h2>Písmo zinu</h2>
+          <div id="project-presets" class="preset-list" role="group" aria-label="Připravené dvojice písem"></div>
+          <button class="button save-template" id="open-type">${icon('headline')} Vlastní písma a řezy</button>
+        </section>
+        <section class="library">
+          <div class="section-kicker">03 / TEXT</div>
+          <h2>Vzhled textu</h2>
           <div id="project-text-style"></div>
           <ui-field class="field project-slider">
             <ui-slider id="title-gap" min="0" max="12" step="1" default-value="${DEFAULT_TITLE_GAP}">
@@ -78,6 +83,10 @@ export function studioMarkup() {
             </ui-slider>
             <p class="hint">Platí pro stránky bez fotek. Popisky fotek mají vlastní umístění.</p>
           </ui-field>
+        </section>
+        <section class="library">
+          <div class="section-kicker">04 / FOTKY</div>
+          <h2>Fotky a okraje</h2>
           <ui-field class="field project-slider">
             <ui-slider id="photo-border" min="0" max="10" step="0.1" default-value="${DEFAULT_PHOTO_BORDER}">
               <div class="range-caption"><ui-field-label>Šířka okraje fotek</ui-field-label><ui-slider-value></ui-slider-value></div>
@@ -85,12 +94,14 @@ export function studioMarkup() {
             </ui-slider>
             <p class="hint">Platí pro zapnuté okraje a mezery mezi fotkami. Fotky na spad zůstanou bez okraje.</p>
           </ui-field>
+          <label class="button bulk-upload">${icon('upload')} Rozdělit fotky na stránky<input type="file" id="bulk-photos" accept="image/*" multiple></label>
         </section>
         <section class="library">
-          <div class="section-kicker">03 / INSPIRACE</div>
+          <div class="section-kicker">05 / ŠABLONY</div>
           <h2>Vlastní šablony</h2>
           <div id="templates" class="templates"></div>
           <button class="button save-template" id="save-template">${icon('plus')} Uložit jako šablonu</button>
+          <button class="button subtle new-project" id="new-project">${icon('plus')} Nový zin</button>
         </section>
         <div class="sidebar-note"><span class="status-dot"></span><span id="save-status" role="status">Uloženo v tomto prohlížeči</span></div>
       </div>

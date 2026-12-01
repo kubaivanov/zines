@@ -93,11 +93,38 @@ function renderProjectName() {
   const label = $('#zin-name');
   if (label) label.textContent = project.name.trim() || 'Můj zin';
   $('#name-zin')?.setAttribute('aria-label', `Přejmenovat zin: ${project.name || 'Můj zin'}`);
+  $('#zin-name-edit').value = project.name;
+}
+
+function startRename() {
+  const input = $('#zin-name-edit');
+  const button = $('#name-zin');
+  button.hidden = true;
+  input.hidden = false;
+  input.value = project.name;
+  input.focus();
+  input.select();
+}
+
+function finishRename(commit) {
+  const input = $('#zin-name-edit');
+  if (input.hidden) return;
+  const name = input.value.trim();
+  input.hidden = true;
+  $('#name-zin').hidden = false;
+  if (commit && name !== project.name) {
+    project.name = name;
+    renderProjectName();
+    markChanged();
+  } else {
+    input.value = project.name;
+  }
+  $('#name-zin').focus({ preventScroll: true });
 }
 
 function syncProjectFields() {
-  $('#project-name').value = project.name;
   renderProjectName();
+  renderPresets();
   $('#paper').value = project.paper;
   $('#guides').checked = project.guides;
   $('#photo-border').value = project.photoBorderMm;
@@ -327,23 +354,20 @@ function fontMarkup(key, label) {
 }
 
 function renderTypography() {
-  const matches = preset => preset.headline.family === project.typography.headlineFont.family &&
-    preset.body.family === project.typography.bodyFont.family;
   $('#project-type').innerHTML = `
-    <div class="font-presets">
-      <div class="section-kicker">PŘIPRAVENÉ DVOJICE</div>
-      <div class="font-preset-grid" role="group" aria-label="Připravené dvojice písem">
-        ${FONT_PRESETS.map(preset => `<button type="button" class="font-preset" data-preset="${preset.id}" aria-pressed="${matches(preset)}" title="${escape(preset.description)}">
-          <strong>${escape(preset.headline.family)}</strong><span>+ ${escape(preset.body.family)}</span>
-          <small>${escape(preset.description)}</small>
-        </button>`).join('')}
-      </div>
-    </div>
-    <div class="font-manual">
-      <div class="section-kicker">VLASTNÍ VOLBA</div>
-      ${fontMarkup('headlineFont', 'Písmo nadpisů')}
-      ${fontMarkup('bodyFont', 'Písmo popisků a textů')}
-    </div>`;
+    ${fontMarkup('headlineFont', 'Písmo nadpisů')}
+    ${fontMarkup('bodyFont', 'Písmo popisků a textů')}`;
+}
+
+function renderPresets() {
+  const list = $('#project-presets');
+  if (!list) return;
+  list.innerHTML = FONT_PRESETS.map(preset => {
+    const active = preset.headline.family === project.typography.headlineFont.family &&
+      preset.body.family === project.typography.bodyFont.family;
+    return `<button type="button" class="preset" data-preset="${preset.id}" aria-pressed="${active}" title="${escape(preset.description)}">
+      <strong>${escape(preset.headline.family)}</strong><span>${escape(preset.body.family)}</span></button>`;
+  }).join('');
 }
 
 function renderStickerControls(page) {
@@ -416,19 +440,19 @@ function renderInspector() {
     ${!spread && sourcePhotos.length < MAX_PAGE_PHOTOS ? `<ui-button><button class="upload ${page.photo ? 'add-more-photos' : ''}" id="add-page-photos" title="Přidat fotky na tuto stránku">${icon('plus')} <span class="${page.photo ? 'sr-only' : ''}">Přidat fotky na stránku</span></button></ui-button>` : ''}
     </div>
     ${page.photo ? `<div class="photo-tools">
-      <label class="icon-button choice-labeled upload-icon">${icon('upload')} Vyměnit fotku<input type="file" id="replace-photo" accept="image/*"></label>
-      <ui-button><button class="icon-button choice-labeled" data-remove-photo>${icon('close')} Odebrat fotku</button></ui-button>
-      <ui-button><button class="icon-button choice-labeled" data-reset-photo>${icon('reset')} Obnovit výřez</button></ui-button>
+      <label class="icon-button upload-icon" title="Vyměnit vybranou fotku">${icon('upload')}<span class="sr-only">Vyměnit vybranou fotku</span><input type="file" id="replace-photo" accept="image/*"></label>
+      <ui-button><button class="icon-button" data-remove-photo aria-label="Odebrat vybranou fotku" title="Odebrat vybranou fotku">${icon('close')}</button></ui-button>
+      <ui-button><button class="icon-button" data-reset-photo aria-label="Obnovit výřez" title="Obnovit výřez">${icon('reset')}</button></ui-button>
       ${canSpread ? `<ui-button><button class="icon-button choice-labeled" data-choice="spread" data-value="${!page.spread}" aria-pressed="${page.spread}">${icon('split')} ${selected === 0 ? 'Přes obě obálky' : 'Přes dvoustranu'}</button></ui-button>` : ''}
     </div>` : ''}
     </div>
     ${page.photo ? `<div class="photo-controls">
       ${spread && sourcePhotos.length > 1 ? '<p class="hint">Dvoustrana používá první fotku. Ostatní se zobrazí po vypnutí.</p>' : ''}
-      ${iconChoices('Vybraná fotka', 'fit', { cover: ['Vyplnit výřez', 'crop'], contain: ['Celá fotka', 'contain'] }, crop.fit, true)}
+      ${iconChoices('Vybraná fotka', 'fit', { cover: ['Vyplnit výřez', 'crop'], contain: ['Celá fotka', 'contain'] }, crop.fit)}
       <div class="field">Okraje<div class="icon-group" role="group" aria-label="Okraje fotek">
-        <ui-button><button class="icon-button choice-labeled" data-choice="photoEdge" data-value="${!edge}" aria-pressed="${edge}">${icon('contain')} Okraj kolem fotek</button></ui-button>
-        ${sourcePhotos.length > 1 && !spread ? `<ui-button><button class="icon-button choice-labeled" data-choice="photoGap" data-value="${!gap}" aria-pressed="${gap}">${icon('split')} Mezery mezi fotkami</button></ui-button>` : ''}
-        <ui-button><button class="icon-button choice-labeled" data-fill-paper aria-pressed="${Boolean(fillsPaper)}">${icon('layoutFull')} Vyplnit celý papír</button></ui-button>
+        <ui-button><button class="icon-button" data-choice="photoEdge" data-value="${!edge}" aria-pressed="${edge}" aria-label="Okraj kolem fotek" title="Okraj kolem fotek">${icon('contain')}</button></ui-button>
+        ${sourcePhotos.length > 1 && !spread ? `<ui-button><button class="icon-button" data-choice="photoGap" data-value="${!gap}" aria-pressed="${gap}" aria-label="Mezery mezi fotkami" title="Mezery mezi fotkami">${icon('split')}</button></ui-button>` : ''}
+        <ui-button><button class="icon-button" data-fill-paper aria-pressed="${Boolean(fillsPaper)}" aria-label="Vyplnit celý papír" title="Vyplnit celý papír">${icon('layoutFull')}</button></ui-button>
       </div></div>
       <label class="field">Přiblížení <input type="range" min="100" max="250" value="${crop.zoom}" data-crop="zoom"></label>
     </div>` : '<p class="hint">Fotky můžeš přetáhnout přímo do náhledu.</p>'}
@@ -826,15 +850,12 @@ function wireEvents() {
     replaceProject(newProject(), false, true);
     toast('Zin je prázdný.');
   });
-  $('#project-name').addEventListener('valuechange', ({ detail }) => {
-    if (detail.value === project.name) return;
-    project.name = detail.value;
-    renderProjectName();
-    markChanged();
-  });
-  $('#name-zin').addEventListener('click', () => {
-    $('#project-dialog').showModal();
-    queueMicrotask(() => { $('#project-name').focus(); $('#project-name').select?.(); });
+  $('#name-zin').addEventListener('click', startRename);
+  const nameInput = $('#zin-name-edit');
+  nameInput.addEventListener('blur', () => finishRename(true));
+  nameInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') { event.preventDefault(); finishRename(true); }
+    else if (event.key === 'Escape') { event.preventDefault(); finishRename(false); }
   });
   $('#paper').addEventListener('valuechange', ({ detail }) => {
     if (!detail.value || detail.value === project.paper) return;
@@ -1165,19 +1186,20 @@ function wireEvents() {
     renderTypography();
     $('#type-dialog').showModal();
   });
-  $('#project-type').addEventListener('click', event => {
+  $('#project-settings').addEventListener('click', event => {
     const presetButton = event.target.closest('[data-preset]');
-    if (presetButton) {
-      const preset = FONT_PRESETS.find(item => item.id === presetButton.dataset.preset);
-      if (!preset) return;
-      setTypography(project, 'headlineFont', { ...preset.headline });
-      setTypography(project, 'bodyFont', { ...preset.body });
-      markChanged();
-      renderTypography();
-      $(`[data-preset="${preset.id}"]`)?.focus();
-      void updateAssets();
-      return;
-    }
+    if (!presetButton) return;
+    const preset = FONT_PRESETS.find(item => item.id === presetButton.dataset.preset);
+    if (!preset) return;
+    setTypography(project, 'headlineFont', { ...preset.headline });
+    setTypography(project, 'bodyFont', { ...preset.body });
+    markChanged();
+    renderPresets();
+    renderTypography();
+    $(`#project-presets [data-preset="${preset.id}"]`)?.focus();
+    void updateAssets();
+  });
+  $('#project-type').addEventListener('click', event => {
     const button = event.target.closest('[data-font-target]');
     if (!button) return;
     fontTarget = button.dataset.fontTarget;
