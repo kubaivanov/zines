@@ -19,19 +19,12 @@ export function iconChoices(label, prop, choices, current) {
 export function studioMarkup() {
   return `
     <header class="masthead">
-      <a class="brand" href="./" aria-label="Zajn, úvod editoru"><img src="/mark.svg" alt="" width="34" height="34"><span>zajn<span class="brand-dot">.</span></span></a>
-      <div class="view-buttons" role="group" aria-label="Zobrazení">
-        <button data-view="edit" aria-pressed="true" aria-label="Editor" title="Editor">${icon('edit')} <span>Editor</span></button>
-        <button data-view="grid" aria-pressed="false" aria-label="Všechny stránky" title="Všechny stránky">${icon('grid')} <span>Stránky</span></button>
-        <button data-view="sheet" aria-pressed="false" aria-label="Tiskový arch" title="Tiskový arch">${icon('sheet')} <span>Arch</span></button>
-        <button data-view="book" aria-pressed="false" aria-label="Listování" title="Listování">${icon('book')} <span>Listování</span></button>
-      </div>
+      <a class="brand" href="./" aria-label="Zajn, úvod editoru">zajn</a>
       <div class="mast-actions">
-        <label class="paper-control"><span class="sr-only">Formát papíru</span><select id="paper">${options(Object.fromEntries(Object.entries(PAPERS).map(([key, item]) => [key, item.label])))}</select></label>
-        <label class="button bulk-upload" title="Přidat více fotek">${icon('upload')} <span>Přidat fotky</span><input type="file" id="bulk-photos" accept="image/*" multiple></label>
-        <button class="button subtle top-icon" id="open-type" aria-label="Typografie celého zinu" title="Typografie celého zinu">${icon('headline')} <span>Typografie</span></button>
+        <label class="view-control"><span class="sr-only">Zobrazení</span><select id="view-mode">${options({
+          edit: 'Editor', grid: 'Všechny stránky', sheet: 'Tiskový arch', book: 'Listování',
+        }, 'edit')}</select></label>
         <button class="button subtle top-icon" id="open-project" aria-label="Projekt a šablony" title="Projekt a šablony">${icon('settings')} <span>Projekt</span></button>
-        <button class="button subtle top-icon" id="open-guide" aria-label="Jak složit" title="Jak složit">${icon('help')} <span>Jak složit</span></button>
         <button class="button primary" id="export">${icon('download')} <span>Stáhnout PDF</span></button>
       </div>
     </header>
@@ -41,8 +34,14 @@ export function studioMarkup() {
           <div class="section-kicker">01 / PŘÍPRAVA</div>
           <h2>Projekt</h2>
           <label class="field">Název zinu <input id="project-name" maxlength="100" placeholder="Můj zin"></label>
+          <label class="field">Formát papíru <select id="paper">${options(Object.fromEntries(Object.entries(PAPERS).map(([key, item]) => [key, item.label])))}</select></label>
           <label class="checkbox"><input type="checkbox" id="guides"> Značky řezu a ohybu</label>
-          <button class="button subtle" id="new-project">${icon('plus')} Nový zin</button>
+          <div class="project-actions">
+            <button class="button subtle" id="open-type">${icon('headline')} Typografie celého zinu</button>
+            <label class="button bulk-upload">${icon('upload')} Rozdělit fotky na stránky<input type="file" id="bulk-photos" accept="image/*" multiple></label>
+            <button class="button subtle" id="open-guide">${icon('help')} Jak složit</button>
+            <button class="button subtle" id="new-project">${icon('plus')} Nový zin</button>
+          </div>
         </section>
         <section class="library">
           <div class="section-kicker">02 / INSPIRACE</div>
@@ -52,13 +51,16 @@ export function studioMarkup() {
         </section>
         <div class="sidebar-note"><span class="status-dot"></span><span id="save-status" role="status">Uloženo v tomto prohlížeči</span></div>
       </div>
-      <nav class="page-rail" id="page-rail" aria-label="Stránky a dvoustrany"></nav>
+      <aside class="page-rail">
+        <nav id="page-rail" aria-label="Stránky a dvoustrany"></nav>
+        <button class="button subtle reset-zine" id="reset-zine">${icon('reset')} Vymazat zin</button>
+      </aside>
       <section class="workspace" aria-label="Náhled zinu">
         <h1 class="sr-only">Editor zinu</h1>
         <div id="preview"></div>
-        <div class="workspace-footer"><span>✦ &nbsp; VYROBENO DOMA</span><span>ZAJN.CZ / 01</span></div>
       </section>
-      <aside id="inspector" class="inspector" aria-label="Úpravy stránky"></aside>
+      <aside id="text-editor" class="inspector" aria-label="Texty zinu"></aside>
+      <section id="page-controls" class="page-controls" aria-label="Fotografie a nastavení stránky"></section>
     </main>
     <p id="toast" class="toast" role="status" hidden></p>
     <dialog id="project-dialog" aria-labelledby="project-title">
@@ -101,6 +103,13 @@ export function studioMarkup() {
         <div class="dialog-heading"><h2 id="replace-title">Nahradit rozepsaný zin?</h2><button class="icon-button" value="cancel" aria-label="Zavřít">${icon('close')}</button></div>
         <p>Nový zin nahradí rozepsaný projekt. Pokud si ho chceš nechat pro tisk, nejdřív si stáhni PDF.</p>
         <div class="dialog-actions"><button class="button subtle" value="cancel" autofocus>Zrušit</button><button class="button primary" value="apply">Nahradit zin</button></div>
+      </form>
+    </dialog>
+    <dialog id="reset-dialog" aria-labelledby="reset-title">
+      <form method="dialog">
+        <div class="dialog-heading"><h2 id="reset-title">Vymazat celý zin?</h2><button class="icon-button" value="cancel" aria-label="Zavřít">${icon('close')}</button></div>
+        <p>Smažou se všechny fotky, texty, nálepky a nastavení rozepsaného zinu. Vlastní uložené šablony zůstanou.</p>
+        <div class="dialog-actions"><button class="button subtle" value="cancel" autofocus>Zrušit</button><button class="button danger" value="reset">Vymazat zin</button></div>
       </form>
     </dialog>
     <dialog id="font-dialog" class="font-dialog" aria-labelledby="font-title">
