@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { demoBookMarkup, foldDemoMarkup, setupDemoBook, setupFoldDemo } from './fold-demo.js';
+import { foldDemoMarkup, setupFoldDemo } from './fold-demo.js';
 import { escape } from './interface.js';
 import { PAGE_NAMES, YEAR_TEMPLATE } from './project.js';
 import { decodePhoto } from './render.js';
@@ -21,7 +21,7 @@ export function onboardingMarkup() {
               <button class="button primary landing-cta" id="resume-zine" hidden>Pokračovat v editoru</button>
               <button class="button primary landing-cta" id="start-blank">Začít od nuly</button>
               <button class="button subtle landing-cta" id="start-year">Novoroční zin 2026</button>
-              <a class="button subtle landing-cta" href="#sample">Prolistovat ukázku ${icon('down')}</a>
+              <button type="button" class="button subtle landing-cta" id="skip-fold">Prolistovat ukázku ${icon('book')}</button>
             </div>
             <p class="landing-note">Nic se neposílá na server. Rozepsaný zin zůstává v tomhle prohlížeči.</p>
           </section>
@@ -32,7 +32,33 @@ export function onboardingMarkup() {
           <div><b>02</b> Napiš nadpisy a popisky, přidej nálepky.</div>
           <div><b>03</b> Stáhni PDF, vytiskni na 100 % a slož.</div>
         </section>
-        ${demoBookMarkup()}
+        <section class="landing-examples" aria-labelledby="examples-title">
+          <div class="section-kicker">INSPIRACE</div>
+          <h2 id="examples-title">Jak může vypadat tvůj zin</h2>
+          <div class="zine-examples">
+            <figure>
+              <div class="zine-example zine-example-market" aria-hidden="true">
+                <div class="zine-example-page"><small>FOTODENÍK / 01</small><span class="example-market-title">Mezi<br>stánky</span><small>Jedno sobotní ráno.</small></div>
+                <div class="zine-example-page"><img src="/demo/foto-2.jpg" alt="" loading="lazy"><small>02 / RANNÍ TRH</small></div>
+              </div>
+              <figcaption><strong>Mezi stánky</strong><span>Fotodeník s celostránkovou fotografií</span></figcaption>
+            </figure>
+            <figure>
+              <div class="zine-example zine-example-city" aria-hidden="true">
+                <div class="zine-example-page"><img src="/demo/foto-4.jpg" alt="" loading="lazy"><small>02 / PODÉL KOLEJÍ</small></div>
+                <div class="zine-example-page"><small>PROCHÁZKA / 02</small><span class="example-city-title">Město<br>pěšky</span><small>Pomalu od zastávky k náměstí.</small></div>
+              </div>
+              <figcaption><strong>Město pěšky</strong><span>Malý průvodce oblíbenou trasou</span></figcaption>
+            </figure>
+            <figure>
+              <div class="zine-example zine-example-summer" aria-hidden="true">
+                <div class="zine-example-page"><small>ČERVENEC / 03</small><span class="example-summer-title">Zápisky<br>z léta</span><small>Pod sluncem, bez budíku.</small></div>
+                <div class="zine-example-page"><small>15. ČERVENCE</small><div class="example-sun"></div><small>Dneska jsme nikam nespěchali.</small></div>
+              </div>
+              <figcaption><strong>Zápisky z léta</strong><span>Krátké texty a kresby</span></figcaption>
+            </figure>
+          </div>
+        </section>
       </div>
     </dialog>
     <dialog id="year-dialog" class="year-dialog" aria-labelledby="year-title">
@@ -52,7 +78,6 @@ export function setupOnboarding(onStart) {
   const resume = document.querySelector('#resume-zine');
   const blank = document.querySelector('#start-blank');
   const playFold = setupFoldDemo(start);
-  setupDemoBook(start);
   const slots = document.querySelector('#year-slots');
   const status = document.querySelector('#year-status');
   const files = document.querySelector('#year-files');

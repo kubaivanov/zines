@@ -8,13 +8,6 @@ const panelWidth = panels[0].width;
 const panelHeight = panels[0].height;
 const middle = width / 2;
 const art = ['foto-2', 'foto-3', 'léto', 'foto-1', 'foto-2', 'foto-4', 'foto-3', 'foto-1'];
-const cover = `/demo/${art[0]}.jpg`;
-const photoDetails = [
-  ['foto-2', 'Z obálky', 'Dva lidé si povídají u stánku se zeleninou'],
-  ['foto-3', 'První dvoustrana', 'Dýně, brambory a cibule na pultu'],
-  ['foto-1', 'Prostřední dvoustrana', 'Barevné stánky v kryté tržnici'],
-  ['foto-4', 'Poslední dvoustrana', 'Tramvaje v úzké městské ulici'],
-];
 const steps = [
   ['Arch A4', 'Polož arch na šířku, tiskem nahoru.', 2400],
   ['Podélný přehyb', 'Přelož dlouhé hrany k sobě a arch zase rozevři.', 3100],
@@ -23,8 +16,9 @@ const steps = [
   ['Kontrola řezu', 'Rozevři arch. Řez vede jen přes dva prostřední sloupce.', 3000],
   ['Tiskem ven', 'Přelož arch podélně podél řezu, tiskem ven.', 3000],
   ['Stlač konce k sobě', 'Otvor se rozevře do kosočtverce a pak do kříže. Pohled shora.', 3800],
-  ['Zavři zin', 'Všechny čtyři listy přiklop k sobě tak, aby obálka zůstala vpředu.', 3800],
+  ['Hotový zin', 'Přiklop všechny čtyři listy k sobě. Pak otevři obálku šipkou a prolistuj si zin.', 0],
 ];
+const lastStep = steps.length - 1;
 
 function panelMarkup(panel) {
   const { page, x, y, width: w, height: h, rotated } = panel;
@@ -128,57 +122,52 @@ export function foldDemoMarkup() {
         ${collapseMarkup()}
       </svg>
       ${spatialSheet()}
-      <div class="fold-booklet" style="--cover:url('${cover}')"><span>deník</span></div>
+      <div class="fold-booklet">
+        <div class="sample-book" data-spread="0">
+          ${[0, 2, 4, 6].map((page, leaf) => `<div class="sample-leaf" style="--leaf:${leaf}">
+            <div class="sample-face sample-front">${demoPage(page)}</div>
+            <div class="sample-face sample-back">${demoPage(page + 1)}</div>
+          </div>`).join('')}
+        </div>
+      </div>
     </div>
     <div class="fold-details" aria-live="off">
       <strong class="fold-step"></strong>
       <p class="fold-caption"></p>
     </div>
-    <div class="fold-controls">
+    <div class="fold-controls" data-fold-controls>
       <button type="button" class="icon-button" data-fold-move="-1" aria-label="Předchozí krok">${icon('left')}</button>
       <button type="button" class="button subtle" id="fold-play"></button>
       <button type="button" class="icon-button" data-fold-move="1" aria-label="Další krok">${icon('chevron')}</button>
     </div>
-  </section>`;
-}
-
-export function demoBookMarkup() {
-  return `<section class="landing-sample" id="sample" aria-labelledby="sample-title">
-    <div class="landing-sample-copy">
-      <div class="section-kicker">UKÁZKOVÝ ZIN / 01</div>
-      <h2 id="sample-title">Na listování.</h2>
-      <p>Otevři obálku a prolistuj si všech osm stran fotodeníku.</p>
-    </div>
-    <div class="sample-reader">
-      <div class="sample-book" aria-hidden="true">
-        ${[0, 2, 4, 6].map((page, leaf) => `<div class="sample-leaf" style="--leaf:${leaf}">
-          <div class="sample-face sample-front">${demoPage(page)}</div>
-          <div class="sample-face sample-back">${demoPage(page + 1)}</div>
-        </div>`).join('')}
-      </div>
-      <div class="fold-controls sample-controls">
+    <div class="sample-controls" hidden>
+      <div class="fold-controls">
         <button type="button" class="icon-button" data-book-turn="-1" aria-label="Předchozí strany" disabled>${icon('left')}</button>
         <span class="sample-position" aria-live="polite">Obálka</span>
         <button type="button" class="icon-button" data-book-turn="1" aria-label="Další strany">${icon('chevron')}</button>
       </div>
+      <button type="button" class="button subtle" data-fold-restart>${icon('reset', 13)} Přehrát skládání znovu</button>
     </div>
-    <section class="sample-gallery" aria-label="Fotografie z ukázkového zinu">
-      ${photoDetails.map(([file, label, alt]) => `<figure>
-        <img src="/demo/${file}.jpg" alt="${alt}" loading="lazy" decoding="async">
-        <figcaption>${label}</figcaption>
-      </figure>`).join('')}
-    </section>
   </section>`;
 }
 
-export function setupDemoBook(landing) {
-  const leaves = [...landing.querySelectorAll('.sample-leaf')];
-  const previous = landing.querySelector('[data-book-turn="-1"]');
-  const next = landing.querySelector('[data-book-turn="1"]');
-  const position = landing.querySelector('.sample-position');
+function setupDemoBook(stage, reduced) {
+  const scene = stage.querySelector('.fold-scene');
+  const book = stage.querySelector('.sample-book');
+  const leaves = [...book.querySelectorAll('.sample-leaf')];
+  const previous = stage.querySelector('[data-book-turn="-1"]');
+  const next = stage.querySelector('[data-book-turn="1"]');
+  const position = stage.querySelector('.sample-position');
   const labels = ['Obálka', 'Strany 2–3', 'Strany 4–5', 'Strany 6–7', 'Zadní obálka'];
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   let spread = 0;
+
+  function show(index) {
+    spread = index;
+    book.dataset.spread = spread;
+    position.textContent = labels[spread];
+    previous.disabled = spread === 0;
+    next.disabled = spread === leaves.length;
+  }
 
   for (const leaf of leaves) {
     leaf.addEventListener('transitionend', ({ target, propertyName }) => {
@@ -187,27 +176,38 @@ export function setupDemoBook(landing) {
   }
   for (const button of [previous, next]) {
     button.addEventListener('click', () => {
+      scene.setAttribute('data-skip', '');
       const destination = spread + Number(button.dataset.bookTurn);
       const leaf = leaves[Math.min(spread, destination)];
-      landing.querySelector('.sample-leaf[data-turning]')?.removeAttribute('data-turning');
+      book.querySelector('.sample-leaf[data-turning]')?.removeAttribute('data-turning');
       leaf.toggleAttribute('data-turning', !reduced.matches);
       leaf.toggleAttribute('data-turned', destination > spread);
-      spread = destination;
-      position.textContent = labels[spread];
-      previous.disabled = spread === 0;
-      next.disabled = spread === leaves.length;
+      show(destination);
       if (button.disabled) (button === previous ? next : previous).focus();
     });
   }
+  return () => {
+    for (const leaf of leaves) {
+      leaf.removeAttribute('data-turned');
+      leaf.removeAttribute('data-turning');
+    }
+    show(0);
+  };
 }
 
 export function setupFoldDemo(landing) {
-  const scene = landing.querySelector('.fold-scene');
-  const details = landing.querySelector('.fold-details');
-  const title = landing.querySelector('.fold-step');
-  const caption = landing.querySelector('.fold-caption');
-  const play = landing.querySelector('#fold-play');
+  const stage = landing.querySelector('.fold-stage');
+  const scene = stage.querySelector('.fold-scene');
+  const details = stage.querySelector('.fold-details');
+  const title = stage.querySelector('.fold-step');
+  const caption = stage.querySelector('.fold-caption');
+  const play = stage.querySelector('#fold-play');
+  const previousStep = stage.querySelector('[data-fold-move="-1"]');
+  const foldControls = stage.querySelector('[data-fold-controls]');
+  const bookControls = stage.querySelector('.sample-controls');
+  const bookNext = stage.querySelector('[data-book-turn="1"]');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const resetBook = setupDemoBook(stage, reduced);
   let step = 0;
   let playing = false;
   let timer;
@@ -220,19 +220,28 @@ export function setupFoldDemo(landing) {
   }
 
   function advance() {
-    timer = setTimeout(() => show((step + 1) % steps.length), steps[step][2]);
+    timer = setTimeout(() => show(step + 1), steps[step][2]);
   }
 
-  function show(index) {
+  function show(index, skip = false) {
+    const finished = index === lastStep;
+    const moveFocus = foldControls.contains(document.activeElement);
     step = index;
+    scene.toggleAttribute('data-skip', skip);
     scene.dataset.step = index;
+    previousStep.disabled = index === 0;
+    foldControls.hidden = finished;
+    bookControls.hidden = !finished;
     title.textContent = `${index + 1} / ${steps.length} · ${steps[index][0]}`;
     caption.textContent = steps[index][1];
-    if (!reduced.matches) {
+    if (!reduced.matches && !skip) {
       const animation = index === 6 ? '.fold-push-motion' : index === 7 ? '.fold-wrap-motion' : null;
       if (animation) for (const element of scene.querySelectorAll(animation)) element.beginElement();
     }
-    if (playing) advance();
+    if (finished) {
+      stop();
+      if (moveFocus) bookNext.focus({ preventScroll: true });
+    } else if (playing) advance();
   }
 
   function start() {
@@ -241,10 +250,10 @@ export function setupFoldDemo(landing) {
     details.setAttribute('aria-live', 'off');
   }
 
-  for (const button of landing.querySelectorAll('[data-fold-move]')) {
+  for (const button of stage.querySelectorAll('[data-fold-move]')) {
     button.addEventListener('click', () => {
       stop();
-      show((step + Number(button.dataset.foldMove) + steps.length) % steps.length);
+      show(Math.max(0, step + Number(button.dataset.foldMove)));
     });
   }
   play.addEventListener('click', () => {
@@ -258,9 +267,21 @@ export function setupFoldDemo(landing) {
     if (reduced.matches) stop();
   });
   landing.addEventListener('close', stop);
-  return () => {
+  function begin() {
     stop();
-    if (!reduced.matches) start();
     show(0);
-  };
+    resetBook();
+    if (!reduced.matches) start();
+    if (playing) advance();
+  }
+  stage.querySelector('[data-fold-restart]').addEventListener('click', () => {
+    begin();
+    play.focus({ preventScroll: true });
+  });
+  landing.querySelector('#skip-fold').addEventListener('click', () => {
+    if (step !== lastStep) show(lastStep, true);
+    stage.scrollIntoView({ block: 'nearest' });
+    bookControls.querySelector('[data-book-turn]:not(:disabled)').focus({ preventScroll: true });
+  });
+  return begin;
 }
