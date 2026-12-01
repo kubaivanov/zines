@@ -636,18 +636,22 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 }
 .zine-example-kyoto .zine-example-title { inset-block: auto 12%; color: #ffe192; font: 500 3.6cqw/1.25 var(--mono); letter-spacing: .08em; }
 .zine-example-coast .zine-example-title { inset-block: 10% auto; inset-inline: auto 9%; font: italic 900 9cqw/.94 'Fraunces', var(--sans); }
-.zine-example-concrete .zine-example-title { inset-inline: auto 7%; font: 700 4.5cqw/1.1 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
-.zine-example-glass .zine-example-title { inset-block: 39% auto; color: #181827; font: 700 5.2cqw/1.03 'Fraunces', var(--sans); text-shadow: none; }
+.zine-example-concrete { background: #232323; }
+.zine-example-glass { background: #e7e5df; }
 .zine-example-ridge { background: #dce0d4; }
 .zine-example-quiet { background: #ede2cb; }
 .zine-example-city { background: #24231f; }
-.zine-example:is(.zine-example-ridge, .zine-example-quiet, .zine-example-city) img { position: absolute; width: 50%; inset-inline-end: 0; }
-.zine-example-ridge img { object-position: 30% center; }
-.zine-example-quiet img { object-position: 87% center; }
-.zine-example-city img { inset-inline: 0 auto; object-position: 20% center; }
+.zine-example-concrete img, .zine-example-city img { position: absolute; inset: 0 auto 0 0; width: 50%; object-position: 14% center; }
+.zine-example-city img { inset-inline: auto 0; object-position: 14% center; }
+.zine-example-glass img { position: absolute; inset: 15% 0 auto; height: 55%; }
+.zine-example-ridge img, .zine-example-quiet img { position: absolute; }
+.zine-example-ridge img { inset: 9% 7% 9% auto; width: 36%; height: 82%; object-position: 30% center; }
+.zine-example-quiet img { inset: 42% 6% auto auto; width: 38%; height: auto; aspect-ratio: 1.414; }
+.zine-example-concrete .zine-example-title { inset-inline: auto 7%; font: 700 4.5cqw/1.1 var(--sans); letter-spacing: .08em; text-transform: uppercase; text-shadow: none; }
+.zine-example-glass .zine-example-title { inset-block: auto 11%; inset-inline: auto 7%; color: #181827; font: 700 5.2cqw/1.03 'Fraunces', var(--sans); text-shadow: none; }
 .zine-example-ridge .zine-example-title { inset-block: 14% auto; color: #202a23; font: 700 6.2cqw/1 var(--sans); letter-spacing: -.035em; text-shadow: none; }
-.zine-example-city .zine-example-title { inset-block: auto 11%; inset-inline: auto 8%; font: 500 4.2cqw/1.2 var(--mono); text-shadow: none; }
-.zine-example-quiet .zine-example-title { inset-block: 44% auto; color: #251b13; font: italic 900 5.7cqw/1.05 'Fraunces', var(--sans); text-shadow: none; }
+.zine-example-city .zine-example-title { inset-block: auto 11%; font: 500 4.2cqw/1.2 var(--mono); text-shadow: none; }
+.zine-example-quiet .zine-example-title { inset-block: 22% auto; color: #251b13; font: italic 900 5.7cqw/1.05 'Fraunces', var(--sans); text-shadow: none; }
 .zine-examples figcaption { display: flex; gap: 9px; align-items: baseline; margin-top: 16px; }
 .zine-examples figcaption span { color: var(--muted); font: 11px var(--mono); }
 .landing-footer { border-top: 1px solid var(--hard-line); padding: 13px 0 17px; color: var(--muted); font: 11px/1.4 var(--mono); }

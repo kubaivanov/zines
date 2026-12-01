@@ -6,12 +6,12 @@ import { decodePhoto } from './render.js';
 
 const photoExamples = [
   ['kyoto', 'Po dešti', 'Postava s červeným deštníkem v tiché ulici v Kjótu po dešti'],
-  ['coast', 'Příboj', 'Drobná silueta na molu proti rozbouřenému moři'],
+  ['quiet', 'Mezi chvílemi', 'Keramická miska a stín větvičky na stěně'],
   ['concrete', 'Beton a stín', 'Chodec v černobílé kompozici betonu a ostrých stínů'],
   ['glass', 'Lom světla', 'Modré a jantarové odlesky v rýhovaném skle'],
+  ['coast', 'Příboj', 'Drobná silueta na molu proti rozbouřenému moři'],
   ['ridge', 'Po hřebeni', 'Horský svah s několika stromy v nízké oblačnosti'],
   ['city', 'Dlouhý stín', 'Chodec s novinami míjí červené dveře v nízkém slunci'],
-  ['quiet', 'Mezi chvílemi', 'Keramická miska a stín větvičky na stěně'],
 ];
 
 function photoGridMarkup() {
