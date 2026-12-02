@@ -1,4 +1,4 @@
-# Zines
+# <img src="public/favicon.svg" alt="" width="42" height="42" align="absmiddle"> Zines
 
 **Osm stran, jeden arch papíru, jeden střih.**
 
