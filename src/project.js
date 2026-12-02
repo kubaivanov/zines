@@ -48,20 +48,20 @@ function page(layout, theme, title = '', body = '', extra = {}) {
 export const YEAR_TEMPLATE = {
   id: 'year-2026', name: '2026', title: 'Fotky roku 2026', theme: 'white',
   typography: {
-    headlineFont: { family: 'Great Vibes', variant: '400' },
+    headlineFont: { family: 'Abril Fatface', variant: '400' },
     bodyFont: { family: 'Cormorant Garamond', variant: '500' },
     titleGap: 5,
   },
   textStyle: { ...DEFAULT_TEXT_STYLE, mode: 'caption', effect: 'plain' },
   pages: [
-    page('full', 'white', 'photos of', '2026', { titleCard: true, cardColor: '#ffffff', titleColor: '#171716', captionColor: '#171716', titleSize: 100, spread: true }),
+    page('full', 'solidBlack', '2026', '', { titleMask: true }),
     page('full', 'white', '', '', { spread: true }),
     page('full', 'white'),
     page('photo', 'white', '', '', { photoEdge: true, photoGap: true, photoCapacity: 2 }),
     page('full', 'white'),
     page('full', 'white'),
     page('full', 'white'),
-    page('full', 'white'),
+    page('full', 'solidBlack', '', '', { photoCapacity: 0 }),
   ],
 };
 
@@ -124,7 +124,7 @@ export function templatePhotoPages(template) {
   for (const [first, second] of SPREADS) {
     if (template.pages[first].spread) covered.add(second);
   }
-  return template.pages.flatMap((_, index) => covered.has(index) ? [] : [index]);
+  return template.pages.flatMap((page, index) => covered.has(index) || page.photoCapacity === 0 ? [] : [index]);
 }
 
 export function templatePhotoSlots(template) {
@@ -192,6 +192,6 @@ export function createTemplate(name, project) {
     textStyle: { ...project.textStyle },
     photoBorderMm: project.photoBorderMm,
     backCoverShade: project.backCoverShade,
-    pages: project.pages.map(({ photo, extraPhotos, title, body, titleCard, ...style }) => ({ ...style, photo: null, extraPhotos: [], title: '', body: '', titleCard: false })),
+    pages: project.pages.map(({ photo, extraPhotos, title, body, titleCard, titleMask, ...style }) => ({ ...style, photo: null, extraPhotos: [], title: '', body: '', titleCard: false })),
   };
 }

@@ -10,7 +10,7 @@ Zines je česká webová dílna pro tvorbu malých fotozinů. Poskládej fotky a
 
 ## Od fotek k hotovému zinu
 
-1. Na úvodní stránce klikni na **Vytvořit zin**, nebo zvol **Novoroční zin 2026**. Šablona 2026 ze sedmi fotek sestaví fotoknihu s jedním snímkem přes obě obálky a druhým přes vnitřní dvojstranu.
+1. Na úvodní stránce klikni na **Vytvořit zin**, nebo zvol **Novoroční zin 2026**. Šablona 2026 ze sedmi fotek sestaví fotoknihu: první snímek se ukáže uvnitř číslic na černé obálce, druhý vyplní vnitřní dvojstranu.
 2. V editoru uprav rozložení fotek, přidej nadpisy, popisky nebo nálepky a projdi si zin v čtecím náhledu. Typografii můžeš nastavit pro celý zin. Vlastní šablony lze ukládat, exportovat a importovat jako JSON.
 3. Klikni na **Stáhnout PDF**. Zines uspořádá všech osm stran na jeden arch, aby po složení následovaly ve správném pořadí.
 

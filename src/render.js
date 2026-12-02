@@ -416,6 +416,43 @@ function drawTitleCard(ctx, page, bodyText, width, height, scale, typography) {
   return title.overflow || body.overflow;
 }
 
+function drawTitleMask(ctx, page, font, tiles, width, height, margin) {
+  const transform = ctx.getTransform();
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.ceil(width * Math.hypot(transform.a, transform.b)));
+  canvas.height = Math.max(1, Math.ceil(height * Math.hypot(transform.c, transform.d)));
+  const mask = canvas.getContext('2d');
+  mask.scale(canvas.width / width, canvas.height / height);
+
+  if (tiles.some(tile => tile.image)) {
+    for (const { crop, image, photoFrame } of tiles) {
+      if (image) picture(mask, image, crop, photoFrame);
+    }
+  } else {
+    mask.fillStyle = '#e6e2d9';
+    mask.fillRect(0, 0, width, height);
+  }
+
+  const title = page.title.trim();
+  mask.font = canvasFont(font, 100);
+  const { actualBoundingBoxLeft: left, actualBoundingBoxRight: right,
+    actualBoundingBoxAscent: ascent, actualBoundingBoxDescent: descent } = mask.measureText(title);
+  const maxScale = Math.min((height - 2 * margin) / (left + right), (width - 2 * margin) / (ascent + descent));
+  const scale = maxScale * Math.min(1, page.titleSize / 110);
+  if (!Number.isFinite(scale) || scale <= 0) return;
+  const halfLength = (left + right) * scale / 2;
+  const centerY = page.titlePosition === 'top' ? margin + halfLength
+    : page.titlePosition === 'bottom' ? height - margin - halfLength : height / 2;
+
+  mask.globalCompositeOperation = 'destination-in';
+  mask.translate(width / 2, centerY);
+  mask.rotate(Math.PI / 2);
+  mask.scale(scale, scale);
+  mask.fillStyle = '#fff';
+  mask.fillText(title, (left - right) / 2, (ascent - descent) / 2);
+  ctx.drawImage(canvas, 0, 0, width, height);
+}
+
 export function drawPage(ctx, project, index, width, height, paper, assets) {
   const page = project.pages[index];
   const background = pageBackground(page);
@@ -429,17 +466,20 @@ export function drawPage(ctx, project, index, width, height, paper, assets) {
   const box = photoBox(project, index, width, height, paper, band);
   const scale = width / (paper.width / 4);
   const tiles = box ? visiblePhotoTiles(ctx, project, index, width, height, paper, assets.photos, box) : [];
+  const typography = pageTypography(page, project.typography);
+  const maskedTitle = box && page.titleMask && page.title.trim();
+  if (maskedTitle) drawTitleMask(ctx, page, typography.headlineFont, tiles, width, height, margin);
   const captions = [];
   for (const { crop, image, photoFrame, caption } of tiles) {
-    if (image) picture(ctx, image, crop, photoFrame, shade);
+    if (image && !maskedTitle) picture(ctx, image, crop, photoFrame, shade);
     if (caption) captions.push(caption);
   }
   drawStickers(ctx, page, width, height, margin, assets.stickers);
   for (const { block, style, textBox } of captions) drawTextBlock(ctx, block, page.alignment, textBox, style);
   const captionOverflow = captions.some(({ block }) => block.overflow);
   const pageBody = tiles.length > 1 ? '' : page.body;
-  if (!page.title.trim() && !pageBody.trim()) return captionOverflow;
-  const typography = pageTypography(page, project.typography);
+  const pageTitle = maskedTitle ? '' : page.title;
+  if (!pageTitle.trim() && !pageBody.trim()) return captionOverflow;
   if (page.titleCard) return drawTitleCard(ctx, page, pageBody, width, height, scale, typography) || captionOverflow;
   const overlay = box && (effectiveTextMode(project, page) === 'overlay' || spread || page.layout === 'full');
   const hasPhoto = !band && overlay && assets.photos.has(project.pages[spread ? spreadPhotoPage(spread) : index].photo);
@@ -463,9 +503,9 @@ export function drawPage(ctx, project, index, width, height, paper, assets) {
       : height - textMargin;
   const available = Math.max(0, textEnd - textStart);
   const titleScale = TITLE_SCALE[page.layout] ?? 0.19;
-  const gap = page.title.trim() && pageBody.trim() ? typography.titleGap * scale : 0;
+  const gap = pageTitle.trim() && pageBody.trim() ? typography.titleGap * scale : 0;
   const titleSpace = pageBody.trim() ? Math.max(0, Math.min(available * 0.68, available - gap - innerHeight * 0.09)) : available;
-  const title = measureTextBlock(ctx, page.title, typography.headlineFont, textWidth, titleSpace, width * titleScale * page.titleSize / 100, true, style.effect);
+  const title = measureTextBlock(ctx, pageTitle, typography.headlineFont, textWidth, titleSpace, width * titleScale * page.titleSize / 100, true, style.effect);
   const bodySize = width * 0.068 * page.bodySize / 100;
   const bodyStyle = textStyle({ ...project.textStyle, color: page.captionColor ?? autoColor }, hasPhoto, background);
   const body = measureTextBlock(ctx, pageBody, typography.bodyFont, textWidth,

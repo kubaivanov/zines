@@ -73,7 +73,7 @@ export function onboardingMarkup() {
     </dialog>
     <dialog id="year-dialog" class="year-dialog" aria-labelledby="year-title">
       <div class="dialog-heading"><div><div class="section-kicker">ŠABLONA / 2026</div><h2 id="year-title">Tvůj rok v sedmi fotkách</h2></div><button class="icon-button" data-close aria-label="Zpět">${icon('left')}</button></div>
-      <p>Vyber 7 fotek, klidně najednou. První roztáhne obě obálky, druhá dvoustranu. Jedna stránka unese dvě fotky s okraji, zbytek jde přes celý papír. Pořadí můžeš upravit šipkami.</p>
+      <p>Vyber 7 fotek, klidně najednou. První se ukáže uvnitř číslic 2026 na černé obálce, druhá vyplní dvoustranu. Zadní obálka zůstane černá. Pořadí můžeš upravit šipkami.</p>
       <label class="button bulk-upload year-upload">${icon('upload')} Vybrat fotky <input id="year-files" type="file" accept="image/*" multiple></label>
       <p id="year-status" role="status" class="hint"></p>
       <ol class="year-slots" id="year-slots" aria-label="Pořadí fotek"></ol>
@@ -99,7 +99,7 @@ export function setupOnboarding(onStart) {
   const photos = [];
   const yearSlots = templatePhotoSlots(YEAR_TEMPLATE);
   const yearSlotLabel = ({ index, position }) => {
-    if (index === 0) return 'Obálka a zadní obálka';
+    if (index === 0) return 'Obálka · uvnitř číslic 2026';
     if (index === 1) return 'Strany 2–3';
     const capacity = YEAR_TEMPLATE.pages[index].photoCapacity ?? 1;
     return capacity > 1 ? `${PAGE_NAMES[index]} · ${position === 1 ? 'druhá' : 'první'} fotka` : PAGE_NAMES[index];

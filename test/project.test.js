@@ -42,15 +42,17 @@ test('změna projektu přepíše starší samostatné nastavení na všech osmi 
   }
 });
 
-test('šablona 2026 je fotokniha bez textů a nálepek, obálka má kartičku s rokem', () => {
+test('šablona 2026 má číslice jako masku fotky a černou zadní obálku bez fotky', () => {
   const project = newProject(YEAR_TEMPLATE);
   assert.equal(project.pages.length, 8);
-  assert.equal(project.pages[0].title, 'photos of');
-  assert.equal(project.pages[0].body, '2026');
-  assert.equal(project.pages[0].titleCard, true);
+  assert.equal(project.pages[0].title, '2026');
+  assert.equal(project.pages[0].body, '');
+  assert.equal(project.pages[0].titleMask, true);
+  assert.equal(pageBackground(project.pages[0]), '#000000');
+  assert.equal(pageBackground(project.pages[7]), '#000000');
   assert.ok(project.pages.every(page => page.stickers.length === 0));
   assert.ok(project.pages.slice(1).every(page => !page.title && !page.body));
-  assert.deepEqual(project.pages.flatMap((page, index) => page.spread ? [index] : []), [0, 1]);
+  assert.deepEqual(project.pages.flatMap((page, index) => page.spread ? [index] : []), [1]);
   assert.deepEqual(templatePhotoPages(project), [0, 1, 3, 4, 5, 6]);
   assert.equal(project.pages.filter(page => page.photoEdge).length, 1);
   assert.equal(project.pages.filter(page => page.photoEdge)[0].photoCapacity, 2);
@@ -63,6 +65,7 @@ test('šablona 2026 je fotokniha bez textů a nálepek, obálka má kartičku s 
   assert.equal(pagePhotos(fromTemplate.pages[0]).length, 0);
   assert.deepEqual(fromTemplate.typography, project.typography);
   assert.equal(fromTemplate.pages[0].titleCard, false);
+  assert.equal(fromTemplate.pages[0].titleMask, undefined);
 });
 
 test('šablona 2026 naplní sedm slotů v pořadí a rámečky přizpůsobí fotkám na výšku', () => {
