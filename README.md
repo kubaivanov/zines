@@ -44,7 +44,32 @@ Otevři adresu vypsanou Vite, výchozí je `http://127.0.0.1:5173`.
 | `npm run preview` | Spustí lokální náhled sestavené aplikace. |
 | `npm run fonts:update` | Aktualizuje katalog rodin a řezů Google Fonts. |
 
-Pro nasazení stačí servírovat obsah `dist/` z kořene webu přes HTTPS. Aplikace nepotřebuje backend.
+## Nasazení na Cloudflare
+
+Projekt je připravený pro [Cloudflare Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/). `wrangler.jsonc` publikuje výstup Vite z `dist/` pod názvem `zines`. Aplikace nepotřebuje serverový Worker, databázi ani vlastní proměnné prostředí.
+
+V Cloudflare otevři **Workers & Pages → Create application → Import a repository** a vyber `kubaivanov/zines`. Nastav:
+
+| Nastavení | Hodnota |
+| --- | --- |
+| Worker name | `zines` |
+| Production branch | `main` |
+| Root directory | kořen repozitáře |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+
+Verzi Node.js pro sestavení určuje `.node-version`. Po propojení repozitáře Cloudflare při každém pushi do `main` vytvoří nové nasazení. Vlastní doménu lze přidat v **Settings → Domains & Routes**.
+
+Pro ruční nasazení ze složky projektu:
+
+```sh
+npm ci
+npm run build
+npx wrangler login
+npx wrangler deploy
+```
+
+Rozpracované ziny z jiné adresy se na novou doménu automaticky nepřenesou. Prohlížeč pro každou adresu drží samostatnou IndexedDB.
 
 ## Jak to funguje
 
