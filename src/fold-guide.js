@@ -1,3 +1,5 @@
+import { icon } from './icons.js';
+
 const steps = [
   {
     title: 'Přelož arch',
@@ -73,6 +75,14 @@ export function foldGuideMarkup() {
       <h2 id="fold-guide-title" tabindex="-1">Jak složit zin</h2>
       <p>Vytiskni PDF jednostranně na šířku ve skutečné velikosti (100&nbsp;%). Připrav si nůžky a rovnou hranu.</p>
     </header>
+    <div class="fold-options">
+    <figure class="fold-preview">
+      <button type="button" class="fold-preview-open" aria-haspopup="dialog" aria-controls="fold-steps-dialog">
+        ${steps[0].drawing}
+        <span>Otevřít animovaný návod</span>
+      </button>
+      <figcaption>Čtyři kroky od archu k hotovému zinu</figcaption>
+    </figure>
     <figure class="fold-video">
       <button type="button" class="fold-video-play">
         <img src="/demo/zine-fold-video.webp" alt="" width="960" height="540" loading="lazy" decoding="async">
@@ -89,6 +99,14 @@ export function foldGuideMarkup() {
         <a href="https://www.youtube.com/watch?v=MKM3PfFhsbQ" target="_blank" rel="noopener">Otevřít na YouTube</a>
       </figcaption>
     </figure>
+    </div>
+    <dialog id="fold-steps-dialog" class="fold-steps-dialog" aria-labelledby="fold-steps-title">
+      <header class="dialog-heading">
+        <h2 id="fold-steps-title">Jak složit zin krok za krokem</h2>
+        <form method="dialog">
+          <button type="submit" class="icon-button" aria-label="Zavřít animovaný návod" autofocus>${icon('close')}</button>
+        </form>
+      </header>
     <ol class="fold-steps">
       ${steps.map(({ title, text, drawing }, index) => `<li class="fold-step">
         <figure class="fold-figure">${drawing}</figure>
@@ -99,10 +117,16 @@ export function foldGuideMarkup() {
         </div>
       </li>`).join('')}
     </ol>
+    </dialog>
   </section>`;
 }
 
-export function setupFoldVideo(landing) {
+export function setupFoldGuide(landing) {
+  const dialog = landing.querySelector('#fold-steps-dialog');
+  landing.querySelector('.fold-preview-open').addEventListener('click', () => {
+    dialog.scrollTop = 0;
+    dialog.showModal();
+  });
   const video = landing.querySelector('.fold-video');
   const play = video.querySelector('button');
   const template = video.querySelector('template');
