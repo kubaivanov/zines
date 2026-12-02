@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { foldGuideMarkup } from './fold-guide.js';
+import { foldGuideMarkup, setupFoldVideo } from './fold-guide.js';
 import { escape } from './interface.js';
 import { PAGE_NAMES, templatePhotoSlots, YEAR_TEMPLATE } from './project.js';
 import { decodePhoto } from './render.js';
@@ -83,6 +83,7 @@ export function onboardingMarkup() {
 
 export function setupOnboarding(onStart) {
   const start = document.querySelector('#start-dialog');
+  setupFoldVideo(start);
   const year = document.querySelector('#year-dialog');
   const resume = document.querySelector('#resume-zine');
   const openEditor = document.querySelector('#landing-open-editor');

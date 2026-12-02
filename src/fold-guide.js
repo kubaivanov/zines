@@ -73,6 +73,22 @@ export function foldGuideMarkup() {
       <h2 id="fold-guide-title" tabindex="-1">Jak složit zin</h2>
       <p>Vytiskni PDF jednostranně na šířku ve skutečné velikosti (100&nbsp;%). Připrav si nůžky a rovnou hranu.</p>
     </header>
+    <figure class="fold-video">
+      <button type="button" class="fold-video-play">
+        <img src="/demo/zine-fold-video.webp" alt="" width="960" height="540" loading="lazy" decoding="async">
+        <span><span aria-hidden="true">▶</span> Přehrát videonávod</span>
+      </button>
+      <template>
+        <iframe src="https://www.youtube-nocookie.com/embed/MKM3PfFhsbQ?autoplay=1"
+          title="Jak složit osmistránkový zin z archu A4"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      </template>
+      <figcaption>
+        <span>Alison Spence Montillet</span>
+        <a href="https://www.youtube.com/watch?v=MKM3PfFhsbQ" target="_blank" rel="noopener">Otevřít na YouTube</a>
+      </figcaption>
+    </figure>
     <ol class="fold-steps">
       ${steps.map(({ title, text, drawing }, index) => `<li class="fold-step">
         <figure class="fold-figure">${drawing}</figure>
@@ -84,4 +100,21 @@ export function foldGuideMarkup() {
       </li>`).join('')}
     </ol>
   </section>`;
+}
+
+export function setupFoldVideo(landing) {
+  const video = landing.querySelector('.fold-video');
+  const play = video.querySelector('button');
+  const template = video.querySelector('template');
+  play.addEventListener('click', () => {
+    const player = template.content.firstElementChild.cloneNode(true);
+    play.after(player);
+    play.hidden = true;
+    player.focus({ preventScroll: true });
+  });
+  landing.addEventListener('close', () => {
+    if (landing.open) return;
+    video.querySelector('iframe')?.remove();
+    play.hidden = false;
+  });
 }
