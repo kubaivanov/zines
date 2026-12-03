@@ -605,8 +605,9 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .footer-mark { font: 700 15px/1 var(--sans); color: var(--ink); letter-spacing: -.04em; }
 .landing-footer a { color: var(--ink); text-underline-offset: .2em; }
 .landing-footer a:hover { color: #b9381f; }
-.analytics-settings { min-width: 0; max-width: 64ch; }
-.analytics-settings summary { cursor: pointer; color: var(--ink); }
+.analytics-settings-link { padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: .2em; }
+.analytics-settings a { color: var(--ink); }
+.analytics-settings input { accent-color: var(--accent-dark); }
 .analytics-banner {
   position: sticky;
   bottom: 0;
@@ -617,10 +618,10 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
   box-shadow: 0 -4px 18px #17171612;
 }
 .analytics-banner-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 26px; }
-.analytics-banner h2 { margin: 0 0 3px; font-size: 15px; }
+.analytics-banner h2 { margin: 0 0 3px; font: 700 18px/1.1 'Fraunces', var(--sans); }
 .analytics-banner p { margin: 0; color: var(--muted); font-size: 13px; }
 .analytics-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.analytics-banner .analytics-actions .button { min-height: 36px; }
+.analytics-banner .analytics-actions .button { min-height: 36px; padding-inline: 10px; }
 
 @media (max-width: 900px) {
   .landing-hero { grid-template-columns: minmax(0, 1fr); gap: 26px; }

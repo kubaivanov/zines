@@ -68,17 +68,7 @@ export function onboardingMarkup() {
         ${foldGuideMarkup()}
         <footer class="landing-footer">
           <span class="footer-mark">zines</span>
-          <details id="analytics-settings" class="analytics-settings" hidden>
-            <summary>Soukromí a měření</summary>
-            <p>Jakub Ivanov používá volitelné měření ke zjištění, které části Zines lidé využívají. Po souhlasu posíláme evropské službě PostHog návštěvu stránky, otevření editoru, přidání fotky, použití šablony 2026 a export PDF. Neposíláme fotky, texty ani názvy souborů.</p>
-            <p>Měření nepoužívá cookies. Náhodné ID platí jen do obnovení nebo zavření stránky; v prohlížeči si pamatujeme jen tvoji volbu. PostHog při přijímání požadavku vidí IP adresu, ale nepoužíváme ji k určování polohy. Souhlas můžeš kdykoli odvolat tlačítkem „Vypnout měření“.</p>
-            <p>Dotazy a žádosti k soukromí: <a href="https://jakubivanov.cz/">Jakub Ivanov</a>. <a href="https://posthog.com/privacy">Zásady soukromí PostHogu</a>.</p>
-            <form class="analytics-actions">
-              <button type="submit" class="button subtle" value="allow">Povolit měření</button>
-              <button type="submit" class="button subtle" value="deny">Vypnout měření</button>
-              <output></output>
-            </form>
-          </details>
+          <button type="button" class="analytics-settings-link" data-analytics-settings aria-haspopup="dialog" hidden>Nastavení soukromí</button>
           <span>Vytvořil <a href="https://jakubivanov.cz/">Jakub Ivanov</a></span>
         </footer>
       </div>
@@ -86,14 +76,28 @@ export function onboardingMarkup() {
         <div class="analytics-banner-inner">
           <div>
             <h2 id="analytics-banner-title">Soukromí a měření</h2>
-            <p>Pomoz nám zlepšit Zines. Měření je volitelné a bez cookies.</p>
+            <p>Volitelné měření bez cookies nám pomáhá zlepšovat Zines.</p>
           </div>
           <div class="analytics-actions">
-            <button type="submit" class="button subtle" value="deny">Odmítnout</button>
-            <button type="submit" class="button subtle" value="allow">Povolit měření</button>
+            <button type="button" class="button subtle" data-analytics-settings aria-haspopup="dialog">Nastavení</button>
+            <button type="submit" class="button" value="deny">Odmítnout</button>
+            <button type="submit" class="button" value="allow">Přijmout</button>
           </div>
         </div>
       </form>
+      <dialog id="analytics-settings" class="analytics-settings" aria-labelledby="analytics-settings-title">
+        <header class="dialog-heading">
+          <h2 id="analytics-settings-title">Nastavení soukromí</h2>
+          <form method="dialog"><button class="icon-button" aria-label="Zavřít nastavení">${icon('close')}</button></form>
+        </header>
+        <form class="analytics-preferences">
+          <p><strong>Nezbytné úložiště</strong><br>Zin se ukládá v prohlížeči. Zines si tu také pamatuje tvoji volbu ohledně měření.</p>
+          <label><input type="checkbox" name="analytics"> <strong>Volitelné měření</strong></label>
+          <p>Po souhlasu posíláme evropské službě PostHog návštěvu, otevření editoru, přidání fotky, použití šablony 2026 a export PDF. Bez cookies a bez fotek, textů nebo názvů souborů. Náhodné ID platí jen do obnovení nebo zavření stránky. PostHog přijímá IP adresu, ale neurčujeme z ní polohu.</p>
+          <p>Dotazy k soukromí: <a href="https://jakubivanov.cz/">Jakub Ivanov</a> · <a href="https://posthog.com/privacy">Zásady PostHogu</a></p>
+          <button type="submit" class="button primary">Uložit nastavení</button>
+        </form>
+      </dialog>
     </dialog>
     <dialog id="year-dialog" class="year-dialog" aria-labelledby="year-title">
       <div class="dialog-heading"><div><div class="section-kicker">ŠABLONA / 2026</div><h2 id="year-title">Tvůj rok v sedmi fotkách</h2></div><button class="icon-button" data-close aria-label="Zpět">${icon('left')}</button></div>

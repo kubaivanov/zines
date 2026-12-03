@@ -28,12 +28,19 @@ export function capture(event) {
 }
 
 export function setupAnalytics(landing) {
-  const settings = landing.querySelector('#analytics-settings');
-  settings.hidden = !configured;
   if (!configured) return;
 
   const banner = landing.querySelector('.analytics-banner');
-  const status = settings.querySelector('output');
+  const settings = landing.querySelector('#analytics-settings');
+  const form = settings.querySelector('.analytics-preferences');
+  const checkbox = form.elements.analytics;
+  for (const button of landing.querySelectorAll('[data-analytics-settings]')) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      checkbox.checked = enabled;
+      settings.showModal();
+    });
+  }
   let preference = null;
   try {
     preference = localStorage.getItem(preferenceKey);
@@ -44,7 +51,6 @@ export function setupAnalytics(landing) {
     enabled = value === 'allow';
     banner.hidden = enabled || value === 'deny';
     if (!enabled) visitId = undefined;
-    status.value = enabled ? 'Měření je povolené.' : 'Měření je vypnuté.';
   };
   updatePreference(preference);
   capture('$pageview');
@@ -52,7 +58,10 @@ export function setupAnalytics(landing) {
   const choose = event => {
     event.preventDefault();
     const wasEnabled = enabled;
-    const value = event.submitter?.value === 'allow' ? 'allow' : 'deny';
+    const fromSettings = event.currentTarget === form;
+    if (fromSettings) settings.close();
+    const allow = fromSettings ? checkbox.checked : event.submitter?.value === 'allow';
+    const value = allow ? 'allow' : 'deny';
     const moveFocus = banner.contains(document.activeElement);
     updatePreference(value);
     try {
@@ -64,7 +73,7 @@ export function setupAnalytics(landing) {
     if (!wasEnabled && enabled) capture('$pageview');
   };
   banner.addEventListener('submit', choose);
-  settings.querySelector('form').addEventListener('submit', choose);
+  form.addEventListener('submit', choose);
 
   window.addEventListener('storage', event => {
     if (event.key !== preferenceKey && event.key !== null) return;
