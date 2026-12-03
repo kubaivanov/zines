@@ -607,7 +607,10 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .landing-footer a:hover { color: #b9381f; }
 .analytics-settings { min-width: 0; max-width: 64ch; }
 .analytics-settings summary { cursor: pointer; color: var(--ink); }
-.analytics-settings form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.analytics-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.analytics-banner p { margin: 0; color: var(--muted); }
+.analytics-banner strong { margin-right: .4em; color: var(--ink); }
+.analytics-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 @media (max-width: 900px) {
   .landing-hero { grid-template-columns: minmax(0, 1fr); gap: 26px; }

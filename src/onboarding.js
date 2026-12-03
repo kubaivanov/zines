@@ -42,6 +42,13 @@ export function onboardingMarkup() {
           <span class="brand"><span>zines</span></span>
           <button type="button" class="landing-open" id="landing-open-editor">Otevřít editor</button>
         </header>
+        <form class="analytics-banner" aria-labelledby="analytics-banner-title" hidden>
+          <p><strong id="analytics-banner-title">Volitelné měření</strong> Pomáhá nám zlepšovat Zines. Je bez cookies a zapne se jen s tvým souhlasem.</p>
+          <div class="analytics-actions">
+            <button type="submit" class="button subtle" value="allow">Povolit měření</button>
+            <button type="submit" class="button subtle" value="deny">Odmítnout</button>
+          </div>
+        </form>
         <section class="landing-hero" aria-labelledby="start-title">
           <div class="landing-hero-copy">
             <h2 id="start-title" tabindex="-1">Poskládejte si<br><em>svůj zin</em>.</h2>
@@ -73,7 +80,7 @@ export function onboardingMarkup() {
             <p>Jakub Ivanov používá volitelné měření ke zjištění, které části Zines lidé využívají. Po souhlasu posíláme evropské službě PostHog návštěvu stránky, otevření editoru, přidání fotky, použití šablony 2026 a export PDF. Neposíláme fotky, texty ani názvy souborů.</p>
             <p>Měření nepoužívá cookies. Náhodné ID platí jen do obnovení nebo zavření stránky; v prohlížeči si pamatujeme jen tvoji volbu. PostHog při přijímání požadavku vidí IP adresu, ale nepoužíváme ji k určování polohy. Souhlas můžeš kdykoli odvolat tlačítkem „Vypnout měření“.</p>
             <p>Dotazy a žádosti k soukromí: <a href="https://jakubivanov.cz/">Jakub Ivanov</a>. <a href="https://posthog.com/privacy">Zásady soukromí PostHogu</a>.</p>
-            <form>
+            <form class="analytics-actions">
               <button type="submit" class="button subtle" value="allow">Povolit měření</button>
               <button type="submit" class="button subtle" value="deny">Vypnout měření</button>
               <output></output>

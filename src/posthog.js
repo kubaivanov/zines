@@ -32,37 +32,42 @@ export function setupAnalytics(landing) {
   settings.hidden = !configured;
   if (!configured) return;
 
-  const form = settings.querySelector('form');
+  const banner = landing.querySelector('.analytics-banner');
   const status = settings.querySelector('output');
+  let preference = null;
   try {
-    enabled = localStorage.getItem(preferenceKey) === 'allow';
+    preference = localStorage.getItem(preferenceKey);
   } catch {
-    enabled = false;
+    // The preference applies to this page when storage is unavailable.
   }
-  const updateStatus = () => {
+  const updatePreference = value => {
+    enabled = value === 'allow';
+    banner.hidden = enabled || value === 'deny';
+    if (!enabled) visitId = undefined;
     status.value = enabled ? 'Měření je povolené.' : 'Měření je vypnuté.';
   };
-  updateStatus();
+  updatePreference(preference);
   capture('$pageview');
 
-  form.addEventListener('submit', event => {
+  const choose = event => {
     event.preventDefault();
     const wasEnabled = enabled;
-    enabled = event.submitter?.value === 'allow';
+    const value = event.submitter?.value === 'allow' ? 'allow' : 'deny';
+    const moveFocus = banner.contains(document.activeElement);
+    updatePreference(value);
     try {
-      localStorage.setItem(preferenceKey, enabled ? 'allow' : 'deny');
+      localStorage.setItem(preferenceKey, value);
     } catch {
       // The preference still applies to this page when storage is unavailable.
     }
-    if (!enabled) visitId = undefined;
-    updateStatus();
+    if (moveFocus) landing.querySelector('#start-title').focus({ preventScroll: true });
     if (!wasEnabled && enabled) capture('$pageview');
-  });
+  };
+  banner.addEventListener('submit', choose);
+  settings.querySelector('form').addEventListener('submit', choose);
 
   window.addEventListener('storage', event => {
     if (event.key !== preferenceKey && event.key !== null) return;
-    enabled = event.newValue === 'allow';
-    if (!enabled) visitId = undefined;
-    updateStatus();
+    updatePreference(event.newValue);
   });
 }
