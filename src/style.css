@@ -607,10 +607,20 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .landing-footer a:hover { color: #b9381f; }
 .analytics-settings { min-width: 0; max-width: 64ch; }
 .analytics-settings summary { cursor: pointer; color: var(--ink); }
-.analytics-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.analytics-banner p { margin: 0; color: var(--muted); }
-.analytics-banner strong { margin-right: .4em; color: var(--ink); }
+.analytics-banner {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 10px clamp(18px, 4.6vw, 58px) max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hard-line);
+  background: var(--panel);
+  box-shadow: 0 -4px 18px #17171612;
+}
+.analytics-banner-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 26px; }
+.analytics-banner h2 { margin: 0 0 3px; font-size: 15px; }
+.analytics-banner p { margin: 0; color: var(--muted); font-size: 13px; }
 .analytics-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.analytics-banner .analytics-actions .button { min-height: 36px; }
 
 @media (max-width: 900px) {
   .landing-hero { grid-template-columns: minmax(0, 1fr); gap: 26px; }

@@ -42,13 +42,6 @@ export function onboardingMarkup() {
           <span class="brand"><span>zines</span></span>
           <button type="button" class="landing-open" id="landing-open-editor">Otevřít editor</button>
         </header>
-        <form class="analytics-banner" aria-labelledby="analytics-banner-title" hidden>
-          <p><strong id="analytics-banner-title">Volitelné měření</strong> Pomáhá nám zlepšovat Zines. Je bez cookies a zapne se jen s tvým souhlasem.</p>
-          <div class="analytics-actions">
-            <button type="submit" class="button subtle" value="allow">Povolit měření</button>
-            <button type="submit" class="button subtle" value="deny">Odmítnout</button>
-          </div>
-        </form>
         <section class="landing-hero" aria-labelledby="start-title">
           <div class="landing-hero-copy">
             <h2 id="start-title" tabindex="-1">Poskládejte si<br><em>svůj zin</em>.</h2>
@@ -89,6 +82,18 @@ export function onboardingMarkup() {
           <span>Vytvořil <a href="https://jakubivanov.cz/">Jakub Ivanov</a></span>
         </footer>
       </div>
+      <form class="analytics-banner" aria-labelledby="analytics-banner-title" hidden>
+        <div class="analytics-banner-inner">
+          <div>
+            <h2 id="analytics-banner-title">Soukromí a měření</h2>
+            <p>Pomoz nám zlepšit Zines. Měření je volitelné a bez cookies.</p>
+          </div>
+          <div class="analytics-actions">
+            <button type="submit" class="button subtle" value="deny">Odmítnout</button>
+            <button type="submit" class="button subtle" value="allow">Povolit měření</button>
+          </div>
+        </div>
+      </form>
     </dialog>
     <dialog id="year-dialog" class="year-dialog" aria-labelledby="year-title">
       <div class="dialog-heading"><div><div class="section-kicker">ŠABLONA / 2026</div><h2 id="year-title">Tvůj rok v sedmi fotkách</h2></div><button class="icon-button" data-close aria-label="Zpět">${icon('left')}</button></div>
