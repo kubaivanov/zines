@@ -9,6 +9,7 @@ import { onboardingMarkup, setupOnboarding } from './onboarding.js';
 import { createTemplate, hasPhotoGap, imageWithCrop, MAX_PAGE_PHOTOS, newProject, normalizeProject, PAGE_NAMES, pageBackground, pagePhotos, placeYearPhotos, setTypography, THEMES } from './project.js';
 import { decodePhoto, drawPage, drawPhotoThumbnail, drawSheet, photoDragAreas, preparePhotos, spreadFor, spreadPair, spreadPhotoPage, textStyle } from './render.js';
 import { prepareStickers, stickerBox, STICKER_SETS, STICKERS, stickerUrl } from './stickers.js';
+import { capture } from './posthog.js';
 import { restore, save } from './storage.js';
 
 const $ = selector => document.querySelector(selector);
@@ -535,6 +536,7 @@ async function addPhoto(file, index, replaceIndex) {
     renderInspector();
     schedulePaint();
     void updateAssets();
+    capture('photo_added');
     return true;
   } catch (error) {
     toast(error.message);
@@ -822,6 +824,7 @@ async function exportPdf(test) {
     anchor.click();
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    if (!test) capture('pdf_exported');
     if (test) testStatus.textContent = 'Test je připravený. Po vytištění přeměř kontrolní úsečku: musí mít 50 mm.';
     else toast('PDF je připravené. Tiskni na 100 %.');
   } catch (error) {

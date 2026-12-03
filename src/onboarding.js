@@ -2,6 +2,7 @@ import { icon } from './icons.js';
 import { foldGuideMarkup, setupFoldGuide } from './fold-guide.js';
 import { escape } from './interface.js';
 import { PAGE_NAMES, templatePhotoSlots, YEAR_TEMPLATE } from './project.js';
+import { capture, setupAnalytics } from './posthog.js';
 import { decodePhoto } from './render.js';
 
 const photoExamples = [
@@ -67,6 +68,17 @@ export function onboardingMarkup() {
         ${foldGuideMarkup()}
         <footer class="landing-footer">
           <span class="footer-mark">zines</span>
+          <details id="analytics-settings" class="analytics-settings" hidden>
+            <summary>Soukromí a měření</summary>
+            <p>Jakub Ivanov používá volitelné měření ke zjištění, které části Zines lidé využívají. Po souhlasu posíláme evropské službě PostHog návštěvu stránky, otevření editoru, přidání fotky, použití šablony 2026 a export PDF. Neposíláme fotky, texty ani názvy souborů.</p>
+            <p>Měření nepoužívá cookies. Náhodné ID platí jen do obnovení nebo zavření stránky; v prohlížeči si pamatujeme jen tvoji volbu. PostHog při přijímání požadavku vidí IP adresu, ale nepoužíváme ji k určování polohy. Souhlas můžeš kdykoli odvolat tlačítkem „Vypnout měření“.</p>
+            <p>Dotazy a žádosti k soukromí: <a href="https://jakubivanov.cz/">Jakub Ivanov</a>. <a href="https://posthog.com/privacy">Zásady soukromí PostHogu</a>.</p>
+            <form>
+              <button type="submit" class="button subtle" value="allow">Povolit měření</button>
+              <button type="submit" class="button subtle" value="deny">Vypnout měření</button>
+              <output></output>
+            </form>
+          </details>
           <span>Vytvořil <a href="https://jakubivanov.cz/">Jakub Ivanov</a></span>
         </footer>
       </div>
@@ -83,6 +95,7 @@ export function onboardingMarkup() {
 
 export function setupOnboarding(onStart) {
   const start = document.querySelector('#start-dialog');
+  setupAnalytics(start);
   setupFoldGuide(start);
   const year = document.querySelector('#year-dialog');
   const resume = document.querySelector('#resume-zine');
@@ -137,7 +150,10 @@ export function setupOnboarding(onStart) {
     }).join('');
   }
 
-  for (const button of [resume, openEditor]) button.addEventListener('click', () => start.close());
+  for (const button of [resume, openEditor]) button.addEventListener('click', () => {
+    capture('editor_opened');
+    start.close();
+  });
   start.addEventListener('cancel', event => { if (!canCloseStart) event.preventDefault(); });
   openYear.addEventListener('click', () => { render(); year.showModal(); });
   year.addEventListener('close', () => {
@@ -191,6 +207,7 @@ export function setupOnboarding(onStart) {
       } else if (await onStart(YEAR_TEMPLATE, selection, checks.map(({ value }) => (
         { width: value.naturalWidth, height: value.naturalHeight }
       )))) {
+        capture('year_template_created');
         year.close();
         start.close();
       }

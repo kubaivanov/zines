@@ -605,6 +605,9 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .footer-mark { font: 700 15px/1 var(--sans); color: var(--ink); letter-spacing: -.04em; }
 .landing-footer a { color: var(--ink); text-underline-offset: .2em; }
 .landing-footer a:hover { color: #b9381f; }
+.analytics-settings { min-width: 0; max-width: 64ch; }
+.analytics-settings summary { cursor: pointer; color: var(--ink); }
+.analytics-settings form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 @media (max-width: 900px) {
   .landing-hero { grid-template-columns: minmax(0, 1fr); gap: 26px; }

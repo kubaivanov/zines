@@ -16,6 +16,8 @@ Zines je česká webová dílna pro tvorbu malých fotozinů. Poskládej fotky a
 
 Rozpracovaný zin, fotky a vlastní šablony se ukládají do IndexedDB v prohlížeči. Aplikace nemá účet ani serverové úložiště. Písma se načítají z Google Fonts; text zinu se v těchto požadavcích neposílá.
 
+Volitelné měření lze zapnout nebo vypnout v patičce pod **Soukromí a měření**. Pro sestavení s měřením nastav `VITE_POSTHOG_KEY` na projektový klíč PostHogu (`phc_…`) a `VITE_POSTHOG_HOST` na `https://eu.i.posthog.com`. V Cloudflare Workers Builds patří tyto hodnoty mezi proměnné pro sestavení. Bez nich se měření nezapne.
+
 ## Tisk a složení
 
 - **Papír:** A4, A3 nebo US Letter. Tiskni jednostranně, na šířku, ve skutečné velikosti (**100 %**). Vypni volbu „Přizpůsobit stránce“.
