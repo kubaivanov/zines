@@ -607,21 +607,31 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .landing-footer a:hover { color: #b9381f; }
 .analytics-settings-link { padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: .2em; }
 .analytics-settings a { color: var(--ink); }
-.analytics-settings input { accent-color: var(--accent-dark); }
+.analytics-preferences { display: grid; gap: 12px; }
+.analytics-preferences > button { justify-self: start; }
+.analytics-category { padding: 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
+.analytics-category-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.analytics-category-head span { color: var(--muted); font-size: 12px; }
+label.analytics-category-head, .analytics-details summary { cursor: pointer; }
+.analytics-category input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent-dark); }
+.analytics-category p { margin: 4px 0 0; color: var(--muted); }
 .analytics-banner {
   position: sticky;
-  bottom: 0;
+  bottom: max(12px, env(safe-area-inset-bottom));
   z-index: 1;
-  padding: 10px clamp(18px, 4.6vw, 58px) max(10px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--hard-line);
+  width: min(460px, calc(100% - 24px));
+  margin: 0 clamp(12px, 4.6vw, 58px) 12px auto;
+  padding: 14px;
+  border: 1px solid var(--ink);
+  border-radius: 5px;
   background: var(--panel);
-  box-shadow: 0 -4px 18px #17171612;
+  box-shadow: 3px 3px 0 var(--ink);
 }
-.analytics-banner-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 26px; }
-.analytics-banner h2 { margin: 0 0 3px; font: 700 18px/1.1 'Fraunces', var(--sans); }
-.analytics-banner p { margin: 0; color: var(--muted); font-size: 13px; }
-.analytics-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.analytics-banner .analytics-actions .button { min-height: 36px; padding-inline: 10px; }
+.analytics-banner h2 { margin: 0 0 5px; font: 700 21px/1.1 'Fraunces', var(--sans); }
+.analytics-banner p { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+.analytics-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.analytics-actions .button { min-height: 40px; padding-inline: 8px; }
+.analytics-actions .analytics-settings-link { grid-column: 1 / -1; justify-self: center; min-height: 30px; font-size: 13px; }
 
 @media (max-width: 900px) {
   .landing-hero { grid-template-columns: minmax(0, 1fr); gap: 26px; }
@@ -632,6 +642,7 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
   .zine-examples { grid-auto-columns: 46%; }
 }
 @media (max-width: 520px) {
+  .analytics-banner { margin-inline: auto; }
   .fold-options { grid-template-columns: minmax(0, 1fr); }
   .landing-hero-copy h2 { font-size: clamp(36px, 11.4vw, 56px); }
 

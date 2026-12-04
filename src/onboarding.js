@@ -68,33 +68,38 @@ export function onboardingMarkup() {
         ${foldGuideMarkup()}
         <footer class="landing-footer">
           <span class="footer-mark">zines</span>
-          <button type="button" class="analytics-settings-link" data-analytics-settings aria-haspopup="dialog" hidden>Nastavení soukromí</button>
+          <button type="button" class="analytics-settings-link" data-analytics-settings aria-haspopup="dialog" hidden>Nastavení cookies</button>
           <span>Vytvořil <a href="https://jakubivanov.cz/">Jakub Ivanov</a></span>
         </footer>
       </div>
       <form class="analytics-banner" aria-labelledby="analytics-banner-title" hidden>
-        <div class="analytics-banner-inner">
-          <div>
-            <h2 id="analytics-banner-title">Soukromí a měření</h2>
-            <p>Volitelné měření bez cookies nám pomáhá zlepšovat Zines.</p>
-          </div>
-          <div class="analytics-actions">
-            <button type="button" class="button subtle" data-analytics-settings aria-haspopup="dialog">Nastavení</button>
-            <button type="submit" class="button" value="deny">Odmítnout</button>
-            <button type="submit" class="button" value="allow">Přijmout</button>
-          </div>
+        <h2 id="analytics-banner-title">Cookies a soukromí</h2>
+        <p>Nezbytné údaje ukládáme v prohlížeči, aby Zines fungoval. Volitelné měření nám pomáhá web zlepšovat.</p>
+        <div class="analytics-actions">
+          <button type="submit" class="button" value="deny">Jen nezbytné</button>
+          <button type="submit" class="button" value="allow">Přijmout vše</button>
+          <button type="button" class="analytics-settings-link" data-analytics-settings aria-haspopup="dialog">Upravit nastavení</button>
         </div>
       </form>
       <dialog id="analytics-settings" class="analytics-settings" aria-labelledby="analytics-settings-title">
         <header class="dialog-heading">
-          <h2 id="analytics-settings-title">Nastavení soukromí</h2>
+          <h2 id="analytics-settings-title">Nastavení cookies</h2>
           <form method="dialog"><button class="icon-button" aria-label="Zavřít nastavení">${icon('close')}</button></form>
         </header>
         <form class="analytics-preferences">
-          <p><strong>Nezbytné úložiště</strong><br>Zin se ukládá v prohlížeči. Zines si tu také pamatuje tvoji volbu ohledně měření.</p>
-          <label><input type="checkbox" name="analytics"> <strong>Volitelné měření</strong></label>
-          <p>Po souhlasu posíláme evropské službě PostHog návštěvu, otevření editoru, přidání fotky, použití šablony 2026 a export PDF. Bez cookies a bez fotek, textů nebo názvů souborů. Náhodné ID platí jen do obnovení nebo zavření stránky. PostHog přijímá IP adresu, ale neurčujeme z ní polohu.</p>
-          <p>Dotazy k soukromí: <a href="https://jakubivanov.cz/">Jakub Ivanov</a> · <a href="https://posthog.com/privacy">Zásady PostHogu</a></p>
+          <div class="analytics-category">
+            <div class="analytics-category-head"><strong>Nezbytné</strong><span>Vždy aktivní</span></div>
+            <p>Ukládají rozpracovaný zin a tvoji volbu soukromí v prohlížeči.</p>
+          </div>
+          <div class="analytics-category">
+            <label class="analytics-category-head"><strong>Analytické</strong><input type="checkbox" name="analytics"></label>
+            <p>Pomáhají nám zjistit, jak se Zines používá. Měření je bez cookies.</p>
+          </div>
+          <details class="analytics-details">
+            <summary>Podrobnosti o soukromí</summary>
+            <p>Po souhlasu posíláme evropské službě PostHog návštěvu, otevření editoru, přidání fotky, použití šablony 2026 a export PDF. Neposíláme fotky, texty ani názvy souborů. Náhodné ID platí jen do obnovení nebo zavření stránky. PostHog přijímá IP adresu, ale neurčujeme z ní polohu.</p>
+            <p>Dotazy k soukromí: <a href="https://jakubivanov.cz/">Jakub Ivanov</a> · <a href="https://posthog.com/privacy">Zásady PostHogu</a></p>
+          </details>
           <button type="submit" class="button primary">Uložit nastavení</button>
         </form>
       </dialog>
