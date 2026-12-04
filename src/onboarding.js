@@ -74,9 +74,9 @@ export function onboardingMarkup() {
       </div>
       <form class="analytics-banner" aria-labelledby="analytics-banner-title" hidden>
         <h2 id="analytics-banner-title">Cookies a soukromí</h2>
-        <p>Nezbytné údaje ukládáme v prohlížeči, aby Zines fungoval. Volitelné měření nám pomáhá web zlepšovat.</p>
+        <p>Pokud odmítneš cookies, změříme jen návštěvnost bez cookies. Po přijetí měříme i používání editoru.</p>
         <div class="analytics-actions">
-          <button type="submit" class="button" value="deny">Jen nezbytné</button>
+          <button type="submit" class="button" value="basic">Odmítnout cookies</button>
           <button type="submit" class="button" value="allow">Přijmout vše</button>
           <button type="button" class="analytics-settings-link" data-analytics-settings aria-haspopup="dialog">Upravit nastavení</button>
         </div>
@@ -92,12 +92,16 @@ export function onboardingMarkup() {
             <p>Ukládají rozpracovaný zin a tvoji volbu soukromí v prohlížeči.</p>
           </div>
           <div class="analytics-category">
-            <label class="analytics-category-head"><strong>Analytické</strong><input type="checkbox" name="analytics"></label>
-            <p>Pomáhají nám zjistit, jak se Zines používá. Měření je bez cookies.</p>
+            <fieldset class="analytics-modes">
+              <legend><strong>Analytické</strong></legend>
+              <label><input type="radio" name="analytics" value="basic" required> Jen návštěvnost bez cookies</label>
+              <label><input type="radio" name="analytics" value="allow"> Návštěvnost a používání editoru</label>
+            </fieldset>
           </div>
           <details class="analytics-details">
             <summary>Podrobnosti o soukromí</summary>
-            <p>Po souhlasu posíláme evropské službě PostHog návštěvu, otevření editoru, přidání fotky, použití šablony 2026 a export PDF. Neposíláme fotky, texty ani názvy souborů. Náhodné ID platí jen do obnovení nebo zavření stránky. PostHog přijímá IP adresu, ale neurčujeme z ní polohu.</p>
+            <p>Po odmítnutí cookies posíláme evropské službě PostHog pouze zobrazení stránky. PostHog počítá návštěvníky pomocí denně obměňovaného otisku z IP adresy, údajů o prohlížeči a domény. Do prohlížeče v tomto režimu neukládá identifikátor.</p>
+            <p>Po přijetí všeho měříme také otevření editoru, přidání fotky, použití šablony 2026 a export PDF. Náhodné ID v tomto režimu platí jen do obnovení nebo zavření stránky. Žádný režim neposílá fotky, texty ani názvy souborů.</p>
             <p>Dotazy k soukromí: <a href="https://jakubivanov.cz/">Jakub Ivanov</a> · <a href="https://posthog.com/privacy">Zásady PostHogu</a></p>
           </details>
           <button type="submit" class="button primary">Uložit nastavení</button>

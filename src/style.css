@@ -612,9 +612,11 @@ dialog p, .guide-steps { font-size: 14px; line-height: 1.45; }
 .analytics-category { padding: 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
 .analytics-category-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .analytics-category-head span { color: var(--muted); font-size: 12px; }
-label.analytics-category-head, .analytics-details summary { cursor: pointer; }
+.analytics-details summary { cursor: pointer; }
 .analytics-category input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent-dark); }
 .analytics-category p { margin: 4px 0 0; color: var(--muted); }
+.analytics-modes { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.analytics-modes label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .analytics-banner {
   position: sticky;
   bottom: max(12px, env(safe-area-inset-bottom));
