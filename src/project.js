@@ -8,6 +8,9 @@ export const LAYOUTS = {
 export const PAGE_NAMES = ['Obálka', 'Strana 2', 'Strana 3', 'Strana 4', 'Strana 5', 'Strana 6', 'Strana 7', 'Zadní obálka'];
 export const DEFAULT_TITLE_GAP = 3;
 export const DEFAULT_PHOTO_BORDER = 3;
+export const DEFAULT_TITLE_SIZE = 55;
+export const TITLE_SIZE_STEPS = [[34, 'S'], [55, 'M'], [89, 'L']];
+const LEGACY_TITLE_SIZES = new Map([[75, 34], [100, 55], [115, 89]]);
 const DEFAULT_BACK_COVER_SHADE = 25;
 export const MAX_PAGE_PHOTOS = 4;
 export const DEFAULT_TEXT_STYLE = { effect: 'auto', color: '#ffffff', accent: null, mode: 'overlay' };
@@ -38,7 +41,7 @@ const defaultTypography = {
 function page(layout, theme, title = '', body = '', extra = {}) {
   return {
     layout, theme, title, body, alignment: 'center', titlePosition: 'middle', backgroundColor: null,
-    titleSize: 100, bodySize: 100, stickers: [], titleColor: null, captionColor: null, titleCard: false,
+    titleSize: DEFAULT_TITLE_SIZE, bodySize: 100, stickers: [], titleColor: null, captionColor: null, titleCard: false,
     photo: null, extraPhotos: [], photoGap: null, photoEdge: null, photoCapacity: 1,
     fit: 'cover', zoom: 100, panX: 0, panY: 0, spread: false,
     ...extra,
@@ -110,7 +113,7 @@ export function normalizeProject(project) {
         captionColor: page.captionColor !== undefined ? page.captionColor : textColor ?? customColor,
         alignment: revive ? 'center' : page.alignment ?? 'center',
         titlePosition: revive ? 'middle' : page.titlePosition ?? 'middle',
-        titleSize: revive ? 100 : page.titleSize ?? 100,
+        titleSize: revive ? DEFAULT_TITLE_SIZE : LEGACY_TITLE_SIZES.get(page.titleSize) ?? page.titleSize ?? DEFAULT_TITLE_SIZE,
         bodySize: revive ? 100 : page.bodySize ?? 100,
         titleMode: page.titleMode === 'overlay' || page.titleMode === 'caption' ? page.titleMode
           : legacy && !revive && ['poster', 'editorial', 'photo'].includes(page.layout) ? 'caption' : undefined,

@@ -6,7 +6,7 @@ import { PAPERS, SAFE_MM, SPREADS } from './geometry.js';
 import { icon } from './icons.js';
 import { escape, iconChoices, options, studioMarkup } from './interface.js';
 import { onboardingMarkup, setupOnboarding } from './onboarding.js';
-import { createTemplate, hasPhotoGap, imageWithCrop, MAX_PAGE_PHOTOS, newProject, normalizeProject, PAGE_NAMES, pageBackground, pagePhotos, placeYearPhotos, setTypography, THEMES } from './project.js';
+import { createTemplate, hasPhotoGap, imageWithCrop, MAX_PAGE_PHOTOS, newProject, normalizeProject, PAGE_NAMES, pageBackground, pagePhotos, placeYearPhotos, setTypography, THEMES, TITLE_SIZE_STEPS } from './project.js';
 import { decodePhoto, drawPage, drawPhotoThumbnail, drawSheet, photoDragAreas, preparePhotos, spreadFor, spreadPair, spreadPhotoPage, textStyle } from './render.js';
 import { prepareStickers, stickerBox, STICKER_SETS, STICKERS, stickerUrl } from './stickers.js';
 import { capture } from './posthog.js';
@@ -146,7 +146,7 @@ function pagesOnDesk() {
 }
 
 const SIZE_STEPS = {
-  titleSize: [[75, 'S'], [100, 'M'], [115, 'L']],
+  titleSize: TITLE_SIZE_STEPS,
   bodySize: [[55, 'XS'], [75, 'S'], [100, 'M'], [115, 'L']],
 };
 

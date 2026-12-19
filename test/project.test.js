@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PAPERS } from '../src/geometry.js';
-import { CODA_PRESET, createTemplate, effectiveTextMode, hasPhotoGap, imageWithCrop, newProject, normalizeProject, pageBackground, pagePhotos, pageTypography, placeYearPhotos, setTextMode, setTypography, templatePhotoPages, templatePhotoSlots, YEAR_TEMPLATE } from '../src/project.js';
+import { CODA_PRESET, createTemplate, DEFAULT_TITLE_SIZE, effectiveTextMode, hasPhotoGap, imageWithCrop, newProject, normalizeProject, pageBackground, pagePhotos, pageTypography, placeYearPhotos, setTextMode, setTypography, templatePhotoPages, templatePhotoSlots, TITLE_SIZE_STEPS, YEAR_TEMPLATE } from '../src/project.js';
 
 test('prázdný zin používá písma Coda a Cutive a text bez efektů', () => {
   const project = newProject();
@@ -89,7 +89,7 @@ test('nové stránky i starší skrytý text používají výchozí zarovnání 
   for (const page of project.pages) {
     assert.equal(page.alignment, 'center');
     assert.equal(page.titlePosition, 'middle');
-    assert.equal(page.titleSize, 100);
+    assert.equal(page.titleSize, DEFAULT_TITLE_SIZE);
     assert.equal(effectiveTextMode(project, page), 'overlay');
   }
   assert.equal(project.textStyle.color, '#ffffff');
@@ -134,6 +134,21 @@ test('popisky patří fotkám a mezeru mezi dvěma fotkami nově nezobrazují', 
   assert.equal(template.pages[0].captionPosition, 'top');
   assert.equal(template.pages[0].body, '');
   assert.equal(template.pages[0].titleColor, null);
+});
+
+test('velikosti nadpisu drží Fibonacciho řadu a staré uložené hodnoty se přepnou na nové', () => {
+  assert.deepEqual(TITLE_SIZE_STEPS.map(([value]) => value), [34, 55, 89]);
+  assert.equal(DEFAULT_TITLE_SIZE, 55);
+  const golden = (1 + Math.sqrt(5)) / 2;
+  assert.ok(Math.abs(TITLE_SIZE_STEPS[1][0] / TITLE_SIZE_STEPS[0][0] - golden) < 0.01);
+  assert.ok(Math.abs(TITLE_SIZE_STEPS[2][0] / TITLE_SIZE_STEPS[1][0] - golden) < 0.01);
+  const old = newProject();
+  old.pages[0].titleSize = 75;
+  old.pages[1].titleSize = 100;
+  old.pages[2].titleSize = 115;
+  const migrated = normalizeProject(old);
+  assert.deepEqual(migrated.pages.slice(0, 3).map(page => page.titleSize), [34, 55, 89]);
+  assert.deepEqual(normalizeProject(migrated).pages.slice(0, 3).map(page => page.titleSize), [34, 55, 89]);
 });
 
 test('starší barva textu se rozdělí na barvu nadpisu a popisků', () => {

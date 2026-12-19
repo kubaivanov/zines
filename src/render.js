@@ -5,6 +5,8 @@ import { drawStickers } from './stickers.js';
 
 const pictures = new WeakMap();
 const TEXT_INSET_MM = 3;
+// Keep display titles from stretching edge to edge, even in wide typefaces.
+const TITLE_LINE_WIDTH = 0.8;
 
 export function decodePhoto(blob) {
   if (!pictures.has(blob)) {
@@ -82,7 +84,8 @@ function wrap(ctx, text, width) {
 function measureTextBlock(ctx, text, font, w, h, size, isTitle, effect) {
   if (!text.trim()) return { lines: [], height: 0, overflow: false };
   const leading = isTitle ? 1.12 : 1.42;
-  const minimum = Math.min(size, w * (isTitle ? 0.07 : 0.043));
+  const measureWidth = w * (isTitle ? TITLE_LINE_WIDTH : 1);
+  const minimum = Math.min(size, measureWidth * (isTitle ? 0.07 : 0.043));
   const words = text.match(/\S+/gu) ?? [];
   for (;;) {
     const descriptor = canvasFont(font, size, isTitle ? 'serif' : 'monospace');
@@ -91,7 +94,7 @@ function measureTextBlock(ctx, text, font, w, h, size, isTitle, effect) {
     ctx.textBaseline = 'alphabetic';
     const padX = size * (effect === 'label' ? 0.23 : 0.11);
     const padY = size * (effect === 'label' ? 0.15 : 0.08);
-    const lineWidth = w - 2 * padX;
+    const lineWidth = measureWidth - 2 * padX;
     if (size > minimum && words.some(word => ctx.measureText(word).width > lineWidth)) {
       size = Math.max(minimum, size * 0.9);
       continue;
