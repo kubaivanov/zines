@@ -42,7 +42,7 @@ function page(layout, theme, title = '', body = '', extra = {}) {
   return {
     layout, theme, title, body, alignment: 'center', titlePosition: 'middle', backgroundColor: null,
     titleSize: DEFAULT_TITLE_SIZE, bodySize: 100, stickers: [], titleColor: null, captionColor: null, titleCard: false,
-    photo: null, extraPhotos: [], photoGap: null, photoEdge: null, photoCapacity: 1,
+    photo: null, extraPhotos: [], photoGap: null, photoEdge: null, photoCapacity: 1, photoSideBySide: false,
     fit: 'cover', zoom: 100, panX: 0, panY: 0, spread: false,
     ...extra,
   };
@@ -107,7 +107,7 @@ export function normalizeProject(project) {
       const empty = !page.title.trim() && !page.body.trim();
       const revive = page.titleMode === 'hidden' || (legacy && empty);
       return {
-        stickers: [], extraPhotos: [], photoEdge: null, backgroundColor: null, ...page,
+        stickers: [], extraPhotos: [], photoEdge: null, photoSideBySide: false, backgroundColor: null, ...page,
         photoGap: page.titleColor === undefined && page.photoGap === true ? null : page.photoGap ?? null,
         titleColor: page.titleColor !== undefined ? page.titleColor : textColor ?? customColor,
         captionColor: page.captionColor !== undefined ? page.captionColor : textColor ?? customColor,

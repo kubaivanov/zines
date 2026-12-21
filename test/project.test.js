@@ -136,6 +136,21 @@ test('popisky patří fotkám a mezeru mezi dvěma fotkami nově nezobrazují', 
   assert.equal(template.pages[0].titleColor, null);
 });
 
+test('volba dvou fotek vedle sebe je výchozí vypnutá a přežije uložení i šablonu', () => {
+  const project = newProject();
+  assert.ok(project.pages.every(page => page.photoSideBySide === false));
+  project.pages[2].photoSideBySide = true;
+  const restored = normalizeProject(structuredClone(project));
+  assert.equal(restored.pages[2].photoSideBySide, true);
+  assert.equal(restored.pages[0].photoSideBySide, false);
+  const legacy = structuredClone(project);
+  delete legacy.pages[1].photoSideBySide;
+  assert.equal(normalizeProject(legacy).pages[1].photoSideBySide, false);
+  const fromTemplate = newProject(createTemplate('Dvojice', project));
+  assert.equal(fromTemplate.pages[2].photoSideBySide, true);
+  assert.equal(fromTemplate.pages[0].photoSideBySide, false);
+});
+
 test('velikosti nadpisu drží Fibonacciho řadu a staré uložené hodnoty se přepnou na nové', () => {
   assert.deepEqual(TITLE_SIZE_STEPS.map(([value]) => value), [34, 55, 89]);
   assert.equal(DEFAULT_TITLE_SIZE, 55);

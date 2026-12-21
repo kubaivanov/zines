@@ -128,7 +128,7 @@ export function studioMarkup() {
       </section>
       <aside id="text-editor" class="inspector" aria-label="Texty a vzhled stránky"></aside>
       <section id="page-controls" class="page-controls" aria-label="Fotografie a nastavení stránky">
-        <ui-file-input id="page-photo-picker" multiple accept="image/*" data-agent-hidden></ui-file-input>
+        <ui-file-input id="page-photo-picker" multiple accept="image/*,.heic,.heif" data-agent-hidden></ui-file-input>
         <div id="dock-main"></div>
       </section>
     </main>

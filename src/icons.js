@@ -20,6 +20,7 @@ const paths = {
   contain: '<rect x="3" y="3" width="18" height="18" rx="1"/><rect x="6" y="8" width="12" height="8" rx="1"/>',
   crop: '<path d="M7 3v14h14M3 7h14v14"/>',
   split: '<rect x="2" y="5" width="20" height="14" rx="1"/><path d="M12 5v14"/>',
+  columns: '<rect x="3" y="4" width="8" height="16" rx="1"/><rect x="13" y="4" width="8" height="16" rx="1"/>',
   headline: '<path d="M3 18l5-12 5 12m-8-4h6m4 0a3 3 0 1 1 6 0v4m0-4a3 3 0 1 0 0 4"/>',
   layoutCover: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M7 6h10v7H7zm0 10h10m-10 2h6"/>',
   layoutEditorial: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M7 6h10m-10 3h7m-7 3h10v6H7z"/>',

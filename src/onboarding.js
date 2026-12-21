@@ -1,5 +1,6 @@
 import { icon } from './icons.js';
 import { foldGuideMarkup, setupFoldGuide } from './fold-guide.js';
+import { isHeic, prepareImageFile } from './heic.js';
 import { escape } from './interface.js';
 import { PAGE_NAMES, templatePhotoSlots, YEAR_TEMPLATE } from './project.js';
 import { capture, setupAnalytics } from './posthog.js';
@@ -111,7 +112,7 @@ export function onboardingMarkup() {
     <dialog id="year-dialog" class="year-dialog" aria-labelledby="year-title">
       <div class="dialog-heading"><div><div class="section-kicker">ŠABLONA / 2026</div><h2 id="year-title">Tvůj rok v sedmi fotkách</h2></div><button class="icon-button" data-close aria-label="Zpět">${icon('left')}</button></div>
       <p>Vyber 7 fotek, klidně najednou. První se ukáže uvnitř číslic 2026 na černé obálce, druhá vyplní dvoustranu. Zadní obálka zůstane černá. Pořadí můžeš upravit šipkami.</p>
-      <label class="button bulk-upload year-upload">${icon('upload')} Vybrat fotky <input id="year-files" type="file" accept="image/*" multiple></label>
+      <label class="button bulk-upload year-upload">${icon('upload')} Vybrat fotky <input id="year-files" type="file" accept="image/*,.heic,.heif" multiple></label>
       <p id="year-status" role="status" class="hint"></p>
       <ol class="year-slots" id="year-slots" aria-label="Pořadí fotek"></ol>
       <button class="button primary" id="build-year" disabled>${icon('arrow')} Vytvořit zin</button>
@@ -185,18 +186,24 @@ export function setupOnboarding(onStart) {
     for (const { url } of photos.splice(0)) URL.revokeObjectURL(url);
     files.value = '';
   });
-  files.addEventListener('change', () => {
+  files.addEventListener('change', async () => {
     let message = '';
     for (const file of files.files) {
       if (photos.length === yearSlots.length) {
         message = 'Pro další fotku nejdřív uvolni místo.';
         break;
       }
-      if (file.type && !file.type.startsWith('image/')) {
+      if (file.type && !file.type.startsWith('image/') && !isHeic(file)) {
         message = 'Vyber soubor s fotografií.';
         continue;
       }
-      photos.push({ file, url: URL.createObjectURL(file) });
+      try {
+        const prepared = await prepareImageFile(file);
+        if (!year.open) return;
+        photos.push({ file: prepared, url: URL.createObjectURL(prepared) });
+      } catch (error) {
+        message = error.message;
+      }
     }
     files.value = '';
     render(message);

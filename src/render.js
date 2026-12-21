@@ -268,6 +268,16 @@ function photoTiles(project, index, box, scale, snapX = x => x, snapY = y => y) 
   const gutter = hasPhotoGap(page);
   const gapX = gutter ? project.photoBorderMm * scale : 0;
   const gapY = gutter ? project.photoBorderMm * scale * WIDE_BAND : 0;
+  if (images.length === 2 && page.photoSideBySide) {
+    // Two photos side by side: each fills its own full-height column.
+    const split = box.x + (box.w - gapX) / 2;
+    const seam = gapX ? split : snapX(split);
+    return images.map((crop, col) => {
+      const x = col === 0 ? box.x : seam + gapX;
+      const right = col === 0 ? seam : box.x + box.w;
+      return { crop, box: { x, y: box.y, w: right - x, h: box.h } };
+    });
+  }
   const row = (start, count, y, h) => {
     const split = box.x + (box.w - gapX) / 2;
     const seam = gapX ? split : snapX(split);
@@ -464,7 +474,9 @@ export function drawPage(ctx, project, index, width, height, paper, assets) {
   ctx.fillRect(0, 0, width, height);
 
   const spread = spreadFor(project, index);
-  const shade = index === 7 && spread ? project.backCoverShade : 0;
+  // The back cover shade applies to its photo whether or not the photo is
+  // shared with the front cover in a spread.
+  const shade = index === 7 ? project.backCoverShade : 0;
   const band = gridTitleBand(ctx, project, index, width, paper);
   const box = photoBox(project, index, width, height, paper, band);
   const scale = width / (paper.width / 4);

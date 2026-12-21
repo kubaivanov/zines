@@ -10,6 +10,7 @@ import { createTemplate, hasPhotoGap, imageWithCrop, MAX_PAGE_PHOTOS, newProject
 import { decodePhoto, drawPage, drawPhotoThumbnail, drawSheet, photoDragAreas, preparePhotos, spreadFor, spreadPair, spreadPhotoPage, textStyle } from './render.js';
 import { prepareStickers, stickerBox, STICKER_SETS, STICKERS, stickerUrl } from './stickers.js';
 import { capture } from './posthog.js';
+import { isHeic, prepareImageFile } from './heic.js';
 import { restore, save } from './storage.js';
 
 const $ = selector => document.querySelector(selector);
@@ -419,6 +420,15 @@ function renderProjectTextStyle() {
   </div>`;
 }
 
+function backCoverShadeSlider() {
+  return `<ui-field class="field project-slider back-cover-shade">
+    <ui-slider id="back-cover-shade" min="0" max="100" step="1" default-value="${project.backCoverShade}">
+      <div class="range-caption"><ui-field-label>Ztmavení zadní obálky</ui-field-label><ui-slider-value></ui-slider-value></div>
+      <ui-slider-control><ui-slider-track><ui-slider-indicator></ui-slider-indicator><ui-slider-thumb></ui-slider-thumb></ui-slider-track></ui-slider-control>
+    </ui-slider>
+  </ui-field>`;
+}
+
 function renderInspector() {
   const dockMain = $('#dock-main');
   const page = project.pages[selected];
@@ -445,7 +455,7 @@ function renderInspector() {
     ${!spread && sourcePhotos.length < MAX_PAGE_PHOTOS ? `<ui-button><button class="upload ${page.photo ? 'add-more-photos' : ''}" id="add-page-photos" title="Přidat fotky na tuto stránku">${icon('plus')} <span class="${page.photo ? 'sr-only' : ''}">Přidat fotky na stránku</span></button></ui-button>` : ''}
     </div>
     ${page.photo ? `<div class="photo-tools">
-      <label class="icon-button upload-icon" title="Vyměnit vybranou fotku">${icon('upload')}<span class="sr-only">Vyměnit vybranou fotku</span><input type="file" id="replace-photo" accept="image/*"></label>
+      <label class="icon-button upload-icon" title="Vyměnit vybranou fotku">${icon('upload')}<span class="sr-only">Vyměnit vybranou fotku</span><input type="file" id="replace-photo" accept="image/*,.heic,.heif"></label>
       <ui-button><button class="icon-button" data-remove-photo aria-label="Odebrat vybranou fotku" title="Odebrat vybranou fotku">${icon('close')}</button></ui-button>
       <ui-button><button class="icon-button" data-reset-photo aria-label="Obnovit výřez" title="Obnovit výřez">${icon('reset')}</button></ui-button>
       ${canSpread ? `<ui-button><button class="icon-button choice-labeled" data-choice="spread" data-value="${!page.spread}" aria-pressed="${page.spread}">${icon('split')} ${selected === 0 ? 'Přes obě obálky' : 'Přes dvoustranu'}</button></ui-button>` : ''}
@@ -457,9 +467,11 @@ function renderInspector() {
       <div class="field">Okraje<div class="icon-group" role="group" aria-label="Okraje fotek">
         <ui-button><button class="icon-button" data-choice="photoEdge" data-value="${!edge}" aria-pressed="${edge}" aria-label="Okraj kolem fotek" title="Okraj kolem fotek">${icon('contain')}</button></ui-button>
         ${sourcePhotos.length > 1 && !spread ? `<ui-button><button class="icon-button" data-choice="photoGap" data-value="${!gap}" aria-pressed="${gap}" aria-label="Mezery mezi fotkami" title="Mezery mezi fotkami">${icon('split')}</button></ui-button>` : ''}
+        ${sourcePhotos.length === 2 && !spread ? `<ui-button><button class="icon-button" data-choice="photoSideBySide" data-value="${!page.photoSideBySide}" aria-pressed="${Boolean(page.photoSideBySide)}" aria-label="Dvě fotky vedle sebe" title="Dvě fotky vedle sebe">${icon('columns')}</button></ui-button>` : ''}
         <ui-button><button class="icon-button" data-fill-paper aria-pressed="${Boolean(fillsPaper)}" aria-label="Vyplnit celý papír" title="Vyplnit celý papír">${icon('layoutFull')}</button></ui-button>
       </div></div>
       <label class="field">Přiblížení <input type="range" min="100" max="250" value="${crop.zoom}" data-crop="zoom"></label>
+      ${selected === 7 ? backCoverShadeSlider() : ''}
     </div>` : '<p class="hint">Fotky můžeš přetáhnout přímo do náhledu.</p>'}
   </div>`;
   const pages = pagesOnDesk();
@@ -476,12 +488,7 @@ function renderInspector() {
     ${covered
       ? `<div class="dock-photo shared-photo">
           <p class="hint">Obě stránky mají společnou fotku.</p><button class="button subtle" data-edit-source>Upravit společnou fotku ${icon('arrow')}</button>
-          ${selected === 7 ? `<ui-field class="field project-slider back-cover-shade">
-            <ui-slider id="back-cover-shade" min="0" max="100" step="1" default-value="${project.backCoverShade}">
-              <div class="range-caption"><ui-field-label>Ztmavení zadní obálky</ui-field-label><ui-slider-value></ui-slider-value></div>
-              <ui-slider-control><ui-slider-track><ui-slider-indicator></ui-slider-indicator><ui-slider-thumb></ui-slider-thumb></ui-slider-track></ui-slider-control>
-            </ui-slider>
-          </ui-field>` : ''}
+          ${selected === 7 ? backCoverShadeSlider() : ''}
         </div>`
       : photoControls}`;
   const shadeSlider = $('#back-cover-shade');
@@ -518,11 +525,14 @@ function changePage(prop, value, redrawInspector = false) {
 
 async function addPhoto(file, index, replaceIndex) {
   const page = project.pages[index];
-  if (!file.type.startsWith('image/') && file.type) { toast('Vyber soubor s fotografií.'); return false; }
-  pendingPhotos.set(page, file);
+  if (file.type && !file.type.startsWith('image/') && !isHeic(file)) { toast('Vyber soubor s fotografií.'); return false; }
+  const original = file;
+  pendingPhotos.set(page, original);
   try {
+    file = await prepareImageFile(original);
+    if (!project.pages.includes(page) || pendingPhotos.get(page) !== original) return false;
     const image = await decodePhoto(file);
-    if (!project.pages.includes(page) || pendingPhotos.get(page) !== file) return false;
+    if (!project.pages.includes(page) || pendingPhotos.get(page) !== original) return false;
     const images = pagePhotos(page);
     if (replaceIndex === undefined && (images.length >= MAX_PAGE_PHOTOS || spreadFor(project, index))) return false;
     if (replaceIndex !== undefined && !images[replaceIndex]) return false;
@@ -1127,7 +1137,7 @@ function wireEvents() {
     }
     if (button.dataset.choice) {
       const { choice, value } = button.dataset;
-      const toggle = ['spread', 'photoEdge', 'photoGap'].includes(choice);
+      const toggle = ['spread', 'photoEdge', 'photoGap', 'photoSideBySide'].includes(choice);
       if (choice === 'fit') {
         pagePhotos(page)[activePhoto].fit = value;
         markChanged();
