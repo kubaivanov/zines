@@ -81,6 +81,7 @@ export function newProject(template = blank, paper = 'a4') {
     typography: template.typography,
     textStyle: template.textStyle, photoBorderMm: template.photoBorderMm,
     backCoverShade: template.backCoverShade,
+    reverse: template.reverse ?? null,
     pages: structuredClone(template.pages),
   });
 }
@@ -103,6 +104,7 @@ export function normalizeProject(project) {
     backCoverShade: Number.isFinite(project.backCoverShade)
       ? Math.min(100, Math.max(0, Math.round(project.backCoverShade)))
       : DEFAULT_BACK_COVER_SHADE,
+    reverse: project.reverse ? normalizeReverse(project.reverse) : null,
     pages: project.pages.map(({ textEffect, textColor, textAccent, ...page }) => {
       const empty = !page.title.trim() && !page.body.trim();
       const revive = page.titleMode === 'hidden' || (legacy && empty);
@@ -119,6 +121,15 @@ export function normalizeProject(project) {
           : legacy && !revive && ['poster', 'editorial', 'photo'].includes(page.layout) ? 'caption' : undefined,
       };
     }),
+  };
+}
+
+function normalizeReverse(reverse) {
+  return {
+    ...defaultReverse(),
+    ...reverse,
+    titleSize: LEGACY_TITLE_SIZES.get(reverse.titleSize) ?? reverse.titleSize ?? DEFAULT_TITLE_SIZE,
+    bodySize: reverse.bodySize ?? 100,
   };
 }
 
@@ -187,6 +198,17 @@ export function imageWithCrop(photo) {
   return { photo, fit: 'cover', zoom: 100, panX: 0, panY: 0 };
 }
 
+// The optional reverse side: one photo across a whole landscape sheet with
+// zine-style text, exported as the second PDF page for duplex printing.
+export function defaultReverse() {
+  return {
+    photo: null, extraPhotos: [], fit: 'cover', zoom: 100, panX: 0, panY: 0,
+    title: '', body: '', titleSize: DEFAULT_TITLE_SIZE, bodySize: 100,
+    alignment: 'center', titlePosition: 'middle',
+    titleColor: null, captionColor: null, theme: 'white', backgroundColor: null,
+  };
+}
+
 export function createTemplate(name, project) {
   return {
     id: crypto.randomUUID(), name, title: name, tag: 'VLASTNÍ', glyph: '✦',
@@ -195,6 +217,12 @@ export function createTemplate(name, project) {
     textStyle: { ...project.textStyle },
     photoBorderMm: project.photoBorderMm,
     backCoverShade: project.backCoverShade,
+    reverse: project.reverse ? blankReverse(project.reverse) : null,
     pages: project.pages.map(({ photo, extraPhotos, title, body, titleCard, titleMask, ...style }) => ({ ...style, photo: null, extraPhotos: [], title: '', body: '', titleCard: false })),
   };
+}
+
+function blankReverse(reverse) {
+  const { photo, extraPhotos, title, body, ...style } = reverse;
+  return { ...style, photo: null, extraPhotos: [], title: '', body: '' };
 }

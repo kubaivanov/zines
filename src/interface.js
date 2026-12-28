@@ -91,6 +91,7 @@ export function studioMarkup() {
           <div class="field">${uiSelect('paper', 'Formát papíru', Object.fromEntries(Object.entries(PAPERS).map(([key, item]) => [key, item.label])), 'a4')}</div>
           <div class="project-actions">
             <button class="button subtle" id="open-guide">${icon('help')} Jak složit</button>
+            <button class="button subtle" id="open-reverse">${icon('sheet')} Druhá strana</button>
           </div>
         </section>
         <section class="library">
@@ -173,6 +174,18 @@ export function studioMarkup() {
         <div class="dialog-heading"><h2 id="replace-title">Nahradit rozepsaný zin?</h2><button class="icon-button" value="cancel" aria-label="Zavřít">${icon('close')}</button></div>
         <p>Nový zin nahradí rozepsaný projekt. Pokud si ho chceš nechat pro tisk, nejdřív si stáhni PDF.</p>
         <div class="dialog-actions"><button class="button subtle" value="cancel" autofocus>Zrušit</button><button class="button primary" value="apply">Nahradit zin</button></div>
+      </form>
+    </dialog>
+    <dialog id="reverse-dialog" aria-labelledby="reverse-title">
+      <div class="dialog-heading"><div><div class="section-kicker">OBOUSTRANNÝ TISK</div><h2 id="reverse-title">Druhá strana</h2></div><button class="icon-button" data-close aria-label="Zavřít">${icon('close')}</button></div>
+      <p class="hint">Jedna fotka přes celou stránku na šířku, s nadpisem a popiskem jako na stránkách zinu. Export PDF bude mít dvě stránky — arch zinu a druhou stranu. Při tisku zvol oboustranný tisk s převracením na krátké hraně.</p>
+      <div id="reverse-editor"></div>
+    </dialog>
+    <dialog id="reverse-remove-dialog" aria-labelledby="reverse-remove-title">
+      <form method="dialog">
+        <div class="dialog-heading"><h2 id="reverse-remove-title">Odebrat druhou stranu?</h2><button class="icon-button" value="cancel" aria-label="Zavřít">${icon('close')}</button></div>
+        <p>Fotka a texty druhé strany se smažou. Stránky zinu zůstanou beze změny.</p>
+        <div class="dialog-actions"><button class="button subtle" value="cancel" autofocus>Zrušit</button><button class="button danger" value="confirm">Odebrat druhou stranu</button></div>
       </form>
     </dialog>
     <dialog id="font-dialog" class="font-dialog" aria-labelledby="font-title">

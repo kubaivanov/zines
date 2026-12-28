@@ -6,8 +6,8 @@ import { PAPERS, SAFE_MM, SPREADS } from './geometry.js';
 import { icon } from './icons.js';
 import { escape, iconChoices, options, studioMarkup } from './interface.js';
 import { onboardingMarkup, setupOnboarding } from './onboarding.js';
-import { createTemplate, hasPhotoGap, imageWithCrop, MAX_PAGE_PHOTOS, newProject, normalizeProject, PAGE_NAMES, pageBackground, pagePhotos, placeYearPhotos, setTypography, THEMES, TITLE_SIZE_STEPS } from './project.js';
-import { decodePhoto, drawPage, drawPhotoThumbnail, drawSheet, photoDragAreas, preparePhotos, spreadFor, spreadPair, spreadPhotoPage, textStyle } from './render.js';
+import { createTemplate, defaultReverse, hasPhotoGap, imageWithCrop, MAX_PAGE_PHOTOS, newProject, normalizeProject, PAGE_NAMES, pageBackground, pagePhotos, placeYearPhotos, setTypography, THEMES, TITLE_SIZE_STEPS } from './project.js';
+import { decodePhoto, drawPage, drawPhotoThumbnail, drawReverse, drawSheet, photoDragAreas, preparePhotos, reverseDragAreas, spreadFor, spreadPair, spreadPhotoPage, textStyle } from './render.js';
 import { prepareStickers, stickerBox, STICKER_SETS, STICKERS, stickerUrl } from './stickers.js';
 import { capture } from './posthog.js';
 import { isHeic, prepareImageFile } from './heic.js';
@@ -43,6 +43,8 @@ let photoDrag;
 let stickerDrag;
 let stopStickerDrag;
 let draggedCard;
+let reverseFrame;
+let reverseDrag;
 const book = [[0], ...SPREADS, [7]];
 const spreadLabels = ['Obálka', 'Strany 2–3', 'Strany 4–5', 'Strany 6–7', 'Zadní obálka'];
 const pageColorPresets = ['white', 'solidBlack'];
@@ -266,6 +268,7 @@ function renderPreview() {
   } else if (view === 'sheet') {
     element.innerHTML = `<div class="sheet-view">
       <canvas id="sheet-canvas" role="img" aria-label="Tiskový arch: nahoře strany 7, 6, 5 a 4 vzhůru nohama, dole 8, 1, 2 a 3."></canvas>
+      ${project.reverse ? `<p class="hint"><strong>Druhá strana</strong> — tiskne se na rub archu při oboustranném tisku.</p><canvas id="reverse-canvas" role="img" aria-label="Druhá strana: fotka přes celou stránku na šířku s textem."></canvas>` : ''}
       <label class="checkbox"><input type="checkbox" id="safe-preview" ${showSafe ? 'checked' : ''}> Zobrazit bezpečnou zónu 5 mm</label>
       <p class="hint">Při tisku nastav skutečnou velikost 100 %. Tiskárna bez bezokrajového režimu může oříznout barvu na krajích papíru.</p>
     </div>`;
@@ -329,6 +332,12 @@ function paint() {
     sheet.height = Math.ceil(sheet.width * paper.height / paper.width);
     drawSheet(sheet, project, paper, assets, showSafe);
   }
+  const reverseCanvas = $('#reverse-canvas');
+  if (reverseCanvas && project.reverse) {
+    reverseCanvas.width = Math.min(1600, Math.max(640, Math.round(reverseCanvas.clientWidth * devicePixelRatio)));
+    reverseCanvas.height = Math.ceil(reverseCanvas.width * paper.height / paper.width);
+    drawReverse(reverseCanvas.getContext('2d'), project, reverseCanvas.width, reverseCanvas.height, paper, assets);
+  }
   for (const canvas of document.querySelectorAll('canvas[data-photo-thumbnail]')) {
     drawPhotoThumbnail(canvas, project, selected, Number(canvas.dataset.photoThumbnail), paper, photos);
   }
@@ -342,7 +351,12 @@ function schedulePaint() {
 async function updateAssets() {
   const version = ++paintVersion;
   const pages = project.pages.map(page => ({ ...page }));
-  const assets = await Promise.allSettled([loadProjectFonts(pages, project.typography), preparePhotos(pages), prepareStickers(pages)]);
+  const reverse = project.reverse ? { ...project.reverse } : null;
+  const assets = await Promise.allSettled([
+    loadProjectFonts(reverse ? [...pages, reverse] : pages, project.typography),
+    preparePhotos(pages, reverse ? [reverse] : []),
+    prepareStickers(pages),
+  ]);
   if (version !== paintVersion) return;
   if (assets[1].status === 'fulfilled') photos = assets[1].value;
   if (assets[2].status === 'fulfilled') stickers = assets[2].value;
@@ -791,6 +805,7 @@ function replaceProject(next, hasContent, saveNow = false) {
   bookIndex = 0;
   showSafe = false;
   photoDrag = undefined;
+  reverseDrag = undefined;
   draggedCard = undefined;
   pickerTarget = undefined;
   $('#dock-main').replaceChildren();
@@ -812,6 +827,75 @@ function confirmReplace() {
     dialog.addEventListener('close', () => resolve(dialog.returnValue === 'apply'), { once: true });
     dialog.showModal();
   });
+}
+
+function confirmReverseRemove() {
+  const dialog = $('#reverse-remove-dialog');
+  dialog.returnValue = 'cancel';
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), { once: true });
+    dialog.showModal();
+  });
+}
+
+function renderReverseEditor() {
+  const panel = $('#reverse-editor');
+  const reverse = project.reverse;
+  if (!reverse) {
+    panel.innerHTML = `<p>Zatím vypnutá. Přidá jednu fotku přes celou stránku na šířku s nadpisem a popiskem jako na stránkách zinu.</p>
+      <ui-button><button class="button primary" id="enable-reverse">${icon('plus')} Přidat druhou stranu</button></ui-button>`;
+    return;
+  }
+  panel.innerHTML = `
+    <div class="reverse-photo-row">
+      <label class="button subtle bulk-upload">${icon('upload')} ${reverse.photo ? 'Vyměnit fotku' : 'Vybrat fotku'}<input type="file" id="reverse-photo" accept="image/*,.heic,.heif"></label>
+      ${reverse.photo ? `<ui-button><button class="button subtle" id="remove-reverse-photo">${icon('close')} Odebrat fotku</button></ui-button>` : ''}
+    </div>
+    <canvas id="reverse-preview" class="reverse-preview" role="img" aria-label="Náhled druhé strany"></canvas>
+    <p class="hint warning" data-reverse-overflow hidden>Část textu se nevejde. Zkrať ho nebo zmenši písmo.</p>
+    ${reverse.photo ? `
+      ${iconChoices('Fotka', 'fit', { cover: ['Vyplnit stránku', 'crop'], contain: ['Celá fotka', 'contain'] }, reverse.fit)}
+      <label class="field">Přiblížení <input type="range" min="100" max="250" value="${reverse.zoom}" data-reverse-crop="zoom"></label>
+      <div class="reverse-photo-row">
+        <ui-button><button class="icon-button" id="reset-reverse-crop" aria-label="Obnovit výřez" title="Obnovit výřez">${icon('reset')}</button></ui-button>
+        <p class="hint">Výřez posuneš tažením fotky v náhledu.</p>
+      </div>` : '<p class="hint">Zatím bez fotky — vytiskne se jen pozadí a text.</p>'}
+    <ui-field class="field"><ui-field-label>Nadpis</ui-field-label><ui-textarea data-reverse-text="title" default-value="${escape(reverse.title)}"><textarea rows="2" maxlength="160" placeholder="Nadpis"></textarea></ui-textarea></ui-field>
+    <ui-field class="field"><ui-field-label>Popisek</ui-field-label><ui-textarea data-reverse-text="body" default-value="${escape(reverse.body)}"><textarea rows="3" maxlength="1600" placeholder="Popisek"></textarea></ui-textarea></ui-field>
+    <div class="text-row">
+      ${textSizeChoices('titleSize', 'Velikost', reverse.titleSize, 'nadpisu')}
+      ${textSizeChoices('bodySize', 'Velikost', reverse.bodySize, 'popisku')}
+    </div>
+    ${iconChoices('Zarovnání', 'alignment', { left: ['Vlevo', 'leftAlign'], center: ['Na střed', 'centerAlign'], right: ['Vpravo', 'rightAlign'] }, reverse.alignment)}
+    ${iconChoices('Umístění textu', 'titlePosition', { top: ['Nahoře', 'top'], middle: ['Uprostřed', 'middle'], bottom: ['Dole', 'bottom'] }, reverse.titlePosition)}
+    <div class="text-row">
+      ${colorChoices('titleColor', 'Barva', reverse.titleColor, 'title', '#ffffff', 'Barva nadpisu')}
+      ${colorChoices('captionColor', 'Barva', reverse.captionColor, 'caption', '#ffffff', 'Barva popisku')}
+    </div>
+    <ui-button><button class="button subtle" id="remove-reverse">${icon('close')} Odebrat druhou stranu</button></ui-button>`;
+  scheduleReversePaint();
+}
+
+function paintReversePreview() {
+  const canvas = $('#reverse-preview');
+  if (!canvas || !project.reverse) return;
+  const paper = PAPERS[project.paper];
+  const width = Math.min(1200, Math.max(280, Math.round(canvas.clientWidth * devicePixelRatio)));
+  const height = Math.round(width * paper.height / paper.width);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  const overflow = drawReverse(canvas.getContext('2d'), project, width, height, paper, { photos });
+  const area = reverseDragAreas(project, width, height, photos)[0];
+  canvas.classList.toggle('can-pan', Boolean(area && Math.max(Math.abs(area.travelX), Math.abs(area.travelY)) > 0.5));
+  const warning = $('[data-reverse-overflow]');
+  if (warning) warning.hidden = !overflow;
+}
+
+function scheduleReversePaint() {
+  cancelAnimationFrame(reverseFrame);
+  reverseFrame = requestAnimationFrame(paintReversePreview);
 }
 
 async function exportPdf(test) {
@@ -879,6 +963,7 @@ function wireEvents() {
     project.paper = detail.value;
     renderPreview();
     markChanged();
+    scheduleReversePaint();
   });
   const border = $('#photo-border');
   border.format = { style: 'unit', unit: 'millimeter', maximumFractionDigits: 1 };
@@ -1002,6 +1087,7 @@ function wireEvents() {
         textStyle: data.textStyle,
         photoBorderMm: data.photoBorderMm,
         backCoverShade: data.backCoverShade,
+        reverse: data.reverse && typeof data.reverse === 'object' ? { ...data.reverse, photo: null, extraPhotos: [] } : null,
         pages: data.pages.slice(0, 8).map(({ photo, extraPhotos, ...page }) => ({ ...page, photo: null, extraPhotos: [] })),
       };
       customTemplates.push(template);
@@ -1236,6 +1322,135 @@ function wireEvents() {
     markChanged();
     void updateAssets();
   });
+  const reverseEditor = $('#reverse-editor');
+  reverseEditor.addEventListener('click', async event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.id === 'enable-reverse') {
+      project.reverse = defaultReverse();
+      markChanged();
+      renderReverseEditor();
+      schedulePaint();
+      return;
+    }
+    const reverse = project.reverse;
+    if (!reverse) return;
+    if (button.id === 'remove-reverse-photo') {
+      Object.assign(reverse, imageWithCrop(null));
+      markChanged();
+      renderReverseEditor();
+      void updateAssets();
+      schedulePaint();
+      return;
+    }
+    if (button.id === 'reset-reverse-crop') {
+      Object.assign(reverse, { panX: 0, panY: 0, zoom: 100 });
+      markChanged();
+      renderReverseEditor();
+      return;
+    }
+    if (button.id === 'remove-reverse') {
+      if ((reverse.photo || reverse.title.trim() || reverse.body.trim()) && !await confirmReverseRemove()) return;
+      project.reverse = null;
+      reverseDrag = undefined;
+      markChanged();
+      renderReverseEditor();
+      void updateAssets();
+      schedulePaint();
+      return;
+    }
+    if (button.dataset.autoColor) {
+      reverse[button.dataset.autoColor === 'caption' ? 'captionColor' : 'titleColor'] = null;
+      markChanged();
+      button.setAttribute('aria-pressed', 'true');
+      scheduleReversePaint();
+      schedulePaint();
+      return;
+    }
+    const { choice, value } = button.dataset;
+    if (!choice) return;
+    reverse[choice] = choice.endsWith('Size') ? Number(value) : value;
+    markChanged();
+    for (const option of button.closest('.icon-group').querySelectorAll('[data-choice]')) {
+      option.setAttribute('aria-pressed', String(option === button));
+    }
+    scheduleReversePaint();
+    schedulePaint();
+  });
+  reverseEditor.addEventListener('input', ({ target }) => {
+    const reverse = project.reverse;
+    if (!reverse) return;
+    if (target.dataset.reverseCrop === 'zoom') {
+      reverse.zoom = Number(target.value);
+      markChanged();
+      scheduleReversePaint();
+      return;
+    }
+    const key = target.dataset.pageColor;
+    if (!key) return;
+    reverse[key] = target.value;
+    markChanged();
+    reverseEditor.querySelector(`[data-auto-color="${key === 'captionColor' ? 'caption' : 'title'}"]`)?.setAttribute('aria-pressed', 'false');
+    scheduleReversePaint();
+    schedulePaint();
+  });
+  reverseEditor.addEventListener('change', async ({ target }) => {
+    if (target.id !== 'reverse-photo' || !target.files[0]) return;
+    const file = target.files[0];
+    target.value = '';
+    const reverse = project.reverse;
+    if (!reverse) return;
+    if (file.type && !file.type.startsWith('image/') && !isHeic(file)) { toast('Vyber soubor s fotografií.'); return; }
+    try {
+      const prepared = await prepareImageFile(file);
+      const image = await decodePhoto(prepared);
+      if (project.reverse !== reverse) return;
+      Object.assign(reverse, imageWithCrop(prepared));
+      photos.set(prepared, image);
+      markChanged();
+      renderReverseEditor();
+      void updateAssets();
+      schedulePaint();
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+  reverseEditor.addEventListener('valuechange', ({ target, detail }) => {
+    if (!target.matches('ui-textarea[data-reverse-text]') || !project.reverse) return;
+    project.reverse[target.dataset.reverseText] = detail.value;
+    markChanged();
+    scheduleReversePaint();
+    schedulePaint();
+  }, { capture: true });
+  reverseEditor.addEventListener('pointerdown', event => {
+    const canvas = event.target.closest('#reverse-preview');
+    if (!canvas || !project.reverse?.photo || !event.isPrimary || event.button !== 0) return;
+    const area = reverseDragAreas(project, canvas.width, canvas.height, photos)[0];
+    if (!area || Math.max(Math.abs(area.travelX), Math.abs(area.travelY)) < 0.5) return;
+    reverseDrag = { canvas, area, x: event.clientX, y: event.clientY, panX: area.crop.panX, panY: area.crop.panY, pointer: event.pointerId, moved: false };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  reverseEditor.addEventListener('pointermove', event => {
+    if (reverseDrag?.pointer !== event.pointerId) return;
+    const drag = reverseDrag;
+    const bounds = drag.canvas.getBoundingClientRect();
+    const dx = (event.clientX - drag.x) * drag.canvas.width / bounds.width;
+    const dy = (event.clientY - drag.y) * drag.canvas.height / bounds.height;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true;
+    drag.canvas.classList.add('panning');
+    const pan = (start, delta, travel) => Math.abs(travel) < 0.5 ? start : Math.max(-100, Math.min(100, start + 200 * delta / travel));
+    drag.area.crop.panX = pan(drag.panX, dx, drag.travelX);
+    drag.area.crop.panY = pan(drag.panY, dy, drag.travelY);
+    scheduleReversePaint();
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) reverseEditor.addEventListener(type, event => {
+    if (reverseDrag?.pointer !== event.pointerId) return;
+    const { canvas, moved } = reverseDrag;
+    reverseDrag = undefined;
+    canvas.classList.remove('panning');
+    if (moved) markChanged();
+  });
   $('#open-type').addEventListener('click', () => {
     renderTypography();
     $('#type-dialog').showModal();
@@ -1320,6 +1535,10 @@ function wireEvents() {
   document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
   $('#project-button').addEventListener('action', () => $('#project-dialog').showModal());
   $('#open-guide').addEventListener('click', () => $('#guide').showModal());
+  $('#open-reverse').addEventListener('click', () => {
+    renderReverseEditor();
+    $('#reverse-dialog').showModal();
+  });
   $('#export-button').addEventListener('action', event => event.detail.waitUntil(exportPdf(false)));
   $('#test-pdf').addEventListener('click', () => void exportPdf(true));
   new ResizeObserver(schedulePaint).observe($('#preview'));

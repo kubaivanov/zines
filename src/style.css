@@ -203,6 +203,12 @@ button.page-card:hover { border-color: var(--ink); }
 .page-art canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .grid-page { display: grid; gap: 7px; color: var(--muted); font: 10px/1.25 var(--mono); }
 .sheet-view canvas { width: 100%; display: block; background: white; border: 1px solid var(--hard-line); margin-bottom: 13px; box-shadow: 2px 3px 0 #413b2b26; }
+#reverse-dialog { width: min(635px, calc(100% - 24px)); }
+.reverse-photo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 12px; }
+.reverse-photo-row .hint { margin: 0; }
+.reverse-preview { width: 100%; display: block; background: white; border: 1px solid var(--hard-line); margin-bottom: 12px; box-shadow: 2px 3px 0 #413b2b26; }
+.reverse-preview.can-pan { cursor: grab; touch-action: none; }
+.reverse-preview.panning { cursor: grabbing; }
 .book-pages { width: min(60%, 290px); margin: 18px auto 12px; }
 .book-pages.double { display: grid; grid-template-columns: 1fr 1fr; width: min(100%, 600px); gap: 2px; }
 .book-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PAPERS } from '../src/geometry.js';
-import { CODA_PRESET, createTemplate, DEFAULT_TITLE_SIZE, effectiveTextMode, hasPhotoGap, imageWithCrop, newProject, normalizeProject, pageBackground, pagePhotos, pageTypography, placeYearPhotos, setTextMode, setTypography, templatePhotoPages, templatePhotoSlots, TITLE_SIZE_STEPS, YEAR_TEMPLATE } from '../src/project.js';
+import { CODA_PRESET, createTemplate, DEFAULT_TITLE_SIZE, defaultReverse, effectiveTextMode, hasPhotoGap, imageWithCrop, newProject, normalizeProject, pageBackground, pagePhotos, pageTypography, placeYearPhotos, setTextMode, setTypography, templatePhotoPages, templatePhotoSlots, TITLE_SIZE_STEPS, YEAR_TEMPLATE } from '../src/project.js';
 
 test('prázdný zin používá písma Coda a Cutive a text bez efektů', () => {
   const project = newProject();
@@ -149,6 +149,34 @@ test('volba dvou fotek vedle sebe je výchozí vypnutá a přežije uložení i 
   const fromTemplate = newProject(createTemplate('Dvojice', project));
   assert.equal(fromTemplate.pages[2].photoSideBySide, true);
   assert.equal(fromTemplate.pages[0].photoSideBySide, false);
+});
+
+test('druhá strana je výchozí vypnutá a její nastavení přežije uložení i šablonu', () => {
+  const project = newProject();
+  assert.equal(project.reverse, null);
+  assert.equal(newProject(YEAR_TEMPLATE).reverse, null);
+  project.reverse = defaultReverse();
+  project.reverse.title = 'Rub';
+  project.reverse.photo = new Blob(['foto']);
+  project.reverse.titleSize = 89;
+  const restored = normalizeProject(structuredClone(project));
+  assert.equal(restored.reverse.title, 'Rub');
+  assert.equal(restored.reverse.titleSize, 89);
+  assert.equal(restored.reverse.fit, 'cover');
+  const legacy = structuredClone(project);
+  legacy.reverse = { title: 'Rub' };
+  const normalized = normalizeProject(legacy).reverse;
+  assert.equal(normalized.title, 'Rub');
+  assert.equal(normalized.titleSize, DEFAULT_TITLE_SIZE);
+  assert.equal(normalized.alignment, 'center');
+  assert.equal(normalized.titlePosition, 'middle');
+  assert.deepEqual(normalized.extraPhotos, []);
+  const fromTemplate = newProject(createTemplate('S rubem', project));
+  assert.equal(fromTemplate.reverse.title, '');
+  assert.equal(fromTemplate.reverse.photo, null);
+  assert.equal(fromTemplate.reverse.titleSize, 89);
+  const without = newProject(createTemplate('Bez rubu', { ...project, reverse: null }));
+  assert.equal(without.reverse, null);
 });
 
 test('velikosti nadpisu drží Fibonacciho řadu a staré uložené hodnoty se přepnou na nové', () => {

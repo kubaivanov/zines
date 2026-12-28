@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { DPI, foldMarks, sheetLayout, toPixels } from './geometry.js';
 import { loadProjectFonts } from './fonts.js';
-import { drawPanel, preparePhotos } from './render.js';
+import { drawPanel, drawReverse, preparePhotos } from './render.js';
 import { prepareStickers } from './stickers.js';
 
 function panelImage(canvas) {
@@ -48,10 +48,11 @@ function drawTestPanel(ctx, panel, width, height) {
 }
 
 export async function makePdf(project, paper, test = false) {
+  const reverse = project.reverse ?? null;
   const [photos, stickers] = test ? [] : await Promise.all([
-    preparePhotos(project.pages),
+    preparePhotos(project.pages, reverse ? [reverse] : []),
     prepareStickers(project.pages),
-    loadProjectFonts(project.pages, project.typography),
+    loadProjectFonts(reverse ? [...project.pages, reverse] : project.pages, project.typography),
   ]);
   const pdf = new jsPDF({
     orientation: 'landscape', unit: 'mm', format: [paper.width, paper.height], compress: true, precision: 12,
@@ -72,6 +73,17 @@ export async function makePdf(project, paper, test = false) {
     }
     const image = await panelImage(canvas);
     pdf.addImage(image, 'PNG', panel.x, panel.y, panel.width, panel.height, `page-${panel.page}`, 'FAST');
+  }
+  if (!test && reverse) {
+    canvas.width = toPixels(paper.width);
+    canvas.height = toPixels(paper.height);
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (drawReverse(ctx, project, canvas.width, canvas.height, paper, { photos, stickers })) {
+      throw new Error('Text na druhé straně se nevejde. Zkrať ho nebo zmenši písmo.');
+    }
+    const image = await panelImage(canvas);
+    pdf.addPage([paper.width, paper.height], 'landscape');
+    pdf.addImage(image, 'PNG', 0, 0, paper.width, paper.height, 'reverse', 'FAST');
   }
   canvas.width = canvas.height = 1;
   if (test) {

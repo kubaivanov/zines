@@ -22,8 +22,8 @@ export function decodePhoto(blob) {
   return pictures.get(blob);
 }
 
-export async function preparePhotos(pages) {
-  const sources = [...new Set(pages.flatMap(page => pagePhotos(page).map(image => image.photo)))];
+export async function preparePhotos(pages, extra = []) {
+  const sources = [...new Set([...pages, ...extra].flatMap(page => pagePhotos(page).map(image => image.photo)))];
   return new Map(await Promise.all(sources.map(async blob => [blob, await decodePhoto(blob)])));
 }
 
@@ -531,6 +531,51 @@ export function drawPage(ctx, project, index, width, height, paper, assets) {
   drawTextBlock(ctx, title, page.alignment, { x: textMargin, y, w: textWidth }, style);
   drawTextBlock(ctx, body, page.alignment, { x: textMargin, y: y + title.height + gap, w: textWidth }, bodyStyle);
   return title.overflow || body.overflow || captionOverflow;
+}
+
+// The reverse side: one photo bleeding across the whole landscape sheet with
+// zine-style overlay text. Type keeps the physical size of zine page type,
+// measured against a panel width, while margins and gaps stay in millimetres.
+export function drawReverse(ctx, project, width, height, paper, assets) {
+  const page = project.reverse;
+  if (!page) return false;
+  const scale = width / paper.width;
+  const background = pageBackground(page);
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, width, height);
+  const image = page.photo ? assets.photos.get(page.photo) : null;
+  if (image) picture(ctx, image, page, { x: 0, y: 0, w: width, h: height });
+  if (!page.title.trim() && !page.body.trim()) return false;
+  const typography = pageTypography(page, project.typography);
+  const panel = (paper.width / 4) * scale;
+  const hasPhoto = Boolean(image);
+  const autoColor = hasPhoto ? '#ffffff' : pageInk(background);
+  const style = textStyle({ ...project.textStyle, color: page.titleColor ?? autoColor }, hasPhoto, background);
+  const bodyStyle = textStyle({ ...project.textStyle, color: page.captionColor ?? autoColor }, hasPhoto, background);
+  const textMargin = Math.max(SAFE_MM, Math.max(project.photoBorderMm, TEXT_INSET_MM)) * scale;
+  const textWidth = width - 2 * textMargin;
+  const available = height - 2 * textMargin;
+  const gap = page.title.trim() && page.body.trim() ? typography.titleGap * scale : 0;
+  const titleSpace = page.body.trim() ? Math.max(0, Math.min(available * 0.68, available - gap - available * 0.09)) : available;
+  const title = measureTextBlock(ctx, page.title, typography.headlineFont, textWidth, titleSpace,
+    panel * TITLE_SCALE.full * page.titleSize / 100, true, style.effect);
+  const bodySize = panel * 0.068 * page.bodySize / 100;
+  const body = measureTextBlock(ctx, page.body, typography.bodyFont, textWidth,
+    Math.max(0, available - title.height - gap), title.lines.length ? Math.min(bodySize, title.size * 0.72) : bodySize, false, bodyStyle.effect);
+  const leftOver = Math.max(0, available - title.height - gap - body.height);
+  const offset = page.titlePosition === 'bottom' ? leftOver : page.titlePosition === 'middle' ? leftOver / 2 : 0;
+  const y = textMargin + offset;
+  drawTextBlock(ctx, title, page.alignment, { x: textMargin, y, w: textWidth }, style);
+  drawTextBlock(ctx, body, page.alignment, { x: textMargin, y: y + title.height + gap, w: textWidth }, bodyStyle);
+  return title.overflow || body.overflow;
+}
+
+export function reverseDragAreas(project, width, height, photos) {
+  const page = project.reverse;
+  const image = page?.photo ? photos.get(page.photo) : null;
+  if (!image) return [];
+  const size = imageSize(image, page, width, height);
+  return [{ crop: page, box: { x: 0, y: 0, w: width, h: height }, travelX: width - size.width, travelY: height - size.height }];
 }
 
 export function drawPanel(ctx, project, panel, width, height, paper, assets) {
